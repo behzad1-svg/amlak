@@ -430,11 +430,11 @@ export default function AttendancePage() {
                   : ""}
             </CardTitle>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant={period === "weekly" ? "primary" : "outline"} onClick={() => setPeriod("weekly")}>
-                هفتگی
-              </Button>
               <Button size="sm" variant={period === "monthly" ? "primary" : "outline"} onClick={() => setPeriod("monthly")}>
                 ماهانه
+              </Button>
+              <Button size="sm" variant={period === "weekly" ? "primary" : "outline"} onClick={() => setPeriod("weekly")}>
+                هفتگی
               </Button>
               {period === "weekly" ? (
                 <>
