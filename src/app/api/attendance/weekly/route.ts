@@ -2,7 +2,8 @@
 // هفتهٔ شمسی است؛ پارامتر week یک تاریخ شمسی (YYYY-MM-DD) است و به شنبهٔ
 // همان هفته چسبانده می‌شود؛ پیش‌فرض هفتهٔ جاری. جمعه در هفته نیست.
 // هر مشاور: جمع ساعت هفته (خروج − ورود هر شیفت)، شمار شیفت‌های غایب،
-// جمع دقیقه‌های تاخیر — مرتب از کم‌غیبت‌ترین به پرغیبت‌ترین.
+// جمع دقیقه‌های تاخیر — مرتب از پرساعت‌ترین به کم‌ساعت‌ترین؛ اگر ساعت
+// برابر بود کم‌غیبت‌ترین، بعد کم‌تاخیرترین اول است.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
@@ -17,7 +18,7 @@ import {
   aggregateWeeklyHours,
   getWeekSaturday,
   jalaliWeekDays,
-  sortWeeklyUsers,
+  sortReportUsers,
   tehranDateOnly,
   WEEKDAY_NAMES_SAT_FIRST,
   type LeaveScope,
@@ -107,7 +108,7 @@ export async function GET(req: NextRequest) {
     };
   });
 
-  const sorted = sortWeeklyUsers(usersOut);
+  const sorted = sortReportUsers(usersOut);
 
   const start = weekDays[0];
   const end = weekDays[5];

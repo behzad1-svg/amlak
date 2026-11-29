@@ -1,6 +1,8 @@
 // گزارش ماهانهٔ حضور و غیاب — مدیر همه را می‌بیند، مشاور فقط خودش را.
 // ماه شمسی است (YYYY-MM مثل 1405-09). غایب فقط برای روزهای کاریِ
-// گذشته شمرده می‌شود؛ امروز هرگز غایب حساب نمی‌شود.
+// گذشته شمرده می‌شود؛ امروز هرگز غایب حساب نمی‌شود. هر مشاور: جمع ساعت
+// ماه (خروج − ورود هر شیفت؛ شیفت بدون خروج صفر است)، شمار روزهای حاضر /
+// دیرکرد / مرخصی / غایب — مرتب از پرساعت‌ترین به کم‌ساعت‌ترین.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
@@ -13,7 +15,7 @@ import {
   MONTH_NAMES,
   toPersianDigits,
 } from "@/lib/jalali";
-import { isWorkingDay, tehranDateOnly } from "@/lib/attendance";
+import { compareReportUsers, isWorkingDay, sumSessionMinutes, tehranDateOnly } from "@/lib/attendance";
 
 export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
@@ -61,7 +63,7 @@ export async function GET(req: NextRequest) {
   const ids = users.map((u) => u.id);
   const records = await prisma.attendance.findMany({
     where: { userId: { in: ids }, date: { gte: monthStartDate, lte: monthEndDate }, checkInAt: { not: null } },
-    select: { userId: true, date: true, lateMinutes: true },
+    select: { userId: true, date: true, checkInAt: true, checkOutAt: true, lateMinutes: true },
   });
   // مرخصی‌های ماه — روز مرخصیِ گذشته که ورودی ندارد، غایب حساب نمی‌شود
   const leaves = await prisma.leave.findMany({
@@ -80,15 +82,27 @@ export async function GET(req: NextRequest) {
         .map((l) => l.date.toISOString().slice(0, 10))
         .filter((d) => d < todayStr && !presentDates.has(d))
     ).size;
+    const absentDays = Math.max(0, pastWorkingDays - presentPastDays - leavePastDays);
     return {
       id: u.id,
       name: u.name,
+      totalMinutes: sumSessionMinutes(mine),
       presentDays: presentDates.size,
       lateSessions: mine.filter((r) => (r.lateMinutes ?? 0) > 0).length,
+      totalLateMinutes: mine.reduce((s, r) => s + ((r.lateMinutes ?? 0) > 0 ? r.lateMinutes ?? 0 : 0), 0),
       leaveDays: leavePastDays,
-      absentDays: Math.max(0, pastWorkingDays - presentPastDays - leavePastDays),
+      absentDays,
     };
   });
+
+  // ترتیب: پرساعت‌ترین اول؛ اگر ساعت برابر بود کم‌غیبت‌ترین، بعد
+  // کم‌تاخیرترین. غیبتِ ماهانه روز است و با همان کلیدِ «کمتر بهتر» می‌سنجد.
+  usersOut.sort((a, b) =>
+    compareReportUsers(
+      { totalMinutes: a.totalMinutes, absentSessions: a.absentDays, totalLateMinutes: a.totalLateMinutes },
+      { totalMinutes: b.totalMinutes, absentSessions: b.absentDays, totalLateMinutes: b.totalLateMinutes }
+    )
+  );
 
   return NextResponse.json({
     month: `${jy}-${String(jm).padStart(2, "0")}`,

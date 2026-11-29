@@ -18,7 +18,8 @@ import {
   parseHHMM,
   resolveSession,
   sessionMinutes,
-  sortWeeklyUsers,
+  sortReportUsers,
+  sumSessionMinutes,
   tehranDateOnly,
   tehranParts,
   type AttendanceSettings,
@@ -525,24 +526,65 @@ describe("aggregateWeeklyHours — absent shifts and lateness", () => {
   });
 });
 
-describe("sortWeeklyUsers", () => {
-  it("sorts by absent shifts ascending, then by total late minutes ascending", () => {
+describe("sumSessionMinutes — جمع ساعت ماه", () => {
+  const at = (y: number, m: number, d: number, h: number, mi: number) =>
+    new Date(Date.UTC(y, m - 1, d, h, mi));
+  const rec = (d: number, inH: number, inM: number, outH: number | null, outM: number | null) => ({
+    checkInAt: at(2026, 11, d, inH, inM),
+    checkOutAt: outH === null ? null : at(2026, 11, d, outH, outM ?? 0),
+  });
+
+  it("sums check-out minus check-in across shifts", () => {
+    expect(
+      sumSessionMinutes([
+        rec(28, 9, 0, 13, 0), // ۲۴۰
+        rec(28, 17, 0, 21, 0), // ۲۴۰
+        rec(29, 9, 10, 12, 50), // ۲۲۰
+      ])
+    ).toBe(700);
+  });
+
+  it("a shift with a check-in but no check-out counts zero", () => {
+    expect(sumSessionMinutes([rec(28, 9, 0, 13, 0), rec(29, 17, 5, null, null)])).toBe(240);
+  });
+
+  it("a day with no records at all — e.g. a leave day — counts zero", () => {
+    expect(sumSessionMinutes([])).toBe(0);
+  });
+
+  it("check-out before check-in clamps to zero, not negative", () => {
+    expect(sumSessionMinutes([rec(28, 13, 0, 9, 0)])).toBe(0);
+  });
+});
+
+describe("sortReportUsers — ترتیب گزارش حضور (۸ آذر ۱۴۰۵)", () => {
+  it("sorts by total hours descending — most hours first", () => {
     const users = [
-      { id: "a", absentSessions: 2, totalLateMinutes: 0 },
-      { id: "b", absentSessions: 0, totalLateMinutes: 30 },
-      { id: "c", absentSessions: 0, totalLateMinutes: 5 },
-      { id: "d", absentSessions: 1, totalLateMinutes: 0 },
-      { id: "e", absentSessions: 0, totalLateMinutes: 0 },
+      { id: "a", totalMinutes: 0, absentSessions: 0, totalLateMinutes: 0 },
+      { id: "b", totalMinutes: 500, absentSessions: 2, totalLateMinutes: 60 },
+      { id: "c", totalMinutes: 248, absentSessions: 0, totalLateMinutes: 0 },
+      { id: "d", totalMinutes: 500, absentSessions: 1, totalLateMinutes: 0 },
     ];
-    expect(sortWeeklyUsers(users).map((u) => u.id)).toEqual(["e", "c", "b", "d", "a"]);
+    expect(sortReportUsers(users).map((u) => u.id)).toEqual(["d", "b", "c", "a"]);
+  });
+
+  it("on equal hours, fewer absent shifts come first, then fewer late minutes", () => {
+    const users = [
+      { id: "a", totalMinutes: 300, absentSessions: 2, totalLateMinutes: 0 },
+      { id: "b", totalMinutes: 300, absentSessions: 0, totalLateMinutes: 30 },
+      { id: "c", totalMinutes: 300, absentSessions: 0, totalLateMinutes: 5 },
+      { id: "d", totalMinutes: 300, absentSessions: 1, totalLateMinutes: 0 },
+      { id: "e", totalMinutes: 300, absentSessions: 0, totalLateMinutes: 0 },
+    ];
+    expect(sortReportUsers(users).map((u) => u.id)).toEqual(["e", "c", "b", "d", "a"]);
   });
 
   it("does not mutate the input array", () => {
     const users = [
-      { id: "a", absentSessions: 2, totalLateMinutes: 0 },
-      { id: "b", absentSessions: 0, totalLateMinutes: 0 },
+      { id: "a", totalMinutes: 0, absentSessions: 0, totalLateMinutes: 0 },
+      { id: "b", totalMinutes: 500, absentSessions: 0, totalLateMinutes: 0 },
     ];
-    const sorted = sortWeeklyUsers(users);
+    const sorted = sortReportUsers(users);
     expect(users[0].id).toBe("a");
     expect(sorted[0].id).toBe("b");
   });

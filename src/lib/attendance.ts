@@ -334,6 +334,24 @@ export function sessionMinutes(
   return Math.max(0, Math.round(ms / 60000));
 }
 
+/**
+ * جمع دقیقه‌های (خروج − ورود) چند شیفت — برای «جمع ساعت ماه».
+ * شیفتی که خروجش ثبت نشده صفر حساب می‌شود؛ روزی که رکوردی ندارد
+ * (از جمله روز مرخصی) هم صفر است — هرگز ساعتی حدس زده نمی‌شود.
+ */
+export function sumSessionMinutes(
+  records: ReadonlyArray<{
+    checkInAt: Date | string | null | undefined;
+    checkOutAt: Date | string | null | undefined;
+  }>
+): number {
+  let total = 0;
+  for (const r of records) {
+    total += sessionMinutes(r.checkInAt, r.checkOutAt) ?? 0;
+  }
+  return total;
+}
+
 export interface WeeklySessionRecord {
   userId: string;
   /** تاریخ میلادی روز به‌صورت "YYYY-MM-DD" (ستون @db.Date). */
@@ -368,19 +386,26 @@ export interface WeeklyUserHours {
   days: WeeklyDayHours[];
 }
 
-/** ترتیب مشاوران در گزارش هفتگی: اول کم‌غیبت‌ترین، بعد کم‌تاخیرترین. */
-export interface WeeklyUserSortKey {
+/**
+ * ترتیب مشاوران در گزارش حضور (هفتگی و ماهانه) — قانون بهزاد، ۸ آذر ۱۴۰۵:
+ * اول پرساعت‌ترین، بعد کم‌غیبت‌ترین، بعد کم‌تاخیرترین.
+ * «غیبت» در نمای هفتگی شیفت است و در نمای ماهانه روز — هر دو «کمتر بهتر»
+ * معنی می‌دهند و با همین کلید مرتب می‌شوند.
+ */
+export interface ReportUserSortKey {
+  totalMinutes: number;
   absentSessions: number;
   totalLateMinutes: number;
 }
 
-export function compareWeeklyUsers(a: WeeklyUserSortKey, b: WeeklyUserSortKey): number {
+export function compareReportUsers(a: ReportUserSortKey, b: ReportUserSortKey): number {
+  if (a.totalMinutes !== b.totalMinutes) return b.totalMinutes - a.totalMinutes;
   if (a.absentSessions !== b.absentSessions) return a.absentSessions - b.absentSessions;
   return a.totalLateMinutes - b.totalLateMinutes;
 }
 
-export function sortWeeklyUsers<T extends WeeklyUserSortKey>(users: T[]): T[] {
-  return [...users].sort(compareWeeklyUsers);
+export function sortReportUsers<T extends ReportUserSortKey>(users: T[]): T[] {
+  return [...users].sort(compareReportUsers);
 }
 
 /**
