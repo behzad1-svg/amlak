@@ -5,6 +5,7 @@ import {
   canRequestLeave,
   checkoutDeadlineMin,
   distanceToOffice,
+  findOwnRow,
   getWeekSaturday,
   haversineMeters,
   isCheckoutMissed,
@@ -544,5 +545,45 @@ describe("sortWeeklyUsers", () => {
     const sorted = sortWeeklyUsers(users);
     expect(users[0].id).toBe("a");
     expect(sorted[0].id).toBe("b");
+  });
+});
+
+// رگرسیون باگ ۸ آذر ۱۴۰۵ — کارت «حضور امروز» ساعتِ ردیف اولِ فهرست
+// (آرتین حمیدی، ۲۴۸ دقیقه) را به‌جای ساعتِ مدیر ساج (صفر، ۲ شیفت غایب)
+// نشان می‌داد، چون برای مدیر /today و /weekly همهٔ مشاوران را مرتب به نام
+// برمی‌گردانند و ردیف اول مالِ واردشده نیست. ردیفِ خودم فقط با شناسهٔ
+// جلسه پیدا می‌شود؛ هرگز ردیفِ مشاورِ دیگری.
+describe("findOwnRow", () => {
+  // فهرست هفتگی مرتب‌شده مثل پاسخ واقعی /weekly: ردیف اول آرتین است
+  const weeklyRows = [
+    { id: "artin", name: "آرتین حمیدی", totalMinutes: 248, absentSessions: 0, totalLateMinutes: 0 },
+    { id: "manager", name: "مدیر ساج", totalMinutes: 0, absentSessions: 2, totalLateMinutes: 0 },
+    { id: "behzad", name: "بهزاد افشار", totalMinutes: 120, absentSessions: 1, totalLateMinutes: 45 },
+  ];
+
+  it("the manager sees their own row (00:00), not the first row (04:08)", () => {
+    const row = findOwnRow(weeklyRows, "manager");
+    expect(row?.id).toBe("manager");
+    expect(row?.totalMinutes).toBe(0);
+    expect(row?.absentSessions).toBe(2);
+  });
+
+  it("an advisor sees their own row even when they are not first", () => {
+    expect(findOwnRow(weeklyRows, "behzad")?.totalMinutes).toBe(120);
+    expect(findOwnRow(weeklyRows, "artin")?.totalMinutes).toBe(248);
+  });
+
+  it("an unknown id returns null — never another advisor's row", () => {
+    expect(findOwnRow(weeklyRows, "no-such-user")).toBeNull();
+  });
+
+  it("a missing session id returns null — never the first row", () => {
+    expect(findOwnRow(weeklyRows, undefined)).toBeNull();
+    expect(findOwnRow(weeklyRows, null)).toBeNull();
+    expect(findOwnRow(weeklyRows, "")).toBeNull();
+  });
+
+  it("an empty list returns null", () => {
+    expect(findOwnRow([], "manager")).toBeNull();
   });
 });

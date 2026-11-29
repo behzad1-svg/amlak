@@ -15,6 +15,7 @@ import { toFaDigits } from "@/lib/utils";
 import { formatJalali } from "@/lib/jalali";
 import {
   CHECKOUT_REASON_MAX,
+  findOwnRow,
   formatMinutes,
   LATE_GRACE_MINUTES,
   LATE_REASON_MAX,
@@ -132,9 +133,12 @@ export function AttendanceTodayCard() {
   const [outDistanceM, setOutDistanceM] = useState<number | null>(null);
   // مرخصی — بدون تایید مدیر؛ مهلت: روز قبل، یا در خودِ روز تا یک ساعت پس از شروع شیفت
   const [myLeaves, setMyLeaves] = useState<LeaveItem[]>([]);
-  // ساعت حضور هفتهٔ جاریِ همان کاربری که این کارت نشان می‌دهد — ردیفش
-  // در پاسخ هفتگی با شناسهٔ او پیدا می‌شود، نه با ردیف اولِ فهرست مرتب‌شده
+  // ساعت حضور هفتهٔ جاریِ کاربرِ واردشده — ردیفش در پاسخ هفتگی با
+  // شناسهٔ جلسه پیدا می‌شود، نه با ردیف اولِ فهرست مرتب‌شده
   const [weekly, setWeekly] = useState<{ totalMinutes: number; missingCheckouts: number; absentSessions: number; totalLateMinutes: number } | null>(null);
+  // شناسهٔ کاربرِ واردشده — از /api/auth/me؛ کارتِ «حضور امروز» همیشه
+  // مالِ همین کاربر است، چه مشاور باشد چه مدیر.
+  const [meId, setMeId] = useState<string | null>(null);
   const [leaveDate, setLeaveDate] = useState<string | null>(null);
   const [leaveScope, setLeaveScope] = useState<LeaveScope>("FULL_DAY");
   const [leaveReason, setLeaveReason] = useState("");
@@ -150,14 +154,20 @@ export function AttendanceTodayCard() {
   }, []);
 
   const load = useCallback(async () => {
-    // کاربرِ همین کارت: ردیف اولِ /today (مشاور: فقط خودش؛ مدیر: همه —
-    // کارت همان ردیفی را نشان می‌دهد که /today اول برگردانده است).
-    let meId: string | undefined;
+    // کاربرِ واردشده — شناسه‌اش از /api/auth/me می‌آید، نه از ردیف اولِ
+    // /today: برای مدیر /today همهٔ مشاوران را برمی‌گرداند (مرتب به نام)
+    // و ردیف اول مالِ مشاور دیگری است (باگ ۸ آذر: کارت مدیر ساج ساعت
+    // آرتین حمیدی را نشان می‌داد).
+    let me: string | undefined;
     try {
-      const d = await apiJson<TodayData>("/api/attendance/today");
+      const [d, m] = await Promise.all([
+        apiJson<TodayData>("/api/attendance/today"),
+        apiJson<{ user?: { id: string } }>("/api/auth/me").catch(() => null),
+      ]);
       setData(d);
       setLoadError(null);
-      meId = d.users[0]?.id;
+      me = m?.user?.id;
+      setMeId(me ?? null);
     } catch (e) {
       setLoadError(errorMessage(e));
     } finally {
@@ -165,7 +175,10 @@ export function AttendanceTodayCard() {
     }
     try {
       const w = await apiJson<{ users: { id: string; totalMinutes: number; missingCheckouts: number; absentSessions: number; totalLateMinutes: number }[] }>("/api/attendance/weekly");
-      setWeekly(w.users.find((u) => u.id === meId) ?? null);
+      const row = me ? findOwnRow(w.users, me) : null;
+      // ردیفِ خودم پیدا نشد ولی شناسه معلوم است → صفر نشان بده، هرگز
+      // ساعتِ مشاورِ دیگری را نشان نده.
+      setWeekly(row ?? (me ? { totalMinutes: 0, missingCheckouts: 0, absentSessions: 0, totalLateMinutes: 0 } : null));
     } catch {
       // ساعت هفتگی فرعی است؛ خطایش کارت حضور را خراب نمی‌کند
     }
@@ -336,7 +349,10 @@ export function AttendanceTodayCard() {
 
   if (loading) return null;
   if (loadError || !data) return null;
-  const me = data.users[0];
+  // کارتِ خودم: با شناسهٔ جلسه پیدا می‌شود. فقط وقتی فهرست یک‌نفره است
+  // (مشاور: فقط خودش) ردیف اول همان خودم است؛ اگر شناسه معلوم نبود و
+  // فهرست چندنفره بود، کارتِ مشاورِ دیگری را نشان نمی‌دهیم.
+  const me = meId ? findOwnRow(data.users, meId) : (data.users.length === 1 ? data.users[0] : null);
   if (!me) return null;
   const sessions: SessionView[] = [me.sessions.MORNING, me.sessions.EVENING];
 

@@ -384,6 +384,20 @@ export function sortWeeklyUsers<T extends WeeklyUserSortKey>(users: T[]): T[] {
 }
 
 /**
+ * ردیفِ کاربرِ واردشده در یک فهرست — با شناسهٔ جلسه (از /api/auth/me)
+ * پیدا می‌شود، نه با ردیف اولِ فهرست. برای مدیر، /today و /weekly همهٔ
+ * مشاوران را برمی‌گردانند (مرتب به نام) و ردیف اول مالِ مشاور دیگری است؛
+ * اگر شناسه پیدا نشد null برمی‌گردد — هرگز ردیفِ مشاورِ دیگری.
+ */
+export function findOwnRow<T extends { id: string }>(
+  rows: readonly T[],
+  meId: string | null | undefined
+): T | null {
+  if (!meId) return null;
+  return rows.find((r) => r.id === meId) ?? null;
+}
+
+/**
  * جمع ساعت هفتگی یک مشاور روی روزهای هفته.
  * - هر روز: مجموع دقیقه‌های صبح + عصر؛
  * - شیفتِ بدون خروج صفر است و روز را missingCheckout می‌کند؛
