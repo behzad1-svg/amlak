@@ -190,6 +190,7 @@ model User {
   phonebookContacts PhonebookContact[] @relation("PhonebookOwner")
   attendances    Attendance[]
   leaves         Leave[]
+  learnedOfficeIps LearnedOfficeIp[]
   notes          Note[]
 }
 
@@ -326,6 +327,26 @@ model Leave {
   @@unique([userId, date, scope])
   @@index([date])
   @@index([userId, date])
+}
+
+/// آی‌پی‌های یادگرفته‌شدهٔ دفتر — وقتی مشاوری با GPSِ داخلِ شعاعِ دفتر ورود
+/// می‌زند، آی‌پیِ آن لحظه (وای‌فای دفتر) یاد گرفته می‌شود و ۴۸ ساعت اعتبار
+/// دارد؛ اگر مودم آی‌پیِ تازه‌ای گرفت، اولین ورودِ GPSدارِ داخلِ دفتر آن را
+/// یاد می‌گیرد و بقیهٔ مشاوران با همان وای‌فای بدون GPS وارد می‌شوند.
+/// فقط GPSِ تاییدشدهٔ داخلِ دفتر یاد می‌گیرد — هرگز ورودِ با آی‌پی یا
+/// خارج از شعاع؛ پس آی‌پیِ خانه یا موبایلِ کسی یاد گرفته نمی‌شود.
+/// جدول جدا نگه داشته شده (به‌جای فهرست JSON در AppSetting) تا دو ورودِ
+/// هم‌زمان با GPS، یادگیریِ هم را با خواندن-تغییر-نوشتنِ JSON از بین نبرند؛
+/// upsert روی ip یکتا اتمی است.
+model LearnedOfficeIp {
+  id                String   @id @default(cuid())
+  ip                String   @unique
+  learnedAt         DateTime @default(now())
+  expiresAt         DateTime
+  learnedFromUserId String?
+  learnedFromUser   User?    @relation(fields: [learnedFromUserId], references: [id], onDelete: SetNull)
+
+  @@index([expiresAt])
 }
 
 /// یک رکورد حضور و غیاب برای یک مشاور، یک روز و یک شیفت — بدون عکس و بدون تشخیص چهره؛

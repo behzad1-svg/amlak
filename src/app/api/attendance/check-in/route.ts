@@ -1,20 +1,27 @@
-// ثبت ورود — با GPS داخل شعاع دفتر، یا با وای‌فای دفتر (آی‌پی استاتیک دفتر)
-// وقتی GPS گوشی خطا می‌دهد. تاخیر خودکار حساب می‌شود و دلیلش را مشاور
-// خودش در یک فیلد آزاد می‌نویسد («دلیل تاخیر:») — هیچ گزینهٔ آماده‌ای نیست.
+// ثبت ورود — با GPS داخل شعاع دفتر، یا با وای‌فای دفتر (آی‌پی استاتیک دفتر
+// یا آی‌پیِ یادگرفته‌شدهٔ دفتر) وقتی GPS گوشی خطا می‌دهد. تاخیر خودکار حساب
+// می‌شود و دلیلش را مشاور خودش در یک فیلد آزاد می‌نویسد («دلیل تاخیر:») —
+// هیچ گزینهٔ آماده‌ای نیست.
+// یادگیری خودکار: وقتی ورود با GPSِ داخلِ شعاع تایید شد، آی‌پیِ آن لحظه
+// (وای‌فای دفتر) یاد گرفته می‌شود و ۴۸ ساعت اعتبار دارد — اگر مودم آی‌پیِ
+// تازه‌ای گرفت، اولین ورودِ GPSدار آن را یاد می‌گیرد. فقط GPSِ داخلِ دفتر
+// یاد می‌گیرد؛ هرگز ورودِ با آی‌پی یا خارج از شعاع.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { getAttendanceSettings } from "@/lib/settings";
+import { getLearnedOfficeIps, learnOfficeIp } from "@/lib/learnedOfficeIp";
 import { getTodayJalali } from "@/lib/jalali";
 import { clientIpFromHeaders } from "@/lib/clientIp";
 import {
   haversineMeters,
-  isOfficeIp,
+  isOfficeIpOrLearned,
   isWorkingDay,
   LATE_REASON_MAX,
   leaveCoversSession,
   resolveSession,
   sessionLabel,
+  shouldLearnOfficeIp,
   tehranDateOnly,
 } from "@/lib/attendance";
 import { toFaDigits } from "@/lib/utils";
@@ -51,13 +58,19 @@ export async function POST(req: NextRequest) {
   }
   const { session: sessionKey, lateMinutes } = resolved;
 
-  // وای‌فای دفتر (آی‌پی استاتیک) یعنی داخل دفتر — بدون نیاز به GPS؛
-  // در غیر این صورت GPS باید داخل شعاع باشد. ورود صبح هم با آی‌پی دفتر
-  // قبول است (همان سخت‌گیری «حتماً داخل دفتر»).
-  const viaOfficeIp = isOfficeIp(clientIpFromHeaders(req.headers), settings);
+  // وای‌فای دفتر (آی‌پی استاتیک یا آی‌پیِ یادگرفته‌شدهٔ هنوز معتبر) یعنی
+  // داخل دفتر — بدون نیاز به GPS؛ در غیر این صورت GPS باید داخل شعاع باشد.
+  // ورود صبح هم با آی‌پی دفتر قبول است (همان سخت‌گیری «حتماً داخل دفتر»).
+  const clientIp = clientIpFromHeaders(req.headers);
+  const learnedIps = await getLearnedOfficeIps(now);
+  const viaOfficeIp = isOfficeIpOrLearned(clientIp, settings, learnedIps, now);
   let distance: number;
   let lat: number | null = null;
   let lng: number | null = null;
+  // فقط وقتی GPS داخلِ شعاع تایید شد، این ورود می‌تواند آی‌پیِ وای‌فای را
+  // یاد بدهد — یادگیری پس از رد شدنِ مرخصی/تکراری انجام می‌شود تا ورودِ
+  // ناموفق آی‌پی یاد نگیرد.
+  let gpsVerifiedInOffice = false;
   if (viaOfficeIp) {
     distance = 0;
   } else {
@@ -79,6 +92,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+    gpsVerifiedInOffice = true;
   }
 
   const date = tehranDateOnly(now);
@@ -94,6 +108,16 @@ export async function POST(req: NextRequest) {
   }
 
   const lateReason = lateMinutes > 0 ? reason?.trim() || null : null;
+  // ورود با GPSِ داخلِ دفتر تایید شد و ورود هم ثبت می‌شود — آی‌پیِ وای‌فایِ
+  // این لحظه را یاد بگیر تا ورودهای بعدی بدون GPS هم ممکن شوند. اگر یادگیری
+  // نشد (مثلاً خطای گذرای دیتابیس)، ورودِ مشاور نباید خراب شود.
+  if (gpsVerifiedInOffice && shouldLearnOfficeIp(clientIp, settings, learnedIps, now)) {
+    try {
+      await learnOfficeIp(clientIp!, session.user.id, now);
+    } catch (e) {
+      console.error("learnOfficeIp failed", e);
+    }
+  }
   const record = await prisma.attendance.upsert({
     where: { userId_date_session: { userId: session.user.id, date, session: sessionKey } },
     update: {

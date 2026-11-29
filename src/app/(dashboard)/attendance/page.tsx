@@ -110,10 +110,30 @@ interface AttendanceSettings {
   fridayOff: boolean;
 }
 
+/** یک آی‌پیِ یادگرفته‌شدهٔ دفتر با تاریخ انقضا و نامِ یادگیرنده. */
+interface LearnedIpItem {
+  ip: string;
+  learnedAt: string;
+  expiresAt: string;
+  learnedFromUserName: string | null;
+}
+
 function timeHHMM(iso: string | null): string {
   if (!iso) return "—";
   return new Intl.DateTimeFormat("fa-IR", {
     timeZone: "Asia/Tehran",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(iso));
+}
+
+/** تاریخ و ساعت تهران (روز و ماه شمسی + ساعت) — برای نمایش انقضای آی‌پیِ یادگرفته‌شده. */
+function formatTehranDateTime(iso: string): string {
+  return new Intl.DateTimeFormat("fa-IR", {
+    timeZone: "Asia/Tehran",
+    day: "numeric",
+    month: "long",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -186,6 +206,8 @@ export default function AttendancePage() {
   const [leaves, setLeaves] = useState<LeaveItem[]>([]);
   const [settings, setSettings] = useState<AttendanceSettings | null>(null);
   const [settingsDraft, setSettingsDraft] = useState<AttendanceSettings | null>(null);
+  const [learnedIps, setLearnedIps] = useState<LearnedIpItem[]>([]);
+  const [removingIp, setRemovingIp] = useState<string | null>(null);
   const [month, setMonth] = useState(() => {
     const t = getTodayJalali();
     return `${t.jy}-${String(t.jm).padStart(2, "0")}`;
@@ -223,10 +245,14 @@ export default function AttendancePage() {
     setSettings(d);
     setSettingsDraft(d);
   }, []);
+  const loadLearnedIps = useCallback(async () => {
+    const d = await apiJson<{ learnedIps: LearnedIpItem[] }>("/api/attendance/settings/learned-ips");
+    setLearnedIps(d.learnedIps);
+  }, []);
 
   const loadAll = useCallback(async () => {
-    await Promise.all([loadToday(), loadReport(month), loadSettings(), loadLeaves()]);
-  }, [loadToday, loadReport, loadSettings, loadLeaves, month]);
+    await Promise.all([loadToday(), loadReport(month), loadSettings(), loadLeaves(), loadLearnedIps()]);
+  }, [loadToday, loadReport, loadSettings, loadLeaves, loadLearnedIps, month]);
 
   // در حال بارگذاری = نقش هنوز معلوم نیست، یا داده‌های امروز/تنظیمات هنوز
   // نرسیده‌اند (بدون setState در افکت — مقدار در رندر محاسبه می‌شود).
@@ -304,6 +330,24 @@ export default function AttendancePage() {
       flash("", errorMessage(e));
     } finally {
       setRegisteringIp(false);
+    }
+  }
+
+  async function removeLearnedIp(ip: string) {
+    setRemovingIp(ip);
+    setErr("");
+    try {
+      await apiJson("/api/attendance/settings/learned-ips", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ip }),
+      });
+      setLearnedIps((list) => list.filter((x) => x.ip !== ip));
+      flash("آی‌پی حذف شد.");
+    } catch (e) {
+      flash("", errorMessage(e));
+    } finally {
+      setRemovingIp(null);
     }
   }
 
@@ -608,6 +652,30 @@ export default function AttendancePage() {
                 <Button variant="outline" disabled={registeringIp} onClick={() => void registerOfficeIp()}>
                   {registeringIp ? "در حال گرفتن آی‌پی…" : "ثبت IP فعلی"}
                 </Button>
+              </div>
+              <div className="sm:col-span-2">
+                <div className="text-[13px] font-bold">آی‌پی‌های یادگرفته‌شدهٔ دفتر</div>
+                <p className="mt-1 text-[11px] text-[var(--ink-3)]">
+                  وقتی مشاوری با GPS داخل دفتر ورود می‌زند، آی‌پیِ وای‌فایِ آن لحظه یاد گرفته می‌شود و ۴۸ ساعت اعتبار دارد؛ اگر آی‌پیِ مودم عوض شد، اولین ورودِ GPSدار آی‌پیِ تازه را یاد می‌گیرد.
+                </p>
+                {learnedIps.length === 0 ? (
+                  <p className="mt-2 text-[12px] text-[var(--ink-3)]">هنوز آی‌پی‌ای یاد گرفته نشده است.</p>
+                ) : (
+                  <ul className="mt-2 space-y-1">
+                    {learnedIps.map((item) => (
+                      <li key={item.ip} className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--line)] px-2 py-1.5 text-[12px]">
+                        <span dir="ltr" className="font-bold">{item.ip}</span>
+                        <span className="text-[var(--ink-3)]">
+                          تا {formatTehranDateTime(item.expiresAt)}
+                          {item.learnedFromUserName ? ` · یادگیرنده: ${item.learnedFromUserName}` : ""}
+                        </span>
+                        <Button size="sm" variant="ghost" disabled={removingIp === item.ip} onClick={() => void removeLearnedIp(item.ip)}>
+                          {removingIp === item.ip ? "در حال حذف…" : "حذف"}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               <div>
                 <Label htmlFor="att-m-start">شروع شیفت صبح</Label>

@@ -129,6 +129,79 @@ export function isOfficeIp(clientIp: string | null | undefined, settings: Attend
   return a === b;
 }
 
+/* ------------------------------------------------------------------ */
+/* آی‌پی‌های یادگرفته‌شدهٔ دفتر — آی‌پیِ وای‌فای دفتر پویاست (PPPoE با   */
+/* هر وصلِ دوبارهٔ مودم عوض می‌شود) و آی‌پیِ ثابتِ ذخیره‌شده زود کهنه    */
+/* می‌شود. راه‌حل: وقتی مشاوری با GPSِ داخلِ شعاعِ دفتر ورود می‌زند،   */
+/* آی‌پیِ آن لحظه یاد گرفته می‌شود و ۴۸ ساعت اعتبار دارد؛ ورودِ بعدی    */
+/* با همان وای‌فای، بدون GPS هم قبول است. فقط GPSِ داخلِ دفتر یاد       */
+/* می‌گیرد — هرگز ورودِ با آی‌پی یا خارج از شعاع.                      */
+/* ------------------------------------------------------------------ */
+
+/** اعتبار آی‌پیِ یادگرفته‌شده از لحظهٔ یادگیری: ۴۸ ساعت. */
+export const LEARNED_OFFICE_IP_TTL_MS = 48 * 60 * 60 * 1000;
+
+/** یک آی‌پیِ یادگرفته‌شدهٔ دفتر با تاریخ انقضا. */
+export interface LearnedOfficeIpEntry {
+  ip: string;
+  expiresAt: Date | string;
+}
+
+/** منقضی‌شده‌ها را از فهرست بیرون بکش — فیلترِ خالص؛ حذف از دیتابیس جداگانه و تنبل انجام می‌شود. */
+export function unexpiredLearnedIps(
+  learned: readonly LearnedOfficeIpEntry[],
+  now: Date = new Date()
+): LearnedOfficeIpEntry[] {
+  const t = now.getTime();
+  return learned.filter((e) => {
+    const exp = new Date(e.expiresAt).getTime();
+    return Number.isFinite(exp) && exp > t;
+  });
+}
+
+/** آیا این آی‌پی در فهرستِ یادگرفته‌شدهٔ هنوز معتبر است؟ */
+export function isLearnedOfficeIp(
+  clientIp: string | null | undefined,
+  learned: readonly LearnedOfficeIpEntry[],
+  now: Date = new Date()
+): boolean {
+  if (!clientIp) return false;
+  const a = clientIp.trim().toLowerCase();
+  if (!a) return false;
+  return unexpiredLearnedIps(learned, now).some((e) => e.ip.trim().toLowerCase() === a);
+}
+
+/**
+ * آیا این درخواست از وای‌فای دفتر است؟ آی‌پیِ ثابتِ ذخیره‌شده یا یکی از
+ * آی‌پی‌های یادگرفته‌شدهٔ هنوز معتبر — آی‌پی نامشخص یا منقضی هرگز قبول نیست.
+ */
+export function isOfficeIpOrLearned(
+  clientIp: string | null | undefined,
+  settings: AttendanceSettings,
+  learned: readonly LearnedOfficeIpEntry[],
+  now: Date = new Date()
+): boolean {
+  return isOfficeIp(clientIp, settings) || isLearnedOfficeIp(clientIp, learned, now);
+}
+
+/**
+ * آیا این آی‌پی را باید یاد گرفت؟ فقط وقتی GPSِ داخلِ دفتر تایید شده است
+ * (این را مسیرِ ورود پیش از صدا زدن بررسی می‌کند) و آی‌پی نه آی‌پیِ ثابتِ
+ * دفتر است و نه از پیش یاد گرفته‌شدهٔ معتبر. آی‌پیِ یادگرفته‌شدهٔ منقضی
+ * دوباره یاد گرفته می‌شود (اعتبارش تازه می‌شود).
+ */
+export function shouldLearnOfficeIp(
+  clientIp: string | null | undefined,
+  settings: AttendanceSettings,
+  learned: readonly LearnedOfficeIpEntry[],
+  now: Date = new Date()
+): boolean {
+  if (!clientIp || !clientIp.trim()) return false;
+  if (isOfficeIp(clientIp, settings)) return false;
+  if (isLearnedOfficeIp(clientIp, learned, now)) return false;
+  return true;
+}
+
 /** اجزای تاریخ و ساعت تهران برای یک لحظه: تاریخ میلادی، ساعت و دقیقه، نام روز هفته. */
 export function tehranParts(now: Date = new Date()): {
   gy: number;

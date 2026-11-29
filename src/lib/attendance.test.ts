@@ -10,19 +10,25 @@ import {
   haversineMeters,
   isCheckoutMissed,
   isCheckoutOpen,
+  isLearnedOfficeIp,
   isOfficeIp,
+  isOfficeIpOrLearned,
   isOptionalSession,
   isWorkingDay,
   jalaliWeekDays,
+  LEARNED_OFFICE_IP_TTL_MS,
   leaveCoversSession,
   parseHHMM,
   resolveSession,
   sessionMinutes,
+  shouldLearnOfficeIp,
   sortReportUsers,
   sumSessionMinutes,
   tehranDateOnly,
   tehranParts,
+  unexpiredLearnedIps,
   type AttendanceSettings,
+  type LearnedOfficeIpEntry,
   type LeaveScope,
   type WeeklySessionRecord,
 } from "./attendance";
@@ -117,6 +123,62 @@ describe("isOfficeIp — ورود با وای‌فای دفتر (آی‌پی ا�
     const v6 = { ...SETTINGS, officeIp: "2001:DB8::1" };
     expect(isOfficeIp("2001:db8::1", v6)).toBe(true);
     expect(isOfficeIp("2001:db8::2", v6)).toBe(false);
+  });
+});
+
+describe("آی‌پی‌های یادگرفته‌شدهٔ دفتر — ورود با وای‌فای وقتی آی‌پیِ مودم عوض شده", () => {
+  // «الان» ۸ آذر ۱۴۰۵ ساعت ۱۵:۳۰ تهران است.
+  const NOW = new Date(Date.UTC(2026, 10, 29, 12, 0));
+  const LEARNED: LearnedOfficeIpEntry[] = [
+    // هنوز معتبر — تا فردا همین ساعت
+    { ip: "2.183.45.94", expiresAt: new Date(Date.UTC(2026, 10, 30, 12, 0)) },
+    // منقضی — دیروز همین ساعت تمام شده
+    { ip: "2.183.99.99", expiresAt: new Date(Date.UTC(2026, 10, 28, 12, 0)) },
+  ];
+
+  it("اعتبار یادگیری ۴۸ ساعت است", () => {
+    expect(LEARNED_OFFICE_IP_TTL_MS).toBe(48 * 60 * 60 * 1000);
+  });
+
+  it("unexpiredLearnedIps فقط هنوز معتبرها را نگه می‌دارد", () => {
+    const kept = unexpiredLearnedIps(LEARNED, NOW);
+    expect(kept.map((e) => e.ip)).toEqual(["2.183.45.94"]);
+    expect(unexpiredLearnedIps([], NOW)).toEqual([]);
+  });
+
+  it("isLearnedOfficeIp — فقط معتبرِ یادگرفته‌شده قبول است", () => {
+    expect(isLearnedOfficeIp("2.183.45.94", LEARNED, NOW)).toBe(true);
+    expect(isLearnedOfficeIp("2.183.99.99", LEARNED, NOW)).toBe(false); // منقضی
+    expect(isLearnedOfficeIp("2.183.32.111", LEARNED, NOW)).toBe(false); // آی‌پیِ ثابت، نه یادگرفته‌شده
+    expect(isLearnedOfficeIp("185.10.20.30", LEARNED, NOW)).toBe(false);
+    expect(isLearnedOfficeIp(null, LEARNED, NOW)).toBe(false);
+    expect(isLearnedOfficeIp("", LEARNED, NOW)).toBe(false);
+  });
+
+  it("isLearnedOfficeIp — بزرگی/کوچکی حروف IPv6 مهم نیست", () => {
+    const v6: LearnedOfficeIpEntry[] = [{ ip: "2001:DB8::1", expiresAt: new Date(Date.UTC(2026, 10, 30, 12, 0)) }];
+    expect(isLearnedOfficeIp("2001:db8::1", v6, NOW)).toBe(true);
+    expect(isLearnedOfficeIp("2001:db8::2", v6, NOW)).toBe(false);
+  });
+
+  it("isOfficeIpOrLearned — آی‌پیِ ثابت یا یادگرفته‌شدهٔ معتبر، هر دو داخل دفترند", () => {
+    expect(isOfficeIpOrLearned("2.183.32.111", SETTINGS, LEARNED, NOW)).toBe(true); // ثابت
+    expect(isOfficeIpOrLearned("2.183.45.94", SETTINGS, LEARNED, NOW)).toBe(true); // یادگرفته‌شده
+    expect(isOfficeIpOrLearned("2.183.99.99", SETTINGS, LEARNED, NOW)).toBe(false); // منقضی
+    expect(isOfficeIpOrLearned("185.10.20.30", SETTINGS, LEARNED, NOW)).toBe(false);
+    expect(isOfficeIpOrLearned(null, SETTINGS, LEARNED, NOW)).toBe(false);
+    // بدون آی‌پیِ ثابتِ ذخیره‌شده هم یادگرفته‌شده کار می‌کند
+    expect(isOfficeIpOrLearned("2.183.45.94", { ...SETTINGS, officeIp: null }, LEARNED, NOW)).toBe(true);
+    expect(isOfficeIpOrLearned("2.183.32.111", { ...SETTINGS, officeIp: null }, LEARNED, NOW)).toBe(false);
+  });
+
+  it("shouldLearnOfficeIp — فقط آی‌پیِ تازه، نه ثابت و نه از پیش یادگرفته‌شده", () => {
+    expect(shouldLearnOfficeIp("2.183.45.95", SETTINGS, LEARNED, NOW)).toBe(true); // تازه
+    expect(shouldLearnOfficeIp("2.183.32.111", SETTINGS, LEARNED, NOW)).toBe(false); // همان آی‌پیِ ثابت
+    expect(shouldLearnOfficeIp("2.183.45.94", SETTINGS, LEARNED, NOW)).toBe(false); // از پیش یادگرفته‌شدهٔ معتبر
+    expect(shouldLearnOfficeIp("2.183.99.99", SETTINGS, LEARNED, NOW)).toBe(true); // منقضی — دوباره یاد گرفته می‌شود
+    expect(shouldLearnOfficeIp(null, SETTINGS, LEARNED, NOW)).toBe(false);
+    expect(shouldLearnOfficeIp("   ", SETTINGS, LEARNED, NOW)).toBe(false);
   });
 });
 
