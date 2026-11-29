@@ -132,7 +132,8 @@ export function AttendanceTodayCard() {
   const [outDistanceM, setOutDistanceM] = useState<number | null>(null);
   // مرخصی — بدون تایید مدیر؛ مهلت: روز قبل، یا در خودِ روز تا یک ساعت پس از شروع شیفت
   const [myLeaves, setMyLeaves] = useState<LeaveItem[]>([]);
-  // ساعت حضور خودم در هفتهٔ جاری — فقط خودم؛ مدیر جمع همه را در صفحهٔ حضور و غیاب می‌بیند
+  // ساعت حضور هفتهٔ جاریِ همان کاربری که این کارت نشان می‌دهد — ردیفش
+  // در پاسخ هفتگی با شناسهٔ او پیدا می‌شود، نه با ردیف اولِ فهرست مرتب‌شده
   const [weekly, setWeekly] = useState<{ totalMinutes: number; missingCheckouts: number; absentSessions: number; totalLateMinutes: number } | null>(null);
   const [leaveDate, setLeaveDate] = useState<string | null>(null);
   const [leaveScope, setLeaveScope] = useState<LeaveScope>("FULL_DAY");
@@ -149,18 +150,22 @@ export function AttendanceTodayCard() {
   }, []);
 
   const load = useCallback(async () => {
+    // کاربرِ همین کارت: ردیف اولِ /today (مشاور: فقط خودش؛ مدیر: همه —
+    // کارت همان ردیفی را نشان می‌دهد که /today اول برگردانده است).
+    let meId: string | undefined;
     try {
       const d = await apiJson<TodayData>("/api/attendance/today");
       setData(d);
       setLoadError(null);
+      meId = d.users[0]?.id;
     } catch (e) {
       setLoadError(errorMessage(e));
     } finally {
       setLoading(false);
     }
     try {
-      const w = await apiJson<{ users: { totalMinutes: number; missingCheckouts: number; absentSessions: number; totalLateMinutes: number }[] }>("/api/attendance/weekly");
-      setWeekly(w.users[0] ?? null);
+      const w = await apiJson<{ users: { id: string; totalMinutes: number; missingCheckouts: number; absentSessions: number; totalLateMinutes: number }[] }>("/api/attendance/weekly");
+      setWeekly(w.users.find((u) => u.id === meId) ?? null);
     } catch {
       // ساعت هفتگی فرعی است؛ خطایش کارت حضور را خراب نمی‌کند
     }
