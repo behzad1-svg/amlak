@@ -388,12 +388,12 @@ export function AttendanceTodayCard() {
                 </div>
                 <div className="flex shrink-0 gap-2">
                   {!s.checkInAt && s.status === "open" && (
-                    <Button size="sm" disabled={busy !== null} onClick={() => void onCheckIn(s.session, s.start)}>
+                    <Button size="sm" variant="sea" disabled={busy !== null} onClick={() => void onCheckIn(s.session, s.start)}>
                       {busy === s.session ? "در حال ثبت…" : "ثبت ورود"}
                     </Button>
                   )}
                   {s.checkInAt && !s.checkOutAt && !s.checkoutMissed && (
-                    <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void onCheckOut(s.session)}>
+                    <Button size="sm" variant="sea" disabled={busy !== null} onClick={() => void onCheckOut(s.session)}>
                       {busy === s.session ? "در حال ثبت…" : "ثبت خروج"}
                     </Button>
                   )}
@@ -414,7 +414,7 @@ export function AttendanceTodayCard() {
                     placeholder="مثلا بازدید بودم"
                   />
                   <div className="flex gap-2">
-                    <Button size="sm" disabled={busy !== null} onClick={() => void submitCheckIn(s.session, reason)}>
+                    <Button size="sm" variant="sea" disabled={busy !== null} onClick={() => void submitCheckIn(s.session, reason)}>
                       {busy === s.session ? "در حال ثبت…" : "ثبت ورود"}
                     </Button>
                     <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => { setReasonFor(null); setReason(""); }}>
@@ -438,7 +438,7 @@ export function AttendanceTodayCard() {
                     placeholder="مثلا بازدید بودم"
                   />
                   <div className="flex gap-2">
-                    <Button size="sm" disabled={busy !== null || !outReason.trim() || !pendingPos} onClick={() => pendingPos && void submitCheckOut(s.session, outReason, pendingPos)}>
+                    <Button size="sm" variant="sea" disabled={busy !== null || !outReason.trim() || !pendingPos} onClick={() => pendingPos && void submitCheckOut(s.session, outReason, pendingPos)}>
                       {busy === s.session ? "در حال ثبت…" : "ثبت خروج"}
                     </Button>
                     <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => { setOutOfRangeFor(null); setOutReason(""); setPendingPos(null); setOutDistanceM(null); }}>
