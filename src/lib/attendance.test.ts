@@ -1,20 +1,28 @@
 import { describe, expect, it } from "vitest";
 import {
+  addJalaliDays,
+  aggregateWeeklyHours,
   canRequestLeave,
   checkoutDeadlineMin,
   distanceToOffice,
+  getWeekSaturday,
   haversineMeters,
   isCheckoutMissed,
   isCheckoutOpen,
   isOfficeIp,
   isOptionalSession,
   isWorkingDay,
+  jalaliWeekDays,
   leaveCoversSession,
   parseHHMM,
   resolveSession,
+  sessionMinutes,
+  sortWeeklyUsers,
   tehranDateOnly,
   tehranParts,
   type AttendanceSettings,
+  type LeaveScope,
+  type WeeklySessionRecord,
 } from "./attendance";
 
 const SETTINGS: AttendanceSettings = {
@@ -304,5 +312,237 @@ describe("checkoutDeadlineMin / isCheckoutOpen / isCheckoutMissed", () => {
     expect(isCheckoutMissed(atTehran("2026-11-23T14:01"), "MORNING", SETTINGS)).toBe(true);
     expect(isCheckoutMissed(atTehran("2026-11-23T21:59"), "EVENING", SETTINGS)).toBe(false);
     expect(isCheckoutMissed(atTehran("2026-11-23T22:01"), "EVENING", SETTINGS)).toBe(true);
+  });
+});
+
+// گزارش هفتگی ساعت حضور — هفته از شنبه شروع می‌شود.
+// تاریخ‌های مرجع: شنبه ۷ آذر ۱۴۰۵ = ۲۰۲۶-۱۱-۲۸، یکشنبه ۸ آذر = ۲۰۲۶-۱۱-۲۹.
+describe("getWeekSaturday", () => {
+  it("Saturday stays on itself", () => {
+    expect(getWeekSaturday({ jy: 1405, jm: 9, jd: 7 })).toEqual({ jy: 1405, jm: 9, jd: 7 });
+  });
+  it("Sunday snaps back to the previous Saturday", () => {
+    expect(getWeekSaturday({ jy: 1405, jm: 9, jd: 8 })).toEqual({ jy: 1405, jm: 9, jd: 7 });
+  });
+  it("Thursday snaps back five days", () => {
+    expect(getWeekSaturday({ jy: 1405, jm: 9, jd: 12 })).toEqual({ jy: 1405, jm: 9, jd: 7 });
+  });
+  it("Friday snaps back six days — Friday is not in the week", () => {
+    expect(getWeekSaturday({ jy: 1405, jm: 9, jd: 13 })).toEqual({ jy: 1405, jm: 9, jd: 7 });
+  });
+  it("a week crossing the month boundary lands on the last Saturday of the previous month", () => {
+    // ۱ آذر ۱۴۰۵ یکشنبه است؛ شنبهٔ همان هفته ۳۰ آبان است
+    expect(getWeekSaturday({ jy: 1405, jm: 9, jd: 1 })).toEqual({ jy: 1405, jm: 8, jd: 30 });
+  });
+});
+
+describe("addJalaliDays / jalaliWeekDays", () => {
+  it("adds days across the month boundary", () => {
+    expect(addJalaliDays({ jy: 1405, jm: 8, jd: 30 }, 1)).toEqual({ jy: 1405, jm: 9, jd: 1 });
+    expect(addJalaliDays({ jy: 1405, jm: 9, jd: 7 }, 6)).toEqual({ jy: 1405, jm: 9, jd: 13 });
+  });
+  it("subtracts a whole week", () => {
+    expect(addJalaliDays({ jy: 1405, jm: 9, jd: 7 }, -7)).toEqual({ jy: 1405, jm: 8, jd: 30 });
+  });
+  it("a week is six days, Saturday to Thursday — Friday is not included", () => {
+    const days = jalaliWeekDays({ jy: 1405, jm: 9, jd: 7 });
+    expect(days).toHaveLength(6);
+    expect(days[0]).toEqual({ jy: 1405, jm: 9, jd: 7 });
+    expect(days[5]).toEqual({ jy: 1405, jm: 9, jd: 12 });
+  });
+});
+
+describe("sessionMinutes", () => {
+  const at = (y: number, m: number, d: number, h: number, mi: number) =>
+    new Date(Date.UTC(y, m - 1, d, h, mi));
+  it("a 09:00–13:00 shift is 240 minutes", () => {
+    expect(sessionMinutes(at(2026, 11, 28, 9, 0), at(2026, 11, 28, 13, 0))).toBe(240);
+  });
+  it("rounds to the nearest minute", () => {
+    expect(sessionMinutes(at(2026, 11, 28, 17, 0), at(2026, 11, 28, 21, 30))).toBe(270);
+    expect(sessionMinutes(at(2026, 11, 28, 9, 10), at(2026, 11, 28, 12, 50))).toBe(220);
+  });
+  it("a missing check-out or check-in is null, never invented hours", () => {
+    expect(sessionMinutes(at(2026, 11, 28, 9, 0), null)).toBeNull();
+    expect(sessionMinutes(null, at(2026, 11, 28, 13, 0))).toBeNull();
+  });
+  it("check-out before check-in clamps to zero, not negative", () => {
+    expect(sessionMinutes(at(2026, 11, 28, 13, 0), at(2026, 11, 28, 9, 0))).toBe(0);
+  });
+});
+
+describe("aggregateWeeklyHours", () => {
+  // هفتهٔ ۷ تا ۱۲ آذر ۱۴۰۵: شنبه ۲۰۲۶-۱۱-۲۸ تا پنجشنبه ۲۰۲۶-۱۲-۰۳
+  const days = jalaliWeekDays({ jy: 1405, jm: 9, jd: 7 }).map((j, i) => {
+    const g = new Date(Date.UTC(2026, 10, 28 + i));
+    return { date: g.toISOString().slice(0, 10), jalali: j };
+  });
+  const at = (dayIdx: number, h: number, mi: number) =>
+    new Date(Date.UTC(2026, 10, 28 + dayIdx, h - 3, mi - 30)); // ساعت تهران
+  const rec = (dayIdx: number, session: "MORNING" | "EVENING", inH: number, inM: number, outH: number | null, outM: number | null, late = 0): WeeklySessionRecord => ({
+    userId: "u1",
+    date: days[dayIdx].date,
+    session,
+    checkInAt: at(dayIdx, inH, inM),
+    checkOutAt: outH === null ? null : at(dayIdx, outH, outM ?? 0),
+    lateMinutes: late,
+  });
+
+  it("sums both sessions per day and across the week", () => {
+    const records = [
+      rec(0, "MORNING", 9, 0, 13, 0), // شنبه صبح ۲۴۰
+      rec(0, "EVENING", 17, 0, 21, 0), // شنبه عصر ۲۴۰
+      rec(3, "MORNING", 9, 0, 13, 0), // سه‌شنبه ۲۴۰
+    ];
+    const r = aggregateWeeklyHours(records, days);
+    expect(r.days[0].minutes).toBe(480);
+    expect(r.days[3].minutes).toBe(240);
+    expect(r.totalMinutes).toBe(720);
+    expect(r.presentDays).toBe(2);
+    expect(r.missingCheckouts).toBe(0);
+  });
+
+  it("a session with a check-in but no check-out counts zero and is flagged", () => {
+    const records = [
+      rec(1, "MORNING", 9, 10, 12, 50), // یکشنبه صبح ۲۲۰
+      rec(1, "EVENING", 17, 5, null, null), // یکشنبه عصر: ورود هست، خروج نه
+    ];
+    const r = aggregateWeeklyHours(records, days);
+    expect(r.days[1].minutes).toBe(220);
+    expect(r.days[1].missingCheckout).toBe(true);
+    expect(r.missingCheckouts).toBe(1);
+    expect(r.totalMinutes).toBe(220);
+    expect(r.presentDays).toBe(1);
+  });
+
+  it("a leave day counts zero and is labelled leave, not absent", () => {
+    // شنبه و یکشنبه حاضرند؛ دوشنبه مرخصی روز کامل است؛ امروز سه‌شنبه است
+    const records = [
+      rec(0, "MORNING", 9, 0, 13, 0),
+      rec(0, "EVENING", 17, 0, 21, 0),
+      rec(1, "MORNING", 9, 0, 13, 0),
+      rec(1, "EVENING", 17, 0, 21, 0),
+    ];
+    const leaves = new Map<string, LeaveScope>([[days[2].date, "FULL_DAY"]]);
+    const r = aggregateWeeklyHours(records, days, leaves, "2026-12-01");
+    expect(r.days[2].minutes).toBe(0);
+    expect(r.days[2].leave).toBe(true);
+    expect(r.days[2].missingCheckout).toBe(false);
+    expect(r.totalMinutes).toBe(960);
+    expect(r.presentDays).toBe(2);
+    expect(r.absentSessions).toBe(0);
+    expect(r.totalLateMinutes).toBe(0);
+  });
+
+  it("a Thursday with only the morning session is fine — the optional evening adds nothing and is not flagged", () => {
+    const records = [rec(5, "MORNING", 9, 0, 13, 0)];
+    const r = aggregateWeeklyHours(records, days);
+    expect(r.days[5].minutes).toBe(240);
+    expect(r.days[5].missingCheckout).toBe(false);
+    expect(r.missingCheckouts).toBe(0);
+  });
+
+  it("a day with no records at all is zero with no flags", () => {
+    const r = aggregateWeeklyHours([], days);
+    expect(r.days[4].minutes).toBe(0);
+    expect(r.days[4].missingCheckout).toBe(false);
+    expect(r.days[4].leave).toBe(false);
+    expect(r.totalMinutes).toBe(0);
+  });
+});
+
+describe("aggregateWeeklyHours — absent shifts and lateness", () => {
+  // همان هفتهٔ ۷ تا ۱۲ آذر ۱۴۰۵: شنبه ۲۰۲۶-۱۱-۲۸ … پنجشنبه ۲۰۲۶-۱۲-۰۳.
+  const days = jalaliWeekDays({ jy: 1405, jm: 9, jd: 7 }).map((j, i) => {
+    const g = new Date(Date.UTC(2026, 10, 28 + i));
+    return { date: g.toISOString().slice(0, 10), jalali: j };
+  });
+  const at = (dayIdx: number, h: number, mi: number) =>
+    new Date(Date.UTC(2026, 10, 28 + dayIdx, h - 3, mi - 30)); // ساعت تهران
+  const rec = (dayIdx: number, session: "MORNING" | "EVENING", inH: number, inM: number, outH: number | null, outM: number | null, late = 0): WeeklySessionRecord => ({
+    userId: "u1",
+    date: days[dayIdx].date,
+    session,
+    checkInAt: at(dayIdx, inH, inM),
+    checkOutAt: outH === null ? null : at(dayIdx, outH, outM ?? 0),
+    lateMinutes: late,
+  });
+
+  it("counts absent shifts only on past days, and sums late minutes", () => {
+    // امروز سه‌شنبه ۱ دسامبر است (روز ۳ از هفته)
+    const records = [
+      rec(0, "MORNING", 9, 30, 13, 0, 10), // شنبه صبح: ۱۰ دقیقه دیر
+      rec(0, "EVENING", 17, 0, 21, 0, 0),
+      rec(1, "MORNING", 9, 25, 12, 50, 5), // یکشنبه صبح: ۵ دقیقه دیر، خروج دارد
+      // یکشنبه عصر هیچ ورودی ندارد → ۱ شیفت غایب (روز گذشته است)
+    ];
+    const leaves = new Map<string, LeaveScope>([[days[2].date, "FULL_DAY"]]); // دوشنبه مرخصی روز کامل
+    const r = aggregateWeeklyHours(records, days, leaves, "2026-12-01");
+    expect(r.absentSessions).toBe(1);
+    expect(r.totalLateMinutes).toBe(15);
+    // دوشنبه مرخصی است: نه غایب، نه تاخیر؛ سه‌شنبه (امروز) و بعدش هم غایب نیستند
+    expect(r.days[2].leave).toBe(true);
+  });
+
+  it("today and future days are never absent", () => {
+    const r = aggregateWeeklyHours([], days, new Map(), "2026-11-29"); // امروز یکشنبه است
+    // شنبه گذشته و بدون ورود: ۲ شیفت غایب؛ یکشنبه (امروز) و بعدش صفر
+    expect(r.absentSessions).toBe(2);
+  });
+
+  it("a morning-only leave covers the morning, not the evening", () => {
+    const records = [
+      rec(0, "MORNING", 9, 0, 13, 0),
+      rec(0, "EVENING", 17, 0, 21, 0),
+      rec(1, "MORNING", 9, 0, 13, 0),
+      rec(1, "EVENING", 17, 0, 21, 0),
+    ];
+    const leaves = new Map<string, LeaveScope>([[days[2].date, "MORNING"]]); // دوشنبه فقط صبح مرخصی
+    const r = aggregateWeeklyHours(records, days, leaves, "2026-12-01");
+    // دوشنبه صبح مرخصی (غایب نیست)، دوشنبه عصر غایب است → ۱ شیفت
+    expect(r.absentSessions).toBe(1);
+    expect(r.days[2].leave).toBe(true);
+  });
+
+  it("Thursday evening is optional — no evening record on Thursday is not an absence", () => {
+    // امروز جمعه ۴ دسامبر است؛ همهٔ روزهای هفته گذشته‌اند
+    const records = [
+      rec(5, "MORNING", 9, 0, 13, 0, 30), // پنجشنبه فقط صبح، ۳۰ دقیقه دیر
+      // پنجشنبه عصر هیچ ورودی ندارد ولی دل‌بخواه است
+    ];
+    const r = aggregateWeeklyHours(records, days, new Map(), "2026-12-04");
+    // پنجشنبه عصر غایب نیست؛ صبح پنجشنبه تا چهارشنبه هر دو شیفت غایب‌اند: ۵ روز × ۲ = ۱۰
+    expect(r.absentSessions).toBe(10);
+    expect(r.totalLateMinutes).toBe(30);
+  });
+
+  it("a Thursday with no records at all counts only the morning as absent", () => {
+    // امروز جمعه است؛ کل هفته گذشته است، پنجشنبه هیچ ورودی ندارد
+    const r = aggregateWeeklyHours([], days, new Map(), "2026-12-04");
+    // ۵ روز کامل (شنبه تا چهارشنبه) × ۲ شیفت = ۱۰، به‌علاوهٔ صبح پنجشنبه = ۱۱؛ عصر پنجشنبه دل‌بخواه است
+    expect(r.absentSessions).toBe(11);
+  });
+});
+
+describe("sortWeeklyUsers", () => {
+  it("sorts by absent shifts ascending, then by total late minutes ascending", () => {
+    const users = [
+      { id: "a", absentSessions: 2, totalLateMinutes: 0 },
+      { id: "b", absentSessions: 0, totalLateMinutes: 30 },
+      { id: "c", absentSessions: 0, totalLateMinutes: 5 },
+      { id: "d", absentSessions: 1, totalLateMinutes: 0 },
+      { id: "e", absentSessions: 0, totalLateMinutes: 0 },
+    ];
+    expect(sortWeeklyUsers(users).map((u) => u.id)).toEqual(["e", "c", "b", "d", "a"]);
+  });
+
+  it("does not mutate the input array", () => {
+    const users = [
+      { id: "a", absentSessions: 2, totalLateMinutes: 0 },
+      { id: "b", absentSessions: 0, totalLateMinutes: 0 },
+    ];
+    const sorted = sortWeeklyUsers(users);
+    expect(users[0].id).toBe("a");
+    expect(sorted[0].id).toBe("b");
   });
 });

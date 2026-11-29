@@ -1,7 +1,7 @@
 // حضور و غیاب — منطق خالص (بدون دیتابیس): فاصلهٔ هاورسین، ساعت تهران،
 // تشخیص شیفت جاری و تاخیر. همهٔ زمان‌ها به وقت تهران حساب می‌شوند و
 // وابسته به منطقهٔ زمانی سرور نیستند (Intl با timeZone صریح).
-import { getTodayJalali, type JalaliDate } from "./jalali";
+import { getTodayJalali, jalaliToGregorian, toJalali, type JalaliDate } from "./jalali";
 import { isFriday as isJalaliFriday, isThursday as isJalaliThursday } from "./holidays";
 
 export type AttendanceSessionKey = "MORNING" | "EVENING";
@@ -283,3 +283,160 @@ export const SESSION_STATUS_LABELS: Record<SessionStatus, string> = {
   leave: "مرخصی",
   optional: "دل‌بخواه",
 };
+
+/* ------------------------------------------------------------------ */
+/* گزارش هفتگی ساعت حضور — هفتهٔ ایرانی از شنبه شروع می‌شود؛ جمعه       */
+/* غیرکاری است و در هفته نیست. همهٔ ساعت‌ها (خروج − ورود) هر شیفت‌اند؛  */
+/* شیفتی که خروجش ثبت نشده صفر حساب می‌شود و جداگانه مشخص است — هرگز    */
+/* ساعتی حدس زده نمی‌شود.                                              */
+/* ------------------------------------------------------------------ */
+
+/** نام روزهای هفته از شنبه تا پنجشنبه — ستون‌های گزارش هفتگی. */
+export const WEEKDAY_NAMES_SAT_FIRST = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه"];
+
+/** شنبهٔ هفته‌ای که این روز شمسی در آن است. */
+export function getWeekSaturday(j: JalaliDate): JalaliDate {
+  const g = jalaliToGregorian(j.jy, j.jm, j.jd);
+  // getDay: شنبه ۶، یکشنبه ۰، …، جمعه ۵ — شنبهٔ همان هفته این‌قدر روز عقب‌تر است
+  const back = (g.getDay() + 1) % 7;
+  g.setDate(g.getDate() - back);
+  const sat = toJalali(g);
+  if (!sat) throw new Error("تاریخ نامعتبر است.");
+  return sat;
+}
+
+/** جابه‌جایی یک تاریخ شمسی به تعداد روز — برای ناوبری هفتهٔ قبل/بعد. */
+export function addJalaliDays(j: JalaliDate, days: number): JalaliDate {
+  const g = jalaliToGregorian(j.jy, j.jm, j.jd);
+  g.setDate(g.getDate() + days);
+  const out = toJalali(g);
+  if (!out) throw new Error("تاریخ نامعتبر است.");
+  return out;
+}
+
+/** روزهای کاری هفته از شنبه تا پنجشنبه (۶ روز؛ جمعه در هفته نیست). */
+export function jalaliWeekDays(saturday: JalaliDate): JalaliDate[] {
+  return Array.from({ length: 6 }, (_, i) => addJalaliDays(saturday, i));
+}
+
+/**
+ * دقیقه‌های یک شیفت: خروج منهای ورود، گرد به دقیقه.
+ * خروج یا ورودِ ثبت‌نشده یعنی null — صفر حساب می‌شود و «خروج ثبت نشده»
+ * جداگانه پرچم می‌خورد؛ خروجِ پیش از ورود (دادهٔ خراب) صفر می‌شود، نه منفی.
+ */
+export function sessionMinutes(
+  checkInAt: Date | string | null | undefined,
+  checkOutAt: Date | string | null | undefined
+): number | null {
+  if (!checkInAt || !checkOutAt) return null;
+  const ms = new Date(checkOutAt).getTime() - new Date(checkInAt).getTime();
+  if (!Number.isFinite(ms)) return null;
+  return Math.max(0, Math.round(ms / 60000));
+}
+
+export interface WeeklySessionRecord {
+  userId: string;
+  /** تاریخ میلادی روز به‌صورت "YYYY-MM-DD" (ستون @db.Date). */
+  date: string;
+  session: AttendanceSessionKey;
+  checkInAt: Date | string | null;
+  checkOutAt: Date | string | null;
+  lateMinutes: number | null;
+}
+
+export interface WeeklyDayHours {
+  date: string;
+  jalali: JalaliDate;
+  /** مجموع دقیقه‌های هر دو شیفت آن روز؛ شیفتِ بدون خروج صفر است. */
+  minutes: number;
+  /** دست‌کم یک شیفت آن روز ورود دارد ولی خروج ندارد. */
+  missingCheckout: boolean;
+  /** روز مرخصی است (ساعتی ندارد، ولی غایب هم نیست). */
+  leave: boolean;
+}
+
+export interface WeeklyUserHours {
+  totalMinutes: number;
+  /** روزهای هفته که دست‌کم یک ورود دارند. */
+  presentDays: number;
+  /** شمار شیفت‌هایی که ورود دارند ولی خروج ندارند. */
+  missingCheckouts: number;
+  /** شمار شیفت‌های غایب هفته — فقط روزهای گذشته؛ امروز هرگز غایب نیست. */
+  absentSessions: number;
+  /** جمع دقیقه‌های تاخیر هفته (lateMinutes > 0). */
+  totalLateMinutes: number;
+  days: WeeklyDayHours[];
+}
+
+/** ترتیب مشاوران در گزارش هفتگی: اول کم‌غیبت‌ترین، بعد کم‌تاخیرترین. */
+export interface WeeklyUserSortKey {
+  absentSessions: number;
+  totalLateMinutes: number;
+}
+
+export function compareWeeklyUsers(a: WeeklyUserSortKey, b: WeeklyUserSortKey): number {
+  if (a.absentSessions !== b.absentSessions) return a.absentSessions - b.absentSessions;
+  return a.totalLateMinutes - b.totalLateMinutes;
+}
+
+export function sortWeeklyUsers<T extends WeeklyUserSortKey>(users: T[]): T[] {
+  return [...users].sort(compareWeeklyUsers);
+}
+
+/**
+ * جمع ساعت هفتگی یک مشاور روی روزهای هفته.
+ * - هر روز: مجموع دقیقه‌های صبح + عصر؛
+ * - شیفتِ بدون خروج صفر است و روز را missingCheckout می‌کند؛
+ * - روزِ بدون هیچ رکوردی (از جمله عصر پنجشنبهٔ دل‌بخواه و روز مرخصی) صفر است
+ *   و هیچ پرچمی نمی‌خورد؛ مرخصی فقط برچسب leave می‌گیرد؛
+ * - غیبت: شیفتی در یک روزِ گذشته که ورود ندارد، مرخصی آن شیفت را پوشش
+ *   نمی‌دهد و عصر پنجشنبهٔ دل‌بخواه نیست (مثل منطق وضعیت شیفت در جدول
+ *   امروز). امروز و روزهای آینده هرگز غایب حساب نمی‌شوند — مثل گزارش ماهانه؛
+ * - تاخیر: جمع lateMinutes رکوردهایی که lateMinutes > 0 دارند؛ مرخصی نه
+ *   غیبت است نه تاخیر.
+ * todayDate تاریخِ میلادی «امروزِ تهران» است ("YYYY-MM-DD")؛ اگر داده نشود
+ * از ساعت سیستم خوانده می‌شود — تست‌ها تاریخ صریح می‌دهند.
+ */
+export function aggregateWeeklyHours(
+  records: WeeklySessionRecord[],
+  days: { date: string; jalali: JalaliDate }[],
+  leaveScopes: ReadonlyMap<string, LeaveScope> = new Map(),
+  todayDate?: string
+): WeeklyUserHours {
+  const today = todayDate ?? tehranDateOnly(new Date()).toISOString().slice(0, 10);
+  let totalMinutes = 0;
+  let presentDays = 0;
+  let missingCheckouts = 0;
+  let absentSessions = 0;
+  let totalLateMinutes = 0;
+  const outDays: WeeklyDayHours[] = days.map((day) => {
+    const mine = records.filter((r) => r.date === day.date);
+    let minutes = 0;
+    let missingCheckout = false;
+    let hasCheckIn = false;
+    for (const r of mine) {
+      if (r.checkInAt) hasCheckIn = true;
+      const m = sessionMinutes(r.checkInAt, r.checkOutAt);
+      if (m === null) {
+        if (r.checkInAt) missingCheckout = true;
+      } else {
+        minutes += m;
+      }
+      if ((r.lateMinutes ?? 0) > 0) totalLateMinutes += r.lateMinutes ?? 0;
+    }
+    if (missingCheckout) missingCheckouts++;
+    if (hasCheckIn) presentDays++;
+    totalMinutes += minutes;
+    if (day.date < today) {
+      for (const session of ["MORNING", "EVENING"] as const) {
+        if (mine.some((r) => r.session === session && r.checkInAt)) continue;
+        const scope = leaveScopes.get(day.date);
+        if (scope !== undefined && leaveCoversSession(scope, session)) continue;
+        if (isOptionalSession(day.jalali, session)) continue;
+        absentSessions++;
+      }
+    }
+    return { date: day.date, jalali: day.jalali, minutes, missingCheckout, leave: leaveScopes.has(day.date) };
+  });
+  return { totalMinutes, presentDays, missingCheckouts, absentSessions, totalLateMinutes, days: outDays };
+}

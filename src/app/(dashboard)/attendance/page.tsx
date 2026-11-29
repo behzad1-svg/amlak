@@ -12,7 +12,13 @@ import { useRole } from "@/hooks/useRole";
 import { apiJson, errorMessage } from "@/lib/api";
 import { toFaDigits } from "@/lib/utils";
 import { formatJalali, getTodayJalali, MONTH_NAMES } from "@/lib/jalali";
-import { SESSION_STATUS_LABELS, type SessionStatus } from "@/lib/attendance";
+import {
+  addJalaliDays,
+  formatMinutes,
+  getWeekSaturday,
+  SESSION_STATUS_LABELS,
+  type SessionStatus,
+} from "@/lib/attendance";
 
 type SessionKey = "MORNING" | "EVENING";
 
@@ -43,6 +49,43 @@ interface ReportData {
   monthLabel: string;
   workingDays: number;
   users: { id: string; name: string; presentDays: number; lateSessions: number; leaveDays: number; absentDays: number }[];
+}
+
+interface WeeklyDay {
+  date: string;
+  jalali: { jy: number; jm: number; jd: number };
+  weekday: string;
+}
+
+interface WeeklyUser {
+  id: string;
+  name: string;
+  totalMinutes: number;
+  presentDays: number;
+  missingCheckouts: number;
+  absentSessions: number;
+  totalLateMinutes: number;
+  days: { date: string; minutes: number; missingCheckout: boolean; leave: boolean }[];
+}
+
+interface WeeklyData {
+  week: string;
+  weekLabel: string;
+  days: WeeklyDay[];
+  users: WeeklyUser[];
+}
+
+/** شنبهٔ هفتهٔ جاری به‌صورت "YYYY-MM-DD" شمسی — پیش‌فرض گزارش هفتگی. */
+function currentWeekString(): string {
+  const s = getWeekSaturday(getTodayJalali());
+  return `${s.jy}-${String(s.jm).padStart(2, "0")}-${String(s.jd).padStart(2, "0")}`;
+}
+
+/** جابه‌جایی هفته به تعداد هفته — برای دکمه‌های هفتهٔ قبل/بعد. */
+function shiftWeek(w: string, deltaWeeks: number): string {
+  const [jy, jm, jd] = w.split("-").map(Number);
+  const d = addJalaliDays({ jy, jm, jd }, deltaWeeks * 7);
+  return `${d.jy}-${String(d.jm).padStart(2, "0")}-${String(d.jd).padStart(2, "0")}`;
 }
 
 interface LeaveItem {
@@ -147,6 +190,8 @@ export default function AttendancePage() {
     const t = getTodayJalali();
     return `${t.jy}-${String(t.jm).padStart(2, "0")}`;
   });
+  const [week, setWeek] = useState(currentWeekString);
+  const [weekly, setWeekly] = useState<WeeklyData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -162,6 +207,10 @@ export default function AttendancePage() {
   const loadReport = useCallback(async (m: string) => {
     const d = await apiJson<ReportData>(`/api/attendance/report?month=${m}`);
     setReport(d);
+  }, []);
+  const loadWeekly = useCallback(async (w: string) => {
+    const d = await apiJson<WeeklyData>(`/api/attendance/weekly?week=${w}`);
+    setWeekly(d);
   }, []);
   const loadLeaves = useCallback(async () => {
     const d = await apiJson<{ leaves: LeaveItem[] }>("/api/attendance/leave");
@@ -202,6 +251,17 @@ export default function AttendancePage() {
       }
     })();
   }, [month, role, today, loadReport]);
+
+  useEffect(() => {
+    if (role !== "OWNER" || !today) return;
+    void (async () => {
+      try {
+        await loadWeekly(week);
+      } catch (e) {
+        setErr(errorMessage(e));
+      }
+    })();
+  }, [week, role, today, loadWeekly]);
 
   function flash(ok: string, bad?: string) {
     setMsg(ok);
@@ -393,6 +453,99 @@ export default function AttendancePage() {
               {toFaDigits(report.monthLabel)} · {toFaDigits(String(report.workingDays))} روز کاری · غایب فقط روزهای کاریِ گذشته شمرده می‌شود؛ امروز غایب حساب نمی‌شود؛ روز مرخصی غایب نیست.
             </p>
           )}
+        </Card>
+
+        {/* گزارش هفتگی ساعت حضور — جمع ساعت، شیفت غایب و تاخیر هر مشاور */}
+        <Card className="p-0 overflow-hidden">
+          <CardHeader className="px-4 pt-4">
+            <CardTitle>گزارش هفتگی ساعت حضور {weekly ? `· ${toFaDigits(weekly.weekLabel)}` : ""}</CardTitle>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => setWeek((w) => shiftWeek(w, -1))}>هفتهٔ قبل</Button>
+              <Button size="sm" variant="outline" onClick={() => setWeek(currentWeekString())}>هفتهٔ جاری</Button>
+              <Button size="sm" variant="outline" onClick={() => setWeek((w) => shiftWeek(w, 1))}>هفتهٔ بعد</Button>
+            </div>
+          </CardHeader>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13px]">
+              <thead>
+                <tr className="bg-[var(--paper-2)] text-[11px] text-[var(--ink-3)]">
+                  <th className="py-2.5 pr-4 text-right font-medium">مشاور</th>
+                  {(weekly?.days ?? []).map((d) => (
+                    <th key={d.date} className="py-2.5 text-center font-medium">
+                      {d.weekday} {toFaDigits(String(d.jalali.jd))}
+                    </th>
+                  ))}
+                  <th className="py-2.5 text-center font-medium">جمع ساعت هفته</th>
+                  <th className="py-2.5 text-center font-medium">شیفت غایب</th>
+                  <th className="py-2.5 text-center font-medium">جمع تاخیر (دقیقه)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--line)]">
+                {(weekly?.users ?? []).map((u) => (
+                  <tr key={u.id} className="hover:bg-[var(--paper-2)]/60">
+                    <td className="py-3 pr-4 font-medium">{u.name}</td>
+                    {u.days.map((d) => (
+                      <td key={d.date} className="py-3 text-center">
+                        {d.leave ? (
+                          <span className="font-bold text-sky-700">مرخصی</span>
+                        ) : d.minutes > 0 ? (
+                          <div>
+                            <div>{toFaDigits(formatMinutes(d.minutes))}</div>
+                            {d.missingCheckout && (
+                              <div className="text-[11px] font-bold text-[var(--pomegranate)]">خروج ثبت نشده</div>
+                            )}
+                          </div>
+                        ) : d.missingCheckout ? (
+                          <div className="text-[11px] font-bold text-[var(--pomegranate)]">خروج ثبت نشده</div>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    ))}
+                    <td className="py-3 text-center font-bold">{toFaDigits(formatMinutes(u.totalMinutes))}</td>
+                    <td className="py-3 text-center">
+                      {u.absentSessions > 0 ? (
+                        <span className="font-bold text-[var(--pomegranate)]">{toFaDigits(String(u.absentSessions))}</span>
+                      ) : (
+                        "۰"
+                      )}
+                    </td>
+                    <td className="py-3 text-center">
+                      {u.totalLateMinutes > 0 ? (
+                        <span className="font-bold text-amber-700">{toFaDigits(String(u.totalLateMinutes))}</span>
+                      ) : (
+                        "۰"
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {(weekly?.users?.length ?? 0) > 0 && (
+                  <tr className="font-bold bg-[var(--paper-2)]">
+                    <td className="py-2.5 pr-4 text-right">جمع کل</td>
+                    {(weekly?.days ?? []).map((d) => {
+                      const dayTotal = (weekly?.users ?? []).reduce(
+                        (sum, u) => sum + (u.days.find((x) => x.date === d.date)?.minutes ?? 0),
+                        0
+                      );
+                      return <td key={d.date} className="py-2.5 text-center">{toFaDigits(formatMinutes(dayTotal))}</td>;
+                    })}
+                    <td className="py-2.5 text-center">
+                      {toFaDigits(formatMinutes((weekly?.users ?? []).reduce((s, u) => s + u.totalMinutes, 0)))}
+                    </td>
+                    <td className="py-2.5 text-center">
+                      {toFaDigits(String((weekly?.users ?? []).reduce((s, u) => s + u.absentSessions, 0)))}
+                    </td>
+                    <td className="py-2.5 text-center">
+                      {toFaDigits(String((weekly?.users ?? []).reduce((s, u) => s + u.totalLateMinutes, 0)))}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="px-4 pb-3 text-[11px] text-[var(--ink-3)]">
+            جمع ساعت = مجموع (خروج − ورود) هر شیفت؛ شیفتی که خروجش ثبت نشده صفر حساب می‌شود و قرمز مشخص است. غایب فقط شیفت‌های روزهای گذشته است؛ امروز و روزهای آینده غایب نیستند؛ عصر پنجشنبه دل‌بخواه است و غایب نمی‌شود؛ روز مرخصی نه غایب است نه تاخیر. مشاوران از کم‌غیبت‌ترین به پرغیبت‌ترین مرتب‌اند و بعد از آن کم‌تاخیرترین اول است.
+          </p>
         </Card>
 
         {/* تنظیمات — جمع‌شونده؛ کم تغییر می‌کند */}

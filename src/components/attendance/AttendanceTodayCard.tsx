@@ -15,6 +15,7 @@ import { toFaDigits } from "@/lib/utils";
 import { formatJalali } from "@/lib/jalali";
 import {
   CHECKOUT_REASON_MAX,
+  formatMinutes,
   LATE_GRACE_MINUTES,
   LATE_REASON_MAX,
   LEAVE_REASON_MAX,
@@ -131,6 +132,8 @@ export function AttendanceTodayCard() {
   const [outDistanceM, setOutDistanceM] = useState<number | null>(null);
   // مرخصی — بدون تایید مدیر؛ مهلت: روز قبل، یا در خودِ روز تا یک ساعت پس از شروع شیفت
   const [myLeaves, setMyLeaves] = useState<LeaveItem[]>([]);
+  // ساعت حضور خودم در هفتهٔ جاری — فقط خودم؛ مدیر جمع همه را در صفحهٔ حضور و غیاب می‌بیند
+  const [weekly, setWeekly] = useState<{ totalMinutes: number; missingCheckouts: number; absentSessions: number; totalLateMinutes: number } | null>(null);
   const [leaveDate, setLeaveDate] = useState<string | null>(null);
   const [leaveScope, setLeaveScope] = useState<LeaveScope>("FULL_DAY");
   const [leaveReason, setLeaveReason] = useState("");
@@ -154,6 +157,12 @@ export function AttendanceTodayCard() {
       setLoadError(errorMessage(e));
     } finally {
       setLoading(false);
+    }
+    try {
+      const w = await apiJson<{ users: { totalMinutes: number; missingCheckouts: number; absentSessions: number; totalLateMinutes: number }[] }>("/api/attendance/weekly");
+      setWeekly(w.users[0] ?? null);
+    } catch {
+      // ساعت هفتگی فرعی است؛ خطایش کارت حضور را خراب نمی‌کند
     }
   }, []);
 
@@ -422,6 +431,20 @@ export function AttendanceTodayCard() {
         )}
         {msg && <p className="text-[12.5px] font-medium text-[var(--sea)]">{msg}</p>}
         {err && <p className="text-[12.5px] font-medium text-red-700">{err}</p>}
+        {weekly && (
+          <p className="text-[12.5px] text-[var(--ink-3)]">
+            ساعت حضور این هفته: <span className="font-bold text-[var(--ink)]">{toFaDigits(formatMinutes(weekly.totalMinutes))}</span>
+            {weekly.absentSessions > 0 ? (
+              <span className="font-bold text-[var(--pomegranate)]"> · {toFaDigits(String(weekly.absentSessions))} شیفت غایب</span>
+            ) : ""}
+            {weekly.totalLateMinutes > 0 ? (
+              <span className="font-bold text-amber-700"> · تاخیر {toFaDigits(String(weekly.totalLateMinutes))} دقیقه</span>
+            ) : ""}
+            {weekly.missingCheckouts > 0 ? (
+              <span className="font-bold text-[var(--pomegranate)]"> · {toFaDigits(String(weekly.missingCheckouts))} شیفت خروج ثبت نشده</span>
+            ) : ""}
+          </p>
+        )}
         <p className="text-[11px] text-[var(--ink-3)]">
           ورود فقط داخل شعاع {toFaDigits(String(data.settings.radiusM))} متری دفتر ثبت می‌شود؛ اگر به وای‌فای دفتر وصل باشید، ورود حتی بدون GPS هم ثبت می‌شود.
         </p>
