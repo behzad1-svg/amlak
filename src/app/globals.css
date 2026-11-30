@@ -15,6 +15,9 @@
   --pomegranate-line: #F0C2C8;
   --sea: #145E5E;
   --sea-soft: #E6F0EF;
+  --steel: #2F5D8A;
+  --steel-soft: #E8EFF6;
+  --steel-line: #C3D4E4;
   --amber: #8A5F14;
   --amber-soft: #FFF6E0;
   --amber-line: #F1D9A8;
@@ -63,6 +66,9 @@ body {
   --pomegranate-soft: #331B21;
   --pomegranate-line: #5A2A33;
   --sea-soft: #142E2C;
+  --steel: #8FB4D9;
+  --steel-soft: #1B2A3A;
+  --steel-line: #31465C;
   --amber: #D9A441;
   --amber-soft: #2E2410;
   --amber-line: #4A3A1A;

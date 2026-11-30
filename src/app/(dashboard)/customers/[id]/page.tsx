@@ -34,6 +34,7 @@ import {
   LOST_REASON_LABELS,
   ACTIVITY_TYPE_LABELS,
   CUSTOMER_TYPE_LABELS,
+  CUSTOMER_TYPE_BADGE,
   CUSTOMER_SOURCE_LABELS,
   PROPERTY_TYPE_LABELS,
   DEAL_TYPE_LABELS,
@@ -311,11 +312,12 @@ export default function CustomerDetailPage() {
     }
     let cancelled = false;
     const t = setTimeout(() => {
-      apiJson<{ customers?: { id: string; name: string; phone: string }[] }>(`/api/customers?search=${encodeURIComponent(phone)}&limit=100&category=${form.type === "OWNER" ? "owners" : "customers"}`)
+      // بدون category می‌گیریم تا تداخل فروشنده هم دیده شود؛ دسته سمت کلاینت چک می‌شود
+      apiJson<{ customers?: { id: string; name: string; phone: string; type: string }[] }>(`/api/customers?search=${encodeURIComponent(phone)}&limit=100`)
         .then((d) => {
           if (cancelled) return;
           const list = Array.isArray(d) ? d : (d.customers ?? []);
-          const hit = list.find((x) => x.phone === phone && x.id !== id);
+          const hit = list.find((x) => x.phone === phone && x.id !== id && (form.type === "OWNER" ? x.type === "OWNER" : x.type !== "OWNER"));
           setDup(hit ? { id: hit.id, name: hit.name } : null);
         })
         .catch(() => {});
@@ -729,7 +731,7 @@ export default function CustomerDetailPage() {
                     <span className={`h-2 w-2 rounded-full ${TEMPERATURE_COLORS[c.temperature] ?? "bg-zinc-300"}`} />
                     {TEMPERATURE_LABELS[c.temperature] ?? c.temperature}
                   </span>
-                  <Badge className="border-zinc-200 bg-white">{CUSTOMER_TYPE_LABELS[c.type] ?? c.type}</Badge>
+                  <Badge className={CUSTOMER_TYPE_BADGE[c.type] ?? ""}>{CUSTOMER_TYPE_LABELS[c.type] ?? c.type}</Badge>
                   {c.source && <Badge className="border-zinc-200 bg-white">{CUSTOMER_SOURCE_LABELS[c.source] ?? c.source}</Badge>}
                 </div>
                 {(c.tags as string[] ?? []).length > 0 && (

@@ -104,6 +104,8 @@ export default function CustomersPage() {
       const params = new URLSearchParams();
       params.set("page", String(pageNum));
       params.set("limit", String(PAGE_SIZE));
+      // مالک‌ها بخش جداگانه‌ای دارند و هرگز نباید در پایپ‌لاین مشتری بیایند
+      params.set("category", "customers");
       if (showLost) params.set("showLost", "true");
       if (search.trim()) params.set("search", search.trim());
       if (filters.temperature) params.set("temperature", filters.temperature);

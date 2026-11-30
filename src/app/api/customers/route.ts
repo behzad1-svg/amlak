@@ -102,8 +102,9 @@ export async function GET(req: NextRequest) {
   if (temperature === "HOT" || temperature === "WARM" || temperature === "COLD") and.push({ temperature });
   if (source) and.push({ source });
   if (type) and.push({ type });
+  // دستهٔ «مشتری‌ها» در پایپ‌لاین فقط خریدار و مستاجر است — فروشنده نمی‌آید
   if (category === "owners") and.push({ type: "OWNER" });
-  else if (category === "customers") and.push({ type: { in: ["BUYER", "SELLER", "TENANT"] } });
+  else if (category === "customers") and.push({ type: { in: ["BUYER", "TENANT"] } });
   if (tag) and.push({ tags: { has: tag } });
   if (preferredType) and.push({ preferredType });
   if (preferredArea) {
@@ -239,12 +240,13 @@ export async function POST(req: NextRequest) {
     assignedAgentId = agent.id;
   }
 
-  // یک شماره در هر دسته یک بار: مالک (OWNER) جدا از مشتری (BUYER/SELLER/TENANT) —
-  // اگر مالکی بعداً مشتری شد، به‌عنوان مشتریِ تازه ثبت می‌شود (و برعکس).
-  // فقط رکوردهای فعال دیده می‌شوند (شمارهٔ یک مشتری حذف‌شده قابل استفادهٔ دوباره است).
+  // یک شماره در هر دسته یک بار «برای هر مشاور جدا»: پروفایل مشتری
+  // به‌ازای هر مشاور جداست (هر مشاور پروندهٔ خودش را روی همان شخص دارد)؛
+  // مالک (OWNER) استثناست و یکتایی‌اش سراسری است. فقط رکوردهای فعال
+  // دیده می‌شوند (شمارهٔ یک مشتری حذف‌شده قابل استفادهٔ دوباره است).
   const isOwner = d.type === "OWNER";
   const phoneClash = await prisma.customer.findFirst({
-    where: { phone: d.phone, deletedAt: null, ...(isOwner ? { type: "OWNER" } : { type: { not: "OWNER" } }) },
+    where: { phone: d.phone, deletedAt: null, ...(isOwner ? { type: "OWNER" } : { type: { not: "OWNER" }, assignedAgentId }) },
   });
   if (phoneClash) {
     // existingId فقط وقتی برگردد که رکورد تکراری مال خودِ درخواست‌دهنده (یا مدیر) باشد؛
@@ -261,8 +263,8 @@ export async function POST(req: NextRequest) {
 
   // اگر همین شماره با همین دسته قبلاً حذف شده باشد، رکورد حذف‌شده را بازیابی
   // می‌کنیم (deletedAt را پاک می‌کنیم) و با فیلدهای درخواست به‌روز می‌کنیم؛
-  // در غیر این صورت محدودیت یکتای [phone, type] در دیتابیس با خطای 500
-  // (P2002) شکست می‌خورد. اول رکورد هم‌نوع را ترجیح می‌دهیم.
+  // در غیر این صورت محدودیت یکتای [phone, type, assignedAgentId] در دیتابیس
+  // با خطای 500 (P2002) شکست می‌خورد. اول رکورد هم‌نوع را ترجیح می‌دهیم.
   const deletedMatch =
     (await prisma.customer.findFirst({
       where: { phone: d.phone, type: d.type as never, deletedAt: { not: null } },
@@ -325,7 +327,7 @@ export async function POST(req: NextRequest) {
     if ((e as { code?: string }).code === "P2002") {
       // رکورد متعارض را پیدا کن تا UI بتواند به آن لینک بدهد
       const clash = await prisma.customer.findFirst({
-        where: { phone: d.phone, ...(isOwner ? { type: "OWNER" } : { type: { not: "OWNER" } }) },
+        where: { phone: d.phone, ...(isOwner ? { type: "OWNER" } : { type: { not: "OWNER" }, assignedAgentId }) },
       });
       const ownClash = !!clash && (session.user.role === "OWNER" || clash.assignedAgentId === session.user.id);
       return NextResponse.json(

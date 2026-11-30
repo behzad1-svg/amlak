@@ -49,6 +49,22 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!target) return NextResponse.json({ error: "مشاور مقصد یافت نشد" }, { status: 404 });
   if (!target.active) return NextResponse.json({ error: "مشاور مقصد فعال نیست" }, { status: 400 });
 
+  // پروفایل مشتری به‌ازای هر مشاور جداست: اگر مشاور مقصد همین شماره را
+  // در همان دسته داشته باشد، انتقال دو پروفایل برای یک مشاور می‌سازد —
+  // مسدود می‌شود (مالک سراسری چک می‌شود، مشتری فقط برای همان مشاور).
+  const targetClash = await prisma.customer.findFirst({
+    where: {
+      phone: customer.phone,
+      deletedAt: null,
+      ...(customer.type === "OWNER"
+        ? { type: "OWNER" }
+        : { type: { not: "OWNER" }, assignedAgentId: toAgentId }),
+    },
+  });
+  if (targetClash) {
+    return NextResponse.json({ error: "مشاور مقصد همین مشتری را دارد" }, { status: 409 });
+  }
+
   const fromName = customer.assignedAgent?.name ?? "—";
   const updated = await prisma.customer.update({
     where: { id },

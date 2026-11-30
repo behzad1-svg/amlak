@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { PhoneInput, Select, Label, Textarea } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { classifyPhoneHits } from "@/lib/customerDup";
 import { MultiRegionPicker } from "@/components/ui/MultiRegionPicker";
 import dynamic from "next/dynamic";
 import { Input } from "@/components/ui/Input";
@@ -60,10 +60,16 @@ export default function NewCustomerPage() {
   const [regions, setRegions] = useState<string[]>([]);
   const [propertyTypes, setPropertyTypes] = useState<{ value: string; label: string }[]>([]);
   const [agents, setAgents] = useState<{ id: string; name: string; role?: string }[]>([]);
+  // شناسهٔ خودم — برای مدیر بدون مشاورِ انتخاب‌شده، مقصدِ ثبت خود مدیر است
+  const [myId, setMyId] = useState("");
   const { role } = useRole();
   const [form, setForm] = useState<Record<string, string>>(() => savedDraft?.form ?? { ...EMPTY_FORM });
-  const [dup, setDup] = useState<{ id: string; name: string } | null>(null);
-  const [dupConfirmOpen, setDupConfirmOpen] = useState(false);
+  // تکراریِ مشتری (غیرمالک) — ثبت دوباره مسدود می‌شود
+  const [dupCustomer, setDupCustomer] = useState<{ id: string; name: string } | null>(null);
+  // فقط مالک — با «اره» به مشتری تبدیل می‌شود
+  const [ownerDup, setOwnerDup] = useState<{ id: string; name: string } | null>(null);
+  // شماره‌ای که کاربر برای پیشنهاد تبدیل «نه» زده است
+  const [ownerDismissedFor, setOwnerDismissedFor] = useState("");
   const [areas, setAreas] = useState<string[]>(() => savedDraft?.areas ?? []);
   const [error, setError] = useState("");
   const [optionsError, setOptionsError] = useState<string | null>(null);
@@ -76,6 +82,7 @@ export default function NewCustomerPage() {
     const usersP = role === "OWNER"
       ? apiJson<{ id: string; name: string; role?: string }[]>("/api/users")
       : Promise.resolve(null);
+    const meP = apiJson<{ user?: { id: string } }>("/api/auth/me");
     let err: unknown = null;
     try {
       const d = await settingsP;
@@ -90,6 +97,12 @@ export default function NewCustomerPage() {
     } catch (e) {
       if (!err) err = e;
     }
+    try {
+      const me = await meP;
+      if (me.user?.id) setMyId(me.user.id);
+    } catch {
+      // شناسهٔ خودم برای چک تکراری لازم است؛ اگر نیامد، چک بدون فیلتر مشاور می‌ماند
+    }
     setOptionsError(err ? errorMessage(err) : null);
   }, [role]);
 
@@ -97,27 +110,34 @@ export default function NewCustomerPage() {
     const t = setTimeout(() => { void loadOptions(); }, 0);
     return () => clearTimeout(t);
   }, [loadOptions]);
-  // هشدار شماره تکراری — با ۳۰۰ میلی‌ثانیه تأخیر، فقط وقتی شماره کامل است
+  // هشدار شماره تکراری — با ۳۰۰ میلی‌ثانیه تأخیر، فقط وقتی شماره کامل است.
+  // بدون دسته‌بندی جستجو می‌شود تا مالکِ فقط-مالک هم دیده شود؛ بعد جدا می‌کنیم:
+  // مشتریِ غیرمالک → ثبت دوباره مسدود؛ فقط مالک → پیشنهاد تبدیل دستی.
+  // مسدودی مشتری فقط برای همان مشاورِ مقصد است (پروفایل به‌ازای هر مشاور
+  // جداست)؛ مشاور با جستجوی سرور فقط رکوردهای خودش را می‌بیند، مدیر با
+  // مشاورِ انتخاب‌شده (یا خودش) فیلتر می‌کند.
   useEffect(() => {
     const phone = form.phone.trim();
     if (!/^[0-9]{10,15}$/.test(phone)) {
-      // شماره ناقص/پاک‌شده → بنر کهنهٔ «شماره تکراری» پاک شود (با تأخیر صفر تا setState همگام در افکت نباشد)
-      const t = setTimeout(() => setDup(null), 0);
+      // شماره ناقص/پاک‌شده → بنرهای کهنه پاک شوند (با تأخیر صفر تا setState همگام در افکت نباشد)
+      const t = setTimeout(() => { setDupCustomer(null); setOwnerDup(null); }, 0);
       return () => clearTimeout(t);
     }
     let cancelled = false;
     const t = setTimeout(() => {
-      apiJson<{ customers?: { id: string; name: string; phone: string }[] }>(`/api/customers?search=${encodeURIComponent(phone)}&limit=100&category=${form.type === "OWNER" ? "owners" : "customers"}`)
+      apiJson<{ customers?: { id: string; name: string; phone: string; type: string; assignedAgentId: string }[] }>(`/api/customers?search=${encodeURIComponent(phone)}&limit=100`)
         .then((d) => {
           if (cancelled) return;
           const list = Array.isArray(d) ? d : (d.customers ?? []);
-          const hit = list.find((x) => x.phone === phone);
-          setDup(hit ? { id: hit.id, name: hit.name } : null);
+          const effectiveAgentId = role === "OWNER" ? form.assignedAgentId || myId || null : null;
+          const { customer, owner } = classifyPhoneHits(list, phone, effectiveAgentId);
+          setDupCustomer(customer ? { id: customer.id, name: customer.name } : null);
+          setOwnerDup(owner && phone !== ownerDismissedFor ? { id: owner.id, name: owner.name } : null);
         })
         .catch(() => {});
     }, 300);
     return () => { cancelled = true; clearTimeout(t); };
-  }, [form.phone, form.type]);
+  }, [form.phone, form.assignedAgentId, myId, ownerDismissedFor, role]);
 
   // ذخیره پیش نویس با هر تغییر؛ فرم خالی پیش نویس را پاک می کند
   useEffect(() => {
@@ -138,15 +158,17 @@ export default function NewCustomerPage() {
     e.preventDefault();
     setError("");
     if (!form.source) { setError("شیوه آشنایی را انتخاب کنید"); return; }
-    if (dup) { setDupConfirmOpen(true); return; }
+    if (dupCustomer) { setError("این شماره قبلاً به‌عنوان مشتری ثبت شده است"); return; }
     await doSubmit();
   }
 
-  async function doSubmit() {
+  // overrides.name: تبدیل دستی مالک — نام از رکورد مالک می‌آید و state فرم هنوز به‌روز نشده است
+  async function doSubmit(overrides?: { name?: string }) {
     setError("");
     setLoading(true);
     const dealType = form.preferredDealType;
-    const body: Record<string, unknown> = { name: form.name, phone: form.phone, type: form.type, stage: "INITIAL_CONTACT", source: form.source };
+    const body: Record<string, unknown> = { name: overrides?.name ?? form.name, phone: form.phone, type: form.type, stage: "INITIAL_CONTACT" };
+    if (form.source) body.source = form.source;
     if (dealType) body.preferredDealType = dealType;
     if (form.preferredType) body.preferredType = form.preferredType;
     if (areas.length > 0) body.preferredAreas = areas;
@@ -194,11 +216,20 @@ export default function NewCustomerPage() {
         {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
         <div className="grid gap-4 md:grid-cols-2">
           <div><Label htmlFor="f-name">نام و نام خانوادگی *</Label><Input id="f-name" value={form.name} onChange={(e) => upd("name", e.target.value)} required placeholder="مثلا رضا کریمی" className="mt-1" /></div>
-          <div><Label htmlFor="f-phone">شماره تماس *</Label><PhoneInput id="f-phone" value={form.phone} onChange={(e) => { upd("phone", e.target.value); setDup(null); }} required placeholder="09171234567" className="mt-1" /></div>
-          {dup && (
+          <div><Label htmlFor="f-phone">شماره تماس *</Label><PhoneInput id="f-phone" value={form.phone} onChange={(e) => { upd("phone", e.target.value); setDupCustomer(null); setOwnerDup(null); }} required placeholder="09171234567" className="mt-1" /></div>
+          {dupCustomer && (
             <div className="md:col-span-2 rounded-[12px] border border-amber-300 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-800">
-              ⚠️ این شماره قبلاً برای «{dup.name}» ثبت شده است — همین مشتری است؟{" "}
-              <Link href={`/customers/${dup.id}`} className="font-bold underline">مشاهده پروفایل</Link>
+              ⚠️ این شماره قبلاً به‌عنوان مشتری ثبت شده است —{" "}
+              <Link href={`/customers/${dupCustomer.id}`} className="font-bold underline">مشاهده پروفایل</Link>
+            </div>
+          )}
+          {!dupCustomer && ownerDup && (
+            <div className="md:col-span-2 rounded-[12px] border border-[var(--sea)] bg-[var(--sea-soft)] px-3 py-2.5 text-[13px] text-[var(--sea)]">
+              این شماره قبلاً ثبت شده — می‌خوای به‌عنوان مشتری ثبتش کنی؟{" "}
+              <span className="inline-flex gap-2">
+                <Button type="button" size="sm" onClick={() => { upd("name", ownerDup.name); setOwnerDup(null); void doSubmit({ name: ownerDup.name }); }}>اره</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => { setOwnerDismissedFor(form.phone.trim()); setOwnerDup(null); }}>نه</Button>
+              </span>
             </div>
           )}
           <div>
@@ -310,15 +341,6 @@ export default function NewCustomerPage() {
         </div>
         <Button type="submit" disabled={loading}>{loading ? "در حال ثبت..." : "ثبت مشتری"}</Button>
       </form>
-      {dupConfirmOpen && dup && (
-        <ConfirmDialog
-          title="شماره تکراری"
-          message={`این شماره قبلاً برای «${dup.name}» ثبت شده است. باز هم مشتری جدید بسازم؟`}
-          confirmLabel="باز هم بساز"
-          onConfirm={() => { setDupConfirmOpen(false); void doSubmit(); }}
-          onCancel={() => setDupConfirmOpen(false)}
-        />
-      )}
     </div>
   );
 }

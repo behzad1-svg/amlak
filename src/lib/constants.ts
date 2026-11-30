@@ -210,11 +210,12 @@ export const PHONEBOOK_GROUP_OPTIONS = (Object.keys(PHONEBOOK_GROUP_LABELS) as s
 
 /** رنگ پس‌زمینه کارت مشتری بر اساس نوع مشتری — برای پیدا کردن سریع نوع مشتری در کانبان.
  * بهزاد (۱۴۰۵/۰۸/۲۵): فروشنده همان مالک است و مستاجر همان مشتری (خریدار) — پس دو طرف بیشتر نیست:
- * مالک/فروشنده (عرضه) یک رنگ، خریدار/مستاجر (تقاضا) یک رنگ. برچسب روی کارت همچنان نوع دقیق را نشان می‌دهد. */
+ * مالک/فروشنده (عرضه) یک رنگ، خریدار/مستاجر (تقاضا) یک رنگ. برچسب روی کارت همچنان نوع دقیق را نشان می‌دهد.
+ * بهزاد (۱۴۰۵/۰۹/۰۹): خریدار و مستاجر رنگ متفاوت دارند — خریدار دریایی می‌ماند، مستاجر آبی فولادی شد. */
 export const CUSTOMER_TYPE_CARD: Record<string, string> = {
   BUYER: "bg-[var(--sea-soft)] border-[var(--line)]",
   SELLER: "bg-[var(--pomegranate-soft)] border-[var(--line)]",
-  TENANT: "bg-[var(--sea-soft)] border-[var(--line)]",
+  TENANT: "bg-[var(--steel-soft)] border-[var(--line)]",
   OWNER: "bg-[var(--pomegranate-soft)] border-[var(--line)]",
 };
 
@@ -222,7 +223,7 @@ export const CUSTOMER_TYPE_CARD: Record<string, string> = {
 export const CUSTOMER_TYPE_BADGE: Record<string, string> = {
   BUYER: "bg-[var(--sea-soft)] border-[var(--line)] text-[var(--sea)]",
   SELLER: "bg-[var(--pomegranate-soft)] border-[var(--pomegranate-line)] text-[var(--pomegranate)]",
-  TENANT: "bg-[var(--sea-soft)] border-[var(--line)] text-[var(--sea)]",
+  TENANT: "bg-[var(--steel-soft)] border-[var(--steel-line)] text-[var(--steel)]",
   OWNER: "bg-[var(--pomegranate-soft)] border-[var(--pomegranate-line)] text-[var(--pomegranate)]",
 };
 

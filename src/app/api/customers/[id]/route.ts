@@ -59,7 +59,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (phoneChanged || typeChanged) {
     const nextIsOwner = nextType === "OWNER";
     const phoneClash = await prisma.customer.findFirst({
-      where: { phone: d.phone ?? existing.phone, deletedAt: null, id: { not: id }, ...(nextIsOwner ? { type: "OWNER" } : { type: { not: "OWNER" } }) },
+      where: { phone: d.phone ?? existing.phone, deletedAt: null, id: { not: id }, ...(nextIsOwner ? { type: "OWNER" } : { type: { not: "OWNER" }, assignedAgentId: existing.assignedAgentId }) },
     });
     if (phoneClash) {
       return NextResponse.json(
@@ -142,7 +142,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   try {
     customer = await prisma.customer.update({ where: { id }, data: updateData });
   } catch (e) {
-    // مسابقه هم‌زمانی یا ایندکس جزئی (phone, type): تداخل یعنی 409، نه 500
+    // مسابقه هم‌زمانی یا ایندکس جزئی (phone, type, assignedAgentId): تداخل یعنی 409، نه 500
     if ((e as { code?: string }).code === "P2002") {
       return NextResponse.json({ error: "مشتری دیگری با این شماره ثبت شده است" }, { status: 409 });
     }
