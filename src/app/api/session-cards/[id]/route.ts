@@ -44,6 +44,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     "depositMethod",
     "paymentTerms",
     "notes",
+    "outcome",
   ] as const;
   const hasContent = CONTENT_FIELDS.some((k) => (d as Record<string, unknown>)[k] !== undefined);
   const hasStatusChange = d.status !== undefined || d.managerNote !== undefined;
@@ -123,6 +124,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
     if (d.paymentTerms !== undefined) data.paymentTerms = d.paymentTerms || null;
     if (d.notes !== undefined) data.notes = d.notes || null;
+    if (d.outcome !== undefined) data.outcome = d.outcome ?? null;
     if (Object.keys(data).length === 0) return NextResponse.json({ error: "تغییری نفرستاده‌اید" }, { status: 400 });
     const card = await prisma.sessionCard.update({ where: { id }, data: data as never, include: CARD_INCLUDE });
     await createAuditLog({

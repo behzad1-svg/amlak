@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
     where,
     include: {
       customer: { select: { id: true, name: true, phone: true } },
-      property: { select: { id: true, title: true, dealType: true, region: true } },
+      property: { select: { id: true, code: true, title: true, dealType: true, region: true } },
       agent: { select: { id: true, name: true } },
     },
     orderBy: { createdAt: "desc" },

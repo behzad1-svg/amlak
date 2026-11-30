@@ -17,6 +17,10 @@ import { SearchSelect, type SearchOption } from "@/components/ui/SearchSelect";
 import { MultiOptionPicker } from "@/components/ui/MultiOptionPicker";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
 import { formatToman, toFaDigits } from "@/lib/utils";
+import {
+  SESSION_CARD_OUTCOME_BADGE,
+  SESSION_CARD_OUTCOME_LABELS,
+} from "@/lib/constants";
 import { useRole } from "@/hooks/useRole";
 
 const JalaliDatePicker = dynamic(
@@ -63,6 +67,7 @@ type SessionCardRow = {
   paymentTerms: string | null;
   notes: string | null;
   status: string;
+  outcome: string | null;
   managerNote: string | null;
   createdAt: string;
 };
@@ -116,6 +121,7 @@ export default function SessionCardsPage() {
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [managerNote, setManagerNote] = useState("");
+  const [outcome, setOutcome] = useState("");
   const [actingId, setActingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -268,6 +274,7 @@ export default function SessionCardsPage() {
     setContractManagerId(card.contractManager?.id ?? "");
     setPaymentTerms(card.paymentTerms ?? "");
     setNotes(card.notes ?? "");
+    setOutcome(card.outcome ?? "");
     setPropSearch("");
     setCustSearch("");
     setPropDealType("");
@@ -307,6 +314,7 @@ export default function SessionCardsPage() {
     setContractManagerId("");
     setPaymentTerms("");
     setNotes("");
+    setOutcome("");
   }
 
   async function submit() {
@@ -340,6 +348,7 @@ export default function SessionCardsPage() {
       depositMethod: depositPaid === "paid" ? (depositMethod || null) : null,
       paymentTerms: paymentTerms.trim() || null,
       notes: notes.trim() || null,
+      outcome: outcome || null,
     };
     setSaving(true);
     try {
@@ -588,6 +597,14 @@ export default function SessionCardsPage() {
                 <Label htmlFor="sc-notes">توضیح شرایط جلسه</Label>
                 <Textarea id="sc-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="هر نکته‌ای که مدیر پیش از جلسه باید بداند..." className="mt-1" />
               </div>
+              <div>
+                <Label htmlFor="sc-outcome">نتیجه جلسه</Label>
+                <Select id="sc-outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)} className="mt-1">
+                  <option value="">بدون نتیجه</option>
+                  <option value="SUCCESSFUL">موفق</option>
+                  <option value="UNSUCCESSFUL">ناموفق</option>
+                </Select>
+              </div>
               <div className="flex gap-2">
                 <Button onClick={submit} disabled={saving}>{saving ? "در حال ذخیره..." : editingId ? "ذخیره ویرایش" : "ثبت کارت جلسه"}</Button>
                 <Button variant="outline" onClick={closeForm}>انصراف</Button>
@@ -617,6 +634,11 @@ export default function SessionCardsPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap gap-2 mb-1">
                         <Badge className={STATUS_BADGE[c.status] ?? ""}>{STATUS_LABELS[c.status] ?? c.status}</Badge>
+                        {c.outcome && (
+                          <Badge className={SESSION_CARD_OUTCOME_BADGE[c.outcome] ?? ""}>
+                            {SESSION_CARD_OUTCOME_LABELS[c.outcome] ?? c.outcome}
+                          </Badge>
+                        )}
                         {c.intent && <Badge>{c.intent}</Badge>}
                       </div>
                       <p className="text-sm font-bold">{c.customer.name} <span className="font-normal text-zinc-400" dir="ltr">{c.customer.phone}</span></p>

@@ -16,3 +16,36 @@ export function normalizeCoAdvisorIds(input: unknown, creatorId?: string): strin
   }
   return out;
 }
+/// نتیجه جلسه — فیلتر بخش «کارت‌های جلسه» در صفحه معامله‌ها
+export type SessionCardOutcomeFilter = "all" | "SUCCESSFUL" | "UNSUCCESSFUL" | "none";
+
+export type SessionCardListItem = {
+  id: string;
+  customer: { id: string; name: string } | null;
+  property: { id: string; title: string; code: string | null } | null;
+  advisor: { id: string; name: string } | null;
+  scheduledAt: string;
+  status: string;
+  outcome: string | null;
+};
+
+/// فیلتر کارت‌ها بر اساس نتیجه جلسه؛ «none» یعنی هنوز نتیجه‌ای ثبت نشده.
+export function filterSessionCardsByOutcome<T extends { outcome?: string | null }>(
+  cards: T[],
+  filter: SessionCardOutcomeFilter,
+): T[] {
+  if (filter === "all") return cards;
+  if (filter === "none") return cards.filter((c) => !c.outcome);
+  return cards.filter((c) => c.outcome === filter);
+}
+
+/// دیده‌شدن کارت‌ها در صفحه معامله‌ها: مدیر همه را می‌بیند؛ مشاور فقط کارت‌هایی که خودش سازنده‌شان است.
+/// (ای‌پی‌آی کارت جلسه برای مشاور کارت‌های همکار/مدیر قرارداد را هم برمی‌گرداند؛ اینجا باریک‌تر می‌شود.)
+export function visibleSessionCardsForDeals<T extends { advisor?: { id: string } | null }>(
+  cards: T[],
+  isOwner: boolean,
+  myId: string,
+): T[] {
+  if (isOwner) return cards;
+  return cards.filter((c) => c.advisor?.id === myId);
+}

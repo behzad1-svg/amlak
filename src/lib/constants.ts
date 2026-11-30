@@ -87,6 +87,31 @@ export const DEAL_TYPE_LABELS: Record<string, string> = {
   RENT: "رهن و اجاره",
 };
 
+// وضعیت معامله — برای لیست معامله‌ها
+export const DEAL_STATUS_LABELS: Record<string, string> = {
+  PENDING: "در انتظار",
+  COMPLETED: "قرارداد شده",
+  CANCELED: "لغو شده",
+};
+
+// وضعیت کارت جلسه — تأیید/لغو مدیر، جدا از نتیجه جلسه
+export const SESSION_CARD_STATUS_LABELS: Record<string, string> = {
+  PENDING: "در انتظار بررسی",
+  CONFIRMED: "تأیید شد",
+  CANCELLED: "لغو شد",
+};
+
+// نتیجه جلسه — موفق/ناموفق؛ سازنده کارت موقع پر کردن کارت ثبت می‌کند
+export const SESSION_CARD_OUTCOME_LABELS: Record<string, string> = {
+  SUCCESSFUL: "موفق",
+  UNSUCCESSFUL: "ناموفق",
+};
+
+export const SESSION_CARD_OUTCOME_BADGE: Record<string, string> = {
+  SUCCESSFUL: "bg-[var(--sea-soft)] text-[var(--sea)] border-[var(--sea)]",
+  UNSUCCESSFUL: "bg-[var(--pomegranate-soft)] text-[var(--pomegranate)] border-[var(--pomegranate-line)]",
+};
+
 // مرحله مشتری — pipeline فروش فقط ۴ ستون اصلی
 export const CUSTOMER_STAGE_LABELS: Record<string, string> = {
   NEW: "تماس اولیه",

@@ -86,6 +86,12 @@ enum SessionCardStatus {
   CANCELLED
 }
 
+/// نتیجه جلسه — جدا از تأیید/لغو مدیر؛ سازنده کارت موقع پر کردن کارت ثبت می‌کند
+enum SessionCardOutcome {
+  SUCCESSFUL
+  UNSUCCESSFUL
+}
+
 enum CustomerPipelineStage {
   NEW
   INITIAL_CONTACT
@@ -552,6 +558,7 @@ model SessionCard {
   paymentTerms       String?
   notes              String?
   status             SessionCardStatus @default(PENDING)
+  outcome            SessionCardOutcome?
   managerNote        String?
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
