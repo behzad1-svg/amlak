@@ -118,6 +118,7 @@ export async function POST(req: NextRequest) {
       depositMethod: d.depositPaid === true ? (d.depositMethod ?? null) : null,
       paymentTerms: d.paymentTerms || null,
       notes: d.notes || null,
+      outcome: d.outcome ?? null,
     },
     include: CARD_INCLUDE,
   });

@@ -199,6 +199,26 @@ describe("POST /api/session-cards — two SMS: main manager + contract manager",
     expect(prismaMock.sessionCard.create).not.toHaveBeenCalled();
   });
 
+  it("stores the session outcome when provided", async () => {
+    const res = await POST(
+      postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00", outcome: "SUCCESSFUL" }),
+    );
+    expect(res.status).toBe(201);
+    expect(prismaMock.sessionCard.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ outcome: "SUCCESSFUL" }),
+      }),
+    );
+  });
+
+  it("rejects an invalid session outcome", async () => {
+    const res = await POST(
+      postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00", outcome: "MAYBE" }),
+    );
+    expect(res.status).toBe(400);
+    expect(prismaMock.sessionCard.create).not.toHaveBeenCalled();
+  });
+
   it("401 without a session", async () => {
     authSession.current = null;
     const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00" }));

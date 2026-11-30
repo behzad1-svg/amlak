@@ -131,4 +131,36 @@ describe("PATCH /api/session-cards/[id] — deposit method follows depositPaid",
       }),
     );
   });
+
+  it("stores the session outcome as a content edit", async () => {
+    const res = await PATCH(patchReq({ outcome: "UNSUCCESSFUL" }), {
+      params: Promise.resolve({ id: "sc1" }),
+    });
+    expect(res.status).toBe(200);
+    expect(prismaMock.sessionCard.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ outcome: "UNSUCCESSFUL" }),
+      }),
+    );
+  });
+
+  it("clears the session outcome when null is sent", async () => {
+    const res = await PATCH(patchReq({ outcome: null }), {
+      params: Promise.resolve({ id: "sc1" }),
+    });
+    expect(res.status).toBe(200);
+    expect(prismaMock.sessionCard.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ outcome: null }),
+      }),
+    );
+  });
+
+  it("rejects outcome together with a status change", async () => {
+    const res = await PATCH(patchReq({ outcome: "SUCCESSFUL", status: "CONFIRMED" }), {
+      params: Promise.resolve({ id: "sc1" }),
+    });
+    expect(res.status).toBe(400);
+    expect(prismaMock.sessionCard.update).not.toHaveBeenCalled();
+  });
 });

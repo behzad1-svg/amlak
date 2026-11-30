@@ -340,6 +340,22 @@ describe("sessionCardCreateSchema", () => {
     expect(sessionCardUpdateSchema.safeParse({ depositMethod: "CASH" }).success).toBe(false);
   });
 
+  it("accepts a session outcome on create and update, rejects an invalid one", () => {
+    const base = { customerId: "c1", scheduledAt: "2026-11-16T10:00" };
+    expect(sessionCardCreateSchema.safeParse({ ...base, outcome: "SUCCESSFUL" }).success).toBe(
+      true,
+    );
+    expect(sessionCardCreateSchema.safeParse({ ...base, outcome: "UNSUCCESSFUL" }).success).toBe(
+      true,
+    );
+    expect(sessionCardCreateSchema.safeParse({ ...base, outcome: null }).success).toBe(true);
+    expect(sessionCardCreateSchema.safeParse({ ...base, outcome: "PENDING" }).success).toBe(
+      false,
+    );
+    expect(sessionCardUpdateSchema.safeParse({ outcome: "SUCCESSFUL" }).success).toBe(true);
+    expect(sessionCardUpdateSchema.safeParse({ outcome: "MAYBE" }).success).toBe(false);
+  });
+
   it("rejects a missing date and a non-numeric cash amount", () => {
     expect(sessionCardCreateSchema.safeParse({ customerId: "c1" }).success).toBe(false);
     expect(

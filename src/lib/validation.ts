@@ -252,6 +252,7 @@ export const sessionCardCreateSchema = z.object({
   depositMethod: z.enum(["POS", "CARD"]).optional().nullable(),
   paymentTerms: z.string().max(2000).optional().nullable(),
   notes: z.string().max(5000).optional().nullable(),
+  outcome: z.enum(["SUCCESSFUL", "UNSUCCESSFUL"]).optional().nullable(),
 });
 
 /// مدیر: تغییر وضعیت + نظر؛ سازنده فقط لغو کارت خودش (status=CANCELLED)
@@ -273,6 +274,7 @@ export const sessionCardUpdateSchema = z.object({
   depositMethod: z.enum(["POS", "CARD"]).optional().nullable(),
   paymentTerms: z.string().max(2000).optional().nullable(),
   notes: z.string().max(5000).optional().nullable(),
+  outcome: z.enum(["SUCCESSFUL", "UNSUCCESSFUL"]).optional().nullable(),
 });
 
 export const dealCreateSchema = z.object({
