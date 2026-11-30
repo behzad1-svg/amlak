@@ -119,8 +119,8 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   if (value === null || value === undefined || value === "" || value === false) return null;
   return (
     <div className="flex justify-between gap-3 py-1.5 border-b border-[var(--line)] last:border-0">
-      <dt className="shrink-0 text-[12.5px] text-[var(--ink-3)]">{label}</dt>
-      <dd className="min-w-0 break-words text-[13px] font-medium text-left">{value}</dd>
+      <dt className="shrink-0 text-[13px] text-[var(--ink-3)]">{label}</dt>
+      <dd className="min-w-0 break-words text-[13px] font-medium text-end">{value}</dd>
     </div>
   );
 }
@@ -433,14 +433,14 @@ export default function PropertyDetailPage() {
               <Button variant="outline" onClick={() => setConfirmAction("archive")}>{p.status === "ARCHIVED" ? "بازگردانی" : "بایگانی"}</Button>
             )}
             {isOwner && (
-              <Button variant="ghost" onClick={() => setConfirmAction("delete")} className="text-red-600 hover:bg-red-50">حذف</Button>
+              <Button variant="ghost" onClick={() => setConfirmAction("delete")} className="text-[var(--pomegranate)] hover:bg-[var(--pomegranate-soft)]">حذف</Button>
             )}
           </div>
         }
       />
       <div className="p-4 sm:p-6 space-y-5 max-w-4xl">
-        {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
-        {msg && <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{msg}</div>}
+        {error && <div className="rounded-lg bg-[var(--pomegranate-soft)] px-3 py-2 text-sm text-[var(--pomegranate)]">{error}</div>}
+        {msg && <div className="rounded-lg bg-[var(--sea-soft)] px-3 py-2 text-sm text-[var(--sea)]">{msg}</div>}
 
         {/* مشخصات کامل */}
         <Card>
@@ -452,13 +452,13 @@ export default function PropertyDetailPage() {
             {p.isAppraised ? (
               <Badge className="bg-[var(--sea-soft)] text-[var(--sea)] border-[#C7E5E0]">کارشناسی‌شده</Badge>
             ) : (
-              <Badge className="bg-amber-50 text-amber-700 border-amber-200">کارشناسی نشده</Badge>
+              <Badge className="bg-[var(--paper-2)] text-[var(--ink-2)] border-[var(--line)]">کارشناسی نشده</Badge>
             )}
             {p.isOfficeFile && (
-              <Badge className="bg-violet-100 text-violet-800 border-violet-200">فایل دفتر</Badge>
+              <Badge className="bg-[var(--pomegranate-soft)] text-[var(--pomegranate)] border-[var(--pomegranate-line)]">فایل دفتر</Badge>
             )}
             {p.isAdvertised && (
-              <Badge className="bg-sky-50 text-sky-700 border-sky-200">آگهی‌شده</Badge>
+              <Badge className="bg-[var(--sea-soft)] text-[var(--sea)] border-[#C7E5E0]">آگهی‌شده</Badge>
             )}
           </div>
           <dl className="text-sm">
@@ -476,7 +476,7 @@ export default function PropertyDetailPage() {
               label="مالک"
               value={
                 p.owner ? (
-                  <span className="text-left">
+                  <span className="text-end">
                     <span>{String(p.owner.name || "").trim() || "—"}</span>
                     {p.owner.phone ? (
                       <span dir="ltr" className="block text-[12px] text-[var(--ink-3)]">{p.owner.phone}</span>
@@ -489,7 +489,7 @@ export default function PropertyDetailPage() {
             <Row label="آدرس" value={p.address || "—"} />
             {p.description ? (
               <div className="py-1.5 border-b border-[var(--line)] last:border-0">
-                <dt className="text-[12.5px] text-[var(--ink-3)]">توضیحات</dt>
+                <dt className="text-[13px] text-[var(--ink-3)]">توضیحات</dt>
                 <dd className="mt-1 text-[13px] leading-6 whitespace-pre-wrap">{p.description}</dd>
               </div>
             ) : null}
@@ -514,16 +514,16 @@ export default function PropertyDetailPage() {
                 )
               }
             />
-            <Row label={p.type === "VILLA" || p.type === "KOLANGI" ? "متراژ مسکونی (زیربنا)" : "متراژ کل"} value={p.sizeSqm != null ? `${p.sizeSqm} متر` : null} />
-            <Row label="متراژ زمین" value={p.landSizeSqm != null ? `${p.landSizeSqm} متر` : null} />
-            <Row label="سال ساخت" value={p.builtYear} />
-            <Row label="طبقه" value={p.floor} />
-            <Row label="تعداد طبقات" value={p.totalFloors ?? p.buildingFloors} />
-            <Row label="واحد در هر طبقه" value={p.unitsPerFloor} />
-            <Row label="تعداد کل واحد" value={p.unitCount} />
-            <Row label="تعداد خواب" value={p.beds != null ? `${p.beds} خواب` : null} />
-            <Row label="عرض گذر" value={p.passageWidth != null ? `${p.passageWidth} متر` : null} />
-            <Row label="برِ ملک" value={p.buildingFrontage != null ? `${p.buildingFrontage} متر` : null} />
+            <Row label={p.type === "VILLA" || p.type === "KOLANGI" ? "متراژ مسکونی (زیربنا)" : "متراژ کل"} value={p.sizeSqm != null ? `${toFaDigits(String(p.sizeSqm))} متر` : null} />
+            <Row label="متراژ زمین" value={p.landSizeSqm != null ? `${toFaDigits(String(p.landSizeSqm))} متر` : null} />
+            <Row label="سال ساخت" value={p.builtYear != null ? toFaDigits(String(p.builtYear)) : null} />
+            <Row label="طبقه" value={p.floor != null ? toFaDigits(String(p.floor)) : null} />
+            <Row label="تعداد طبقات" value={(p.totalFloors ?? p.buildingFloors) != null ? toFaDigits(String(p.totalFloors ?? p.buildingFloors)) : null} />
+            <Row label="واحد در هر طبقه" value={p.unitsPerFloor != null ? toFaDigits(String(p.unitsPerFloor)) : null} />
+            <Row label="تعداد کل واحد" value={p.unitCount != null ? toFaDigits(String(p.unitCount)) : null} />
+            <Row label="تعداد خواب" value={p.beds != null ? `${toFaDigits(String(p.beds))} خواب` : null} />
+            <Row label="عرض گذر" value={p.passageWidth != null ? `${toFaDigits(String(p.passageWidth))} متر` : null} />
+            <Row label="برِ ملک" value={p.buildingFrontage != null ? `${toFaDigits(String(p.buildingFrontage))} متر` : null} />
             <Row label="پارکینگ" value={yesNo(p.hasParking)} />
             <Row label="انباری" value={yesNo(p.hasStorage)} />
             <Row label="آسانسور" value={yesNo(p.hasElevator)} />
@@ -531,7 +531,7 @@ export default function PropertyDetailPage() {
             <Row label="بازسازی‌شده" value={yesNo(p.hasRenovated)} />
             <Row label="نوساز" value={yesNo(p.isNewBuild)} />
             <div className="flex items-center justify-between gap-3 py-2 border-b border-[var(--line)] last:border-0">
-              <dt className="shrink-0 text-[12.5px] text-[var(--ink-3)]">کارشناسی</dt>
+              <dt className="shrink-0 text-[13px] text-[var(--ink-3)]">کارشناسی</dt>
               <dd>
                 <AppraisalCheck
                   key={`${p.id}-${p.isAppraised ? "on" : "off"}`}
@@ -546,7 +546,7 @@ export default function PropertyDetailPage() {
             </div>
             {p.canAdvertise ? (
               <div className="flex items-center justify-between gap-3 py-2 border-b border-[var(--line)] last:border-0">
-                <dt className="shrink-0 text-[12.5px] text-[var(--ink-3)]">آگهی</dt>
+                <dt className="shrink-0 text-[13px] text-[var(--ink-3)]">آگهی</dt>
                 <dd>
                   <AdvertiseButton propertyId={p.id} onChanged={load} />
                 </dd>
@@ -575,7 +575,7 @@ export default function PropertyDetailPage() {
                       <span className="text-[var(--ink-3)]">قیمت اولیه:</span>
                     )}
                     <MoneyText value={h.newValue} />
-                    <span className="mr-auto text-[12px] text-[var(--ink-3)]">{h.changedBy?.name ?? "—"} · {formatDate(h.createdAt)}</span>
+                    <span className="ms-auto text-[12px] text-[var(--ink-3)]">{h.changedBy?.name ?? "—"} · {formatDate(h.createdAt)}</span>
                   </div>
                 </div>
               ))}
@@ -749,7 +749,7 @@ export default function PropertyDetailPage() {
           })()}
           {viewings.length > 0 && (
             <div className="mt-4 space-y-2">
-              <div className="text-[12px] font-bold text-[var(--ink-2)]">بازدیدهای ثبت‌شده ({viewings.length})</div>
+              <div className="text-[12px] font-bold text-[var(--ink-2)]">بازدیدهای ثبت‌شده ({toFaDigits(String(viewings.length))})</div>
               {viewings.map((v) => (
                 <div key={v.id} className="rounded-[12px] border border-[var(--line)] px-3 py-2 text-[13px]">
                   <div className="flex flex-wrap items-center gap-2">

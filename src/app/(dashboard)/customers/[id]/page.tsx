@@ -40,7 +40,7 @@ import {
   TEMPERATURE_LABELS,
   TEMPERATURE_COLORS,
 } from "@/lib/constants";
-import { Phone, MapPin, Home, Wallet, Ruler, BedDouble, Calendar, User, StickyNote, AlertTriangle, Pencil, Trash2, Plus } from "lucide-react";
+import { Phone, MapPin, Home, Wallet, Ruler, BedDouble, Calendar, User, StickyNote, AlertTriangle, Pencil, Trash2, Plus, Check, X, ArrowLeftRight, Eye } from "lucide-react";
 import type { OutcomeKind } from "@/components/customers/StageOutcomeModal";
 import { useRole } from "@/hooks/useRole";
 
@@ -578,23 +578,23 @@ export default function CustomerDetailPage() {
               <Button
                 variant="outline"
                 onClick={() => setOutcome("WON")}
-                className="gap-1.5 bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                className="gap-1.5 bg-[var(--sea-soft)] border-[var(--line)] text-[var(--sea)] hover:bg-[var(--sea-soft)]"
               >
-                ✓ موفق
+                <Check className="h-4 w-4" /> موفق
               </Button>
               <Button
                 variant="outline"
                 onClick={() => setOutcome("FAILED")}
-                className="gap-1.5 bg-red-50 border-red-200 text-red-700 hover:bg-red-100"
+                className="gap-1.5 bg-[var(--pomegranate-soft)] border-[var(--pomegranate-line)] text-[var(--pomegranate)] hover:bg-[var(--pomegranate-soft)]"
               >
-                ✕ ناموفق
+                <X className="h-4 w-4" /> ناموفق
               </Button>
             </>}
             <Button variant="outline" onClick={() => { setEditing(!editing); setDup(null); }} className="gap-1.5">
               <Pencil className="h-4 w-4" /> {editing ? "انصراف" : "ویرایش"}
             </Button>
             {isOwner && (
-              <Button variant="ghost" onClick={() => setConfirmAction("delete")} className="gap-1.5 text-red-600 hover:bg-red-50">
+              <Button variant="ghost" onClick={() => setConfirmAction("delete")} className="gap-1.5 text-[var(--pomegranate)] hover:bg-[var(--pomegranate-soft)]">
                 <Trash2 className="h-4 w-4" /> حذف
               </Button>
             )}
@@ -602,8 +602,8 @@ export default function CustomerDetailPage() {
         }
       />
 
-      {error && <div className="mx-4 sm:mx-6 mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
-      {outcomeMsg && <div className="mx-4 sm:mx-6 mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{outcomeMsg}</div>}
+      {error && <div className="mx-4 sm:mx-6 mt-4 rounded-[12px] bg-[var(--pomegranate-soft)] px-3 py-2 text-sm text-[var(--pomegranate)]">{error}</div>}
+      {outcomeMsg && <div className="mx-4 sm:mx-6 mt-4 rounded-[12px] bg-[var(--sea-soft)] px-3 py-2 text-sm text-[var(--sea)]">{outcomeMsg}</div>}
 
       {outcome && (
         <StageOutcomeModal
@@ -623,8 +623,8 @@ export default function CustomerDetailPage() {
               <div><Label htmlFor="f-name">نام و نام خانوادگی</Label><Input id="f-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1" /></div>
               <div><Label htmlFor="f-phone">شماره تماس</Label><PhoneInput id="f-phone" value={form.phone} onChange={(e) => { setForm({ ...form, phone: e.target.value }); setDup(null); }} className="mt-1" />
                 {dup && (
-                  <div className="mt-2 rounded-[10px] border border-amber-300 bg-amber-50 px-2.5 py-2 text-[12px] text-amber-800">
-                    ⚠️ این شماره قبلاً برای «{dup.name}» ثبت شده است.
+                  <div className="mt-2 flex items-start gap-1.5 rounded-[12px] border border-[var(--amber-line)] bg-[var(--amber-soft)] px-2.5 py-2 text-[12px] text-[var(--amber)]">
+                    <AlertTriangle className="h-4 w-4 shrink-0" /> این شماره قبلاً برای «{dup.name}» ثبت شده است.
                   </div>
                 )}
               </div>
@@ -638,7 +638,7 @@ export default function CustomerDetailPage() {
                   {form.tags.map((t: string) => (
                     <span key={t} className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2.5 py-1 text-[12px]">
                       {t}
-                      <button type="button" onClick={() => setForm({ ...form, tags: form.tags.filter((x: string) => x !== t) })} className="text-[var(--ink-3)] hover:text-red-600">×</button>
+                      <button type="button" onClick={() => setForm({ ...form, tags: form.tags.filter((x: string) => x !== t) })} className="text-[var(--ink-3)] hover:text-[var(--pomegranate)]"><X className="h-3 w-3" /></button>
                     </span>
                   ))}
                   <select value="" onChange={(e) => { const v = e.target.value; if (!v) return; if (!form.tags.includes(v)) setForm({ ...form, tags: [...form.tags, v] }); e.target.value = ""; }} className="rounded-full border border-dashed border-[var(--line-2)] bg-white px-3 py-1 text-[12px]" aria-label="افزودن برچسب">
@@ -715,12 +715,12 @@ export default function CustomerDetailPage() {
         <div className="space-y-4 lg:sticky lg:top-6">
           <Card>
             <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-700 text-lg font-bold text-white">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--pomegranate)] text-lg font-bold text-white">
                 {c.name.charAt(0)}
               </div>
               <div className="flex-1 min-w-0">
                 <h2 className="text-lg font-bold leading-tight truncate">{c.name}</h2>
-                <a href={`tel:${c.phone}`} dir="ltr" className="mt-1 flex items-center gap-1.5 text-sm text-zinc-600 hover:text-red-700">
+                <a href={`tel:${c.phone}`} dir="ltr" className="mt-1 flex items-center gap-1.5 text-sm text-zinc-600 hover:text-[var(--pomegranate)]">
                   <Phone className="h-4 w-4 shrink-0" /> {c.phone}
                 </a>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -741,21 +741,21 @@ export default function CustomerDetailPage() {
                 )}
               </div>
             </div>
-            {c.stage === "WON" && <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-800">✓ موفق — معامله به سرانجام رسید</div>}
-            {c.stage === "FAILED" && <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm"><span className="font-medium text-red-800">✕ ناموفق</span>{c.lostReasonDetail ? <span className="text-red-700"> — {c.lostReasonDetail as string}</span> : null}</div>}
+            {c.stage === "WON" && <div className="mt-3 flex items-center gap-1.5 rounded-[12px] border border-[var(--sea)] bg-[var(--sea-soft)] px-3 py-2.5 text-sm font-medium text-[var(--sea)]"><Check className="h-4 w-4 shrink-0" /> موفق — معامله به سرانجام رسید</div>}
+            {c.stage === "FAILED" && <div className="mt-3 flex items-center gap-1.5 rounded-[12px] border border-[var(--pomegranate-line)] bg-[var(--pomegranate-soft)] px-3 py-2.5 text-sm"><X className="h-4 w-4 shrink-0 text-[var(--pomegranate)]" /><span className="font-medium text-[var(--pomegranate)]">ناموفق</span>{c.lostReasonDetail ? <span className="text-[var(--pomegranate)]"> — {c.lostReasonDetail as string}</span> : null}</div>}
             {c.needsManagerReview && (
-              <div className="mt-4 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+              <div className="mt-4 flex gap-2 rounded-[12px] border border-[var(--amber-line)] bg-[var(--amber-soft)] px-3 py-2.5 text-sm">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--amber)] mt-0.5" />
                 <div>
-                  <span className="font-medium text-amber-800">نیاز به بررسی مدیر</span>
-                  {c.managerReviewReason && <p className="mt-1 text-amber-700">{c.managerReviewReason}</p>}
+                  <span className="font-medium text-[var(--amber)]">نیاز به بررسی مدیر</span>
+                  {c.managerReviewReason && <p className="mt-1 text-[var(--amber)]">{c.managerReviewReason}</p>}
                 </div>
               </div>
             )}
             {c.stage === "LOST" && (
-              <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm">
-                <span className="font-medium text-red-800">بایگانی</span>
-                <span className="text-red-700"> — {LOST_REASON_LABELS[c.lostReasonCategory as string] ?? c.lostReasonCategory} {c.lostReasonDetail ? `— ${c.lostReasonDetail as string}` : ""}</span>
+              <div className="mt-3 rounded-[12px] border border-[var(--pomegranate-line)] bg-[var(--pomegranate-soft)] px-3 py-2.5 text-sm">
+                <span className="font-medium text-[var(--pomegranate)]">بایگانی</span>
+                <span className="text-[var(--pomegranate)]"> — {LOST_REASON_LABELS[c.lostReasonCategory as string] ?? c.lostReasonCategory} {c.lostReasonDetail ? `— ${c.lostReasonDetail as string}` : ""}</span>
               </div>
             )}
           </Card>
@@ -764,7 +764,7 @@ export default function CustomerDetailPage() {
             <h3 className="flex items-center gap-2 text-sm font-semibold mb-3">
               <Calendar className={`h-4 w-4 ${overdue ? "text-[var(--pomegranate)]" : "text-zinc-500"}`} /> پیگیری
               <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] font-bold">
-                {followUps.filter((f) => !f.done).length} باز
+                {toFaDigits(String(followUps.filter((f) => !f.done).length))} باز
               </span>
               {overdue && <span className="rounded-full bg-[var(--pomegranate)] px-2 py-0.5 text-[11px] font-bold text-white">عقب‌افتاده</span>}
             </h3>
@@ -816,10 +816,10 @@ export default function CustomerDetailPage() {
                           <DateText value={f.dueAt} withTime />
                           {f.note ? ` — ${f.note}` : ""}
                           {isNext && (
-                            <span className="mr-2 rounded-full bg-[var(--ink)] px-2 py-0.5 text-[10px] text-white">بعدی</span>
+                            <span className="ms-2 rounded-full bg-[var(--ink)] px-2 py-0.5 text-[10px] text-white">بعدی</span>
                           )}
                           {isOverdue && (
-                            <span className="mr-2 rounded-full bg-[var(--pomegranate)] px-2 py-0.5 text-[10px] text-white">عقب‌افتاده</span>
+                            <span className="ms-2 rounded-full bg-[var(--pomegranate)] px-2 py-0.5 text-[10px] text-white">عقب‌افتاده</span>
                           )}
                         </span>
                         {isOwner && (
@@ -831,7 +831,7 @@ export default function CustomerDetailPage() {
                                 load();
                               } catch (err2) { setError(errorMessage(err2)); }
                             }}
-                            className="text-[11px] text-[var(--ink-3)] hover:text-red-600"
+                            className="text-[11px] text-[var(--ink-3)] hover:text-[var(--pomegranate)]"
                           >
                             حذف
                           </button>
@@ -842,7 +842,7 @@ export default function CustomerDetailPage() {
                         <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-2">
                           <a
                             href={`tel:${c.phone}`}
-                            className="inline-flex items-center gap-1 rounded-[10px] bg-[var(--ink)] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-black"
+                            className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ink)] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-black"
                           >
                             تماس
                           </a>
@@ -876,7 +876,7 @@ export default function CustomerDetailPage() {
                           ) : (
                             <button
                               onClick={() => { setFollowUpSaving(f.dueAt); setFollowUpSavingTime(timeFromIso(f.dueAt)); }}
-                              className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--line)] bg-white px-3 py-1.5 text-[12px] font-medium hover:bg-[var(--paper-2)]"
+                              className="inline-flex items-center gap-1 rounded-[12px] border border-[var(--line)] bg-white px-3 py-1.5 text-[12px] font-medium hover:bg-[var(--paper-2)]"
                             >
                               تغییر تاریخ
                             </button>
@@ -966,22 +966,22 @@ export default function CustomerDetailPage() {
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="flex shrink-0 items-center gap-1.5 text-zinc-500"><BedDouble className="h-3.5 w-3.5" /> خواب</dt>
-                <dd className="font-medium min-w-0 break-words">{c.preferredBeds != null ? `${c.preferredBeds} خواب` : "—"}</dd>
+                <dd className="font-medium min-w-0 break-words">{c.preferredBeds != null ? `${toFaDigits(String(c.preferredBeds))} خواب` : "—"}</dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="flex shrink-0 items-center gap-1.5 text-zinc-500"><Ruler className="h-3.5 w-3.5" /> متراژ</dt>
                 <dd className="font-medium min-w-0 break-words" dir="ltr">
                   {c.preferredSizeMin != null || c.preferredSizeMax != null
-                    ? `${c.preferredSizeMin ?? "—"} – ${c.preferredSizeMax ?? "—"} متر`
+                    ? `${c.preferredSizeMin != null ? toFaDigits(String(c.preferredSizeMin)) : "—"} – ${c.preferredSizeMax != null ? toFaDigits(String(c.preferredSizeMax)) : "—"} متر`
                     : "—"}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="flex shrink-0 items-center gap-1.5 text-zinc-500"><Wallet className="h-3.5 w-3.5" /> بودجه</dt>
-                <dd className="font-medium text-left min-w-0 break-words" dir="ltr">
+                <dd className="font-medium text-start min-w-0 break-words" dir="ltr">
                   {c.preferredDealType === "RENT" ? (
                     c.budgetMax || (c as { budgetMaxMonthly?: string | null }).budgetMaxMonthly ? (
-                      <span className="text-right" dir="rtl">
+                      <span className="text-end" dir="rtl">
                         ودیعه {c.budgetMax ? <MoneyText value={c.budgetMax} /> : "—"}
                         {" · "}
                         اجاره {(c as { budgetMaxMonthly?: string | null }).budgetMaxMonthly ? <MoneyText value={(c as { budgetMaxMonthly?: string | null }).budgetMaxMonthly} /> : "—"}
@@ -1028,7 +1028,7 @@ export default function CustomerDetailPage() {
             </h3>
             <p className="text-[12px] text-[var(--ink-3)] mb-3">مشتری مستقیم و بدون تأیید مدیر به مشاور دیگری منتقل می‌شود؛ پیگیری‌ها، معامله‌ها و بازدیدها با او منتقل می‌شوند.</p>
             {c.transfers && c.transfers.length > 0 && (
-              <div className="mb-3 rounded-lg bg-zinc-50 p-3 text-[13px] space-y-2">
+              <div className="mb-3 rounded-[12px] bg-zinc-50 p-3 text-[13px] space-y-2">
                 <p>منتقل‌شده از: <span className="font-medium">{c.transfers[0].fromAgent?.name ?? "—"}</span></p>
                 {c.transfers[0].fromAgent?.active ? (
                   <Button variant="outline" size="sm" onClick={() => setConfirmAction("revert")} disabled={reverting}>
@@ -1040,7 +1040,7 @@ export default function CustomerDetailPage() {
               </div>
             )}
             {!isOwner && c.transfers && c.transfers.length > 0 && (
-              <p className="text-[12px] text-amber-700 mb-3">این مشتری منتقل شده است؛ فقط مدیر می‌تواند دوباره منتقلش کند.</p>
+              <p className="text-[12px] text-[var(--amber)] mb-3">این مشتری منتقل شده است؛ فقط مدیر می‌تواند دوباره منتقلش کند.</p>
             )}
             <div className="flex flex-col gap-2 sm:flex-row">
               <Select value={transferTo} onChange={(e) => setTransferTo(e.target.value)} className="flex-1" aria-label="مشاور مقصد" disabled={!isOwner && (c.transfers?.length ?? 0) > 0}>
@@ -1053,7 +1053,7 @@ export default function CustomerDetailPage() {
                 {transferring ? "در حال انتقال..." : "انتقال بده"}
               </Button>
             </div>
-            {transferOk && <p className="mt-2 text-[13px] font-medium text-green-700">{transferOk}</p>}
+            {transferOk && <p className="mt-2 text-[13px] font-medium text-[var(--sea)]">{transferOk}</p>}
             {c.transfers && c.transfers.length > 0 && (
               <div className="mt-3">
                 <p className="text-[13px] font-medium mb-1">سابقه انتقال</p>
@@ -1099,9 +1099,9 @@ export default function CustomerDetailPage() {
                       type="button"
                       disabled={quickSaving !== null}
                       onClick={() => quickCall(q)}
-                      className="rounded-[12px] border border-[var(--line)] bg-white px-2 py-2 text-right hover:bg-[var(--paper-2)] disabled:opacity-50"
+                      className="rounded-[12px] border border-[var(--line)] bg-white px-2 py-2 text-start hover:bg-[var(--paper-2)] disabled:opacity-50"
                     >
-                      <span className="block text-[12.5px] font-bold">{q.label}{quickSaving === q.key ? " ..." : ""}</span>
+                      <span className="block text-[13px] font-bold">{q.label}{quickSaving === q.key ? " ..." : ""}</span>
                       <span className="block text-[11px] text-[var(--ink-3)]">پیگیری <DateText value={isoInDays(q.days)} /></span>
                     </button>
                   ))}
@@ -1225,7 +1225,7 @@ export default function CustomerDetailPage() {
 
             {viewings.length > 0 && (
               <div className="mt-4 space-y-2">
-                <div className="text-[12px] font-bold text-[var(--ink-2)]">بازدیدها ({viewings.length})</div>
+                <div className="text-[12px] font-bold text-[var(--ink-2)]">بازدیدها ({toFaDigits(String(viewings.length))})</div>
                 {viewings.map((v) => (
                   <div key={v.id} className="rounded-[12px] border border-[var(--line)] px-3 py-2 text-[13px]">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1306,32 +1306,32 @@ export default function CustomerDetailPage() {
           <Card>
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-bold text-[14px]">تاریخچه</h3>
-              <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] font-bold">{activities.length} مورد</span>
+              <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] font-bold">{toFaDigits(String(activities.length))} مورد</span>
             </div>
             {activities.length === 0 ? (
-              <div className="rounded-[14px] border border-dashed border-[var(--line-2)] bg-[var(--paper-2)]/60 px-4 py-8 text-center">
+              <div className="rounded-[12px] border border-dashed border-[var(--line-2)] bg-[var(--paper-2)]/60 px-4 py-8 text-center">
                 <p className="text-[13px] font-medium text-[var(--ink-2)]">هنوز چیزی ثبت نشده</p>
                 <p className="mt-1 text-[12px] text-[var(--ink-3)]">اولین تماس، بازدید یا یادداشت را بالا اضافه کنید</p>
               </div>
             ) : (
               <div className="relative">
-                <div className="absolute right-[11px] top-2 bottom-2 w-px bg-[var(--line)]" />
+                <div className="absolute start-[11px] top-2 bottom-2 w-px bg-[var(--line)]" />
                 <div className="space-y-3">
                   {activities.map((a) => (
-                    <div key={a.id} className="relative flex gap-3 pr-1">
+                    <div key={a.id} className="relative flex gap-3 ps-1">
                       <span className={`relative z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-white text-[10px] font-bold ${
-                        a.type === "STAGE_CHANGE" ? "border-[#F1D9A8] bg-[var(--amber-soft)] text-[var(--amber)]"
-                        : a.type === "CALL" ? "border-[#C7D8EE] bg-[#EFF4FF] text-[#2B5AA0]"
-                        : a.type === "VIEWING_DONE" ? "border-[#C9D8E8] bg-[#EEF2FF] text-[#3B5B7A]"
+                        a.type === "STAGE_CHANGE" ? "border-[var(--amber-line)] bg-[var(--amber-soft)] text-[var(--amber)]"
+                        : a.type === "CALL" ? "border-[var(--line)] bg-[var(--sea-soft)] text-[var(--sea)]"
+                        : a.type === "VIEWING_DONE" ? "border-[var(--line)] bg-[var(--paper-2)] text-[var(--ink-2)]"
                         : "border-[var(--line)] text-[var(--ink-3)]"
                       }`}>
-                        {a.type === "CALL" ? "☎" : a.type === "STAGE_CHANGE" ? "⇄" : a.type === "VIEWING_DONE" ? "◉" : "✎"}
+                        {a.type === "CALL" ? <Phone className="h-3.5 w-3.5" /> : a.type === "STAGE_CHANGE" ? <ArrowLeftRight className="h-3.5 w-3.5" /> : a.type === "VIEWING_DONE" ? <Eye className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
                       </span>
                       <div className="flex-1 min-w-0 rounded-[12px] border border-[var(--line)] bg-white px-3 py-2.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] font-bold">{ACTIVITY_TYPE_LABELS[a.type] ?? a.type}</span>
                           <span className="text-[11px] text-[var(--ink-3)]">{a.agent?.name}</span>
-                          <span className="mr-auto text-[11px] text-[var(--ink-3)]">{formatDateTime(a.createdAt)}</span>
+                          <span className="ms-auto text-[11px] text-[var(--ink-3)]">{formatDateTime(a.createdAt)}</span>
                         </div>
                         {a.description && <p className="mt-2 text-[13px] leading-6 text-[var(--ink-2)] whitespace-pre-wrap">{a.description}</p>}
                       </div>

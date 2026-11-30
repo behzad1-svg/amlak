@@ -140,13 +140,19 @@ function formatTehranDateTime(iso: string): string {
   }).format(new Date(iso));
 }
 
-/** رنگ برچسب وضعیت یک شیفت — حاضر سبز، دیرکرد نارنجی، غایب قرمز، مرخصی آبی. */
+/** رنگ برچسب وضعیت یک شیفت — حاضر سبز، دیرکرد کهربایی، غایب اناری، مرخصی آبی.
+    همه از توکن‌های برنامه‌اند تا در تم تاریک هم خوانا بمانند. */
 function statusClass(status: SessionStatus): string {
   if (status === "done" || status === "working") return "font-bold text-[var(--sea)]";
-  if (status === "late") return "font-bold text-amber-700";
+  if (status === "late") return "font-bold text-[var(--amber)]";
   if (status === "absent") return "font-bold text-[var(--pomegranate)]";
-  if (status === "leave") return "font-bold text-sky-700";
+  if (status === "leave") return "font-bold text-[#2F5D8A]";
   return "text-[var(--ink-3)]";
+}
+
+/** نقطهٔ انار — امضای اقلام عقب‌افتاده (خروج ثبت‌نشده) و تاریخ امروز. */
+function PomegranateDot() {
+  return <span aria-hidden="true" className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--pomegranate)]" />;
 }
 
 /** یک شیفت در یک سلول: ساعت ورود/خروج و وضعیت — بدون ستون‌های جدا. */
@@ -165,11 +171,16 @@ function ShiftCell({ s }: { s: SessionView }) {
     <div>
       <div>
         ورود {timeHHMM(s.checkInAt)}
-        {(s.lateMinutes ?? 0) > 0 ? <span className="font-bold text-amber-700"> ({toFaDigits(String(s.lateMinutes))} دقیقه دیر)</span> : ""}
+        {(s.lateMinutes ?? 0) > 0 ? <span className="font-bold text-[var(--amber)]"> ({toFaDigits(String(s.lateMinutes))} دقیقه دیر)</span> : ""}
         {s.checkOutAt ? (
           <>{" · "}خروج {timeHHMM(s.checkOutAt)}</>
         ) : s.checkoutMissed ? (
-          <>{" · "}<span className="font-bold text-[var(--pomegranate)]">مشاور خروج نزده</span></>
+          <>{" · "}
+            <span className="inline-flex items-center gap-1.5 font-bold text-[var(--pomegranate)]">
+              <PomegranateDot />
+              مشاور خروج نزده
+            </span>
+          </>
         ) : (
           <>{" · "}خروج —</>
         )}
@@ -378,7 +389,7 @@ export default function AttendancePage() {
       <div>
         <Header title="حضور و غیاب" subtitle="جدول امروز، گزارش حضور و تنظیمات" />
         <div className="p-4 sm:p-6 max-w-2xl">
-          <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">این صفحه فقط برای مدیر است.</div>
+          <div className="rounded-[12px] bg-[var(--pomegranate-soft)] px-3 py-2 text-sm text-[var(--pomegranate)]">این صفحه فقط برای مدیر است.</div>
         </div>
       </div>
     );
@@ -388,13 +399,23 @@ export default function AttendancePage() {
     <div>
       <Header title="حضور و غیاب" subtitle="جدول امروز، گزارش حضور و تنظیمات" />
       <div className="p-4 sm:p-6 max-w-[1120px] space-y-6">
-        {msg && <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{msg}</div>}
-        {err && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{err}</div>}
+        {msg && <div className="rounded-[12px] bg-[var(--sea-soft)] px-3 py-2 text-sm text-[var(--sea)]">{msg}</div>}
+        {err && <div className="rounded-[12px] bg-[var(--pomegranate-soft)] px-3 py-2 text-sm text-[var(--pomegranate)]" role="alert">{err}</div>}
 
         {/* جدول امروز */}
         <Card className="p-0 overflow-hidden">
           <CardHeader className="px-4 pt-4">
-            <CardTitle>امروز {today ? `· ${toFaDigits(today.dateLabel)}` : ""}</CardTitle>
+            <CardTitle>
+              امروز{" "}
+              {today ? (
+                <span className="inline-flex items-center gap-1.5 text-[var(--pomegranate)]">
+                  <PomegranateDot />
+                  {toFaDigits(today.dateLabel)}
+                </span>
+              ) : (
+                ""
+              )}
+            </CardTitle>
             {today && !today.isWorkingDay && (
               <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] font-bold">امروز جمعه است — روز غیرکاری</span>
             )}
@@ -404,10 +425,10 @@ export default function AttendancePage() {
             <table className="w-full text-[13px]">
               <thead>
                 <tr className="bg-[var(--paper-2)] text-[11px] text-[var(--ink-3)]">
-                  <th className="py-2.5 pr-4 text-right font-medium">مشاور</th>
-                  <th className="py-2.5 text-right font-medium">صبح · {today ? toFaDigits(today.settings.morningStart) : ""}–{today ? toFaDigits(today.settings.morningEnd) : ""}</th>
-                  <th className="py-2.5 text-right font-medium">عصر · {today ? toFaDigits(today.settings.eveningStart) : ""}–{today ? toFaDigits(today.settings.eveningEnd) : ""}</th>
-                  <th className="py-2.5 text-right font-medium">توضیحات</th>
+                  <th className="py-2.5 ps-4 text-start font-medium">مشاور</th>
+                  <th className="py-2.5 text-start font-medium">صبح · {today ? toFaDigits(today.settings.morningStart) : ""}–{today ? toFaDigits(today.settings.morningEnd) : ""}</th>
+                  <th className="py-2.5 text-start font-medium">عصر · {today ? toFaDigits(today.settings.eveningStart) : ""}–{today ? toFaDigits(today.settings.eveningEnd) : ""}</th>
+                  <th className="py-2.5 text-start font-medium">توضیحات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--line)]">
@@ -417,7 +438,7 @@ export default function AttendancePage() {
                     .filter((x): x is string => !!x);
                   return (
                     <tr key={u.id} className="hover:bg-[var(--paper-2)]/60">
-                      <td className="py-3 pr-4 font-medium">{u.name}</td>
+                      <td className="py-3 ps-4 font-medium">{u.name}</td>
                       <td className="py-3"><ShiftCell s={u.sessions.MORNING} /></td>
                       <td className="py-3"><ShiftCell s={u.sessions.EVENING} /></td>
                       <td className="max-w-[220px] truncate py-3">{notes.length > 0 ? notes.join(" · ") : "—"}</td>
@@ -439,16 +460,16 @@ export default function AttendancePage() {
               <table className="w-full text-[13px]">
                 <thead>
                   <tr className="bg-[var(--paper-2)] text-[11px] text-[var(--ink-3)]">
-                    <th className="py-2.5 pr-4 text-right font-medium">مشاور</th>
-                    <th className="py-2.5 text-right font-medium">روز</th>
-                    <th className="py-2.5 text-right font-medium">بازه</th>
-                    <th className="py-2.5 text-right font-medium">دلیل</th>
+                    <th className="py-2.5 ps-4 text-start font-medium">مشاور</th>
+                    <th className="py-2.5 text-start font-medium">روز</th>
+                    <th className="py-2.5 text-start font-medium">بازه</th>
+                    <th className="py-2.5 text-start font-medium">دلیل</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--line)]">
                   {leaves.map((l) => (
                     <tr key={l.id} className="hover:bg-[var(--paper-2)]/60">
-                      <td className="py-3 pr-4 font-medium">{l.userName}</td>
+                      <td className="py-3 ps-4 font-medium">{l.userName}</td>
                       <td className="py-3">{formatJalali(l.date)}</td>
                       <td className="py-3">{l.scopeLabel}</td>
                       <td className="max-w-[220px] truncate py-3">{l.reason ?? "—"}</td>
@@ -501,7 +522,7 @@ export default function AttendancePage() {
                 <table className="w-full text-[13px]">
                   <thead>
                     <tr className="bg-[var(--paper-2)] text-[11px] text-[var(--ink-3)]">
-                      <th className="py-2.5 pr-4 text-right font-medium">مشاور</th>
+                      <th className="py-2.5 ps-4 text-start font-medium">مشاور</th>
                       <th className="py-2.5 text-center font-medium">حاضر</th>
                       <th className="py-2.5 text-center font-medium">دیرکرد (شیفت)</th>
                       <th className="py-2.5 text-center font-medium">مرخصی</th>
@@ -512,10 +533,10 @@ export default function AttendancePage() {
                   <tbody className="divide-y divide-[var(--line)]">
                     {(report?.users ?? []).map((u) => (
                       <tr key={u.id} className="hover:bg-[var(--paper-2)]/60">
-                        <td className="py-3 pr-4 font-medium">{u.name}</td>
+                        <td className="py-3 ps-4 font-medium">{u.name}</td>
                         <td className="text-center">{toFaDigits(String(u.presentDays))}</td>
                         <td className="text-center">{toFaDigits(String(u.lateSessions))}</td>
-                        <td className="text-center">{u.leaveDays > 0 ? <span className="font-bold text-sky-700">{toFaDigits(String(u.leaveDays))}</span> : "۰"}</td>
+                        <td className="text-center">{u.leaveDays > 0 ? <span className="font-bold text-[#2F5D8A]">{toFaDigits(String(u.leaveDays))}</span> : "۰"}</td>
                         <td className="text-center">{u.absentDays > 0 ? <span className="font-bold text-[var(--pomegranate)]">{toFaDigits(String(u.absentDays))}</span> : "۰"}</td>
                         <td className="py-3 text-center font-bold">{toFaDigits(formatMinutes(u.totalMinutes))}</td>
                       </tr>
@@ -535,7 +556,7 @@ export default function AttendancePage() {
                 <table className="w-full text-[13px]">
                   <thead>
                     <tr className="bg-[var(--paper-2)] text-[11px] text-[var(--ink-3)]">
-                      <th className="py-2.5 pr-4 text-right font-medium">مشاور</th>
+                      <th className="py-2.5 ps-4 text-start font-medium">مشاور</th>
                       {(weekly?.days ?? []).map((d) => (
                         <th key={d.date} className="py-2.5 text-center font-medium">
                           {d.weekday} {toFaDigits(String(d.jalali.jd))}
@@ -549,20 +570,26 @@ export default function AttendancePage() {
                   <tbody className="divide-y divide-[var(--line)]">
                     {(weekly?.users ?? []).map((u) => (
                       <tr key={u.id} className="hover:bg-[var(--paper-2)]/60">
-                        <td className="py-3 pr-4 font-medium">{u.name}</td>
+                        <td className="py-3 ps-4 font-medium">{u.name}</td>
                         {u.days.map((d) => (
                           <td key={d.date} className="py-3 text-center">
                             {d.leave ? (
-                              <span className="font-bold text-sky-700">مرخصی</span>
+                              <span className="font-bold text-[#2F5D8A]">مرخصی</span>
                             ) : d.minutes > 0 ? (
                               <div>
                                 <div>{toFaDigits(formatMinutes(d.minutes))}</div>
                                 {d.missingCheckout && (
-                                  <div className="text-[11px] font-bold text-[var(--pomegranate)]">خروج ثبت نشده</div>
+                                  <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[var(--pomegranate)]">
+                                    <PomegranateDot />
+                                    خروج ثبت نشده
+                                  </div>
                                 )}
                               </div>
                             ) : d.missingCheckout ? (
-                              <div className="text-[11px] font-bold text-[var(--pomegranate)]">خروج ثبت نشده</div>
+                              <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[var(--pomegranate)]">
+                                <PomegranateDot />
+                                خروج ثبت نشده
+                              </div>
                             ) : (
                               "—"
                             )}
@@ -578,7 +605,7 @@ export default function AttendancePage() {
                         </td>
                         <td className="py-3 text-center">
                           {u.totalLateMinutes > 0 ? (
-                            <span className="font-bold text-amber-700">{toFaDigits(String(u.totalLateMinutes))}</span>
+                            <span className="font-bold text-[var(--amber)]">{toFaDigits(String(u.totalLateMinutes))}</span>
                           ) : (
                             "۰"
                           )}
@@ -587,7 +614,7 @@ export default function AttendancePage() {
                     ))}
                     {(weekly?.users?.length ?? 0) > 0 && (
                       <tr className="font-bold bg-[var(--paper-2)]">
-                        <td className="py-2.5 pr-4 text-right">جمع کل</td>
+                        <td className="py-2.5 ps-4 text-start">جمع کل</td>
                         {(weekly?.days ?? []).map((d) => {
                           const dayTotal = (weekly?.users ?? []).reduce(
                             (sum, u) => sum + (u.days.find((x) => x.date === d.date)?.minutes ?? 0),
@@ -663,7 +690,7 @@ export default function AttendancePage() {
                 ) : (
                   <ul className="mt-2 space-y-1">
                     {learnedIps.map((item) => (
-                      <li key={item.ip} className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--line)] px-2 py-1.5 text-[12px]">
+                      <li key={item.ip} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-[var(--line)] px-2 py-1.5 text-[12px]">
                         <span dir="ltr" className="font-bold">{item.ip}</span>
                         <span className="text-[var(--ink-3)]">
                           تا {formatTehranDateTime(item.expiresAt)}

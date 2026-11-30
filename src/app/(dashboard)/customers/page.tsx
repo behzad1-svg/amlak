@@ -26,6 +26,7 @@ import {
   TEMPERATURE_LABELS,
   getStaleInfo,
 } from "@/lib/constants";
+import { ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { cn, toFaDigits } from "@/lib/utils";
 
 type Customer = {
@@ -48,10 +49,10 @@ type SourceStat = { source: string | null; total: number; contracts: number };
 type LostDraft = { id: string; category: string; detail: string };
 
 const STAGE_ACCENT: Record<string, string> = {
-  INITIAL_CONTACT: "border-[#C7D8EE] bg-[#EFF4FF]",
-  VIEWING: "border-[#C9D8E8] bg-[#EEF2FF]",
-  QUALIFIED: "border-[#F1D9A8] bg-[var(--amber-soft)]",
-  CONTRACT: "border-[#BFE8D6] bg-[#EAF7F0]",
+  INITIAL_CONTACT: "border-[var(--line)] bg-[var(--paper-2)]",
+  VIEWING: "border-[var(--line)] bg-[var(--sea-soft)]",
+  QUALIFIED: "border-[var(--amber-line)] bg-[var(--amber-soft)]",
+  CONTRACT: "border-[var(--sea)] bg-[var(--sea-soft)]",
   LOST: "border-[var(--pomegranate-line)] bg-[var(--pomegranate-soft)]",
 };
 
@@ -284,7 +285,7 @@ export default function CustomersPage() {
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setShowAdvanced((v) => !v)}>
-              {showAdvanced ? "▲" : "▼"} جستجوی پیشرفته
+              {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />} جستجوی پیشرفته
               {advancedCount > 0 ? ` (${toFaDigits(String(advancedCount))})` : ""}
             </Button>
             <Input
@@ -300,24 +301,24 @@ export default function CustomersPage() {
             <label className="flex items-center gap-2 rounded-[12px] border border-[var(--line)] bg-white px-3 py-2 text-[12px]">
               <input type="checkbox" checked={staleOnly} onChange={(e) => setStaleOnly(e.target.checked)} /> فقط راکدها
             </label>
-            <Link href="/customers/new"><Button>＋ مشتری جدید</Button></Link>
+            <Link href="/customers/new"><Button><Plus className="h-4 w-4" /> مشتری جدید</Button></Link>
           </div>
         }
       />
       {optionsError && (
-        <div className="mx-4 sm:mx-6 mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+        <div className="mx-4 sm:mx-6 mt-3 flex flex-wrap items-center gap-2 rounded-[12px] bg-[var(--pomegranate-soft)] px-3 py-2 text-sm text-[var(--pomegranate)]" role="alert">
           <span className="flex-1">{"گزینه\u200Cهای فیلتر بارگذاری نشد"}: {optionsError}</span>
           <Button size="sm" variant="outline" onClick={() => void loadOptions()}>تلاش دوباره</Button>
         </div>
       )}
       {loadError && (
-        <div className="mx-4 sm:mx-6 mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+        <div className="mx-4 sm:mx-6 mt-3 flex flex-wrap items-center gap-2 rounded-[12px] bg-[var(--pomegranate-soft)] px-3 py-2 text-sm text-[var(--pomegranate)]" role="alert">
           <span className="flex-1">{loadError}</span>
           <Button size="sm" variant="outline" onClick={retry}>تلاش دوباره</Button>
         </div>
       )}
       {appendError && (
-        <div className="mx-4 sm:mx-6 mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+        <div className="mx-4 sm:mx-6 mt-3 flex flex-wrap items-center gap-2 rounded-[12px] bg-[var(--pomegranate-soft)] px-3 py-2 text-sm text-[var(--pomegranate)]" role="alert">
           <span className="flex-1">{appendError}</span>
           <Button size="sm" variant="outline" onClick={() => void loadMore()}>تلاش دوباره</Button>
         </div>
@@ -349,10 +350,10 @@ export default function CustomersPage() {
           ))}
         </div>
       )}
-      {msg && <div className="mx-4 sm:mx-6 mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{msg}</div>}
+      {msg && <div className="mx-4 sm:mx-6 mt-3 rounded-[12px] bg-[var(--pomegranate-soft)] px-3 py-2 text-sm text-[var(--pomegranate)]" role="alert">{msg}</div>}
 
       {showAdvanced && (
-        <div className="mx-4 mt-3 rounded-[14px] border border-[var(--line)] bg-white p-3 sm:p-4">
+        <div className="mx-4 mt-3 rounded-[16px] border border-[var(--line)] bg-white p-3 sm:p-4">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <Select value={filters.temperature} onChange={(e) => setFilters({ ...filters, temperature: e.target.value })}>
               <option value="">دمای مشتری (همه)</option>
@@ -413,7 +414,7 @@ export default function CustomersPage() {
       )}
 
       {lostDraft && (
-        <div className="mx-4 sm:mx-6 mt-3 rounded-[14px] border border-[var(--line)] bg-white p-4">
+        <div className="mx-4 sm:mx-6 mt-3 rounded-[16px] border border-[var(--line)] bg-white p-4">
           <div className="text-[13px] font-bold mb-2">بایگانی — دلیل را انتخاب کنید</div>
           <div className="flex flex-wrap gap-2 items-end">
             <select
@@ -444,9 +445,9 @@ export default function CustomersPage() {
         <div className="mx-4 sm:mx-6 mt-3 space-y-2 pb-6">
           {customers.map((c) => (
             <Link key={c.id} href={`/customers/${c.id}`} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-[var(--line)] bg-white px-3 py-2.5">
-              <span className="text-[13.5px] font-bold">{c.name}</span>
+              <span className="text-[14px] font-bold">{c.name}</span>
               <span className="text-[11px] text-[var(--ink-3)]" dir="ltr">{c.phone}</span>
-              <Badge className={`text-[10.5px] ${CUSTOMER_TYPE_BADGE[c.type] ?? ""}`}>{CUSTOMER_TYPE_LABELS[c.type] ?? c.type}</Badge>
+              <Badge className={`text-[11px] ${CUSTOMER_TYPE_BADGE[c.type] ?? ""}`}>{CUSTOMER_TYPE_LABELS[c.type] ?? c.type}</Badge>
               <span className="text-[11px] text-[var(--ink-3)]">ناموفق</span>
             </Link>
           ))}
@@ -478,7 +479,7 @@ export default function CustomersPage() {
               className={`w-[276px] shrink-0 rounded-[16px] border p-3 ${STAGE_ACCENT[stage] ?? "border-[var(--line)] bg-white"}`}
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-[12px] font-extrabold text-[var(--ink-2)]">
+                <h3 className="text-[12px] font-bold text-[var(--ink-2)]">
                   {CUSTOMER_STAGE_LABELS[stage] ?? stage}
                 </h3>
                 <span className="rounded-full bg-white border border-[var(--line)] px-2 py-0.5 text-[11px] font-bold">{toFaDigits(String(shownForColumn))}</span>
@@ -500,7 +501,7 @@ export default function CustomersPage() {
                       draggable
                       onDragStart={() => setDragId(c.id)}
                       className={cn(
-                        "rounded-[14px] border bg-white p-3 cursor-grab active:cursor-grabbing shadow-sm hover:shadow",
+                        "rounded-[12px] border bg-white p-3 cursor-grab active:cursor-grabbing shadow-sm hover:shadow",
                         CUSTOMER_TYPE_CARD[c.type] ?? "border-[var(--line)]",
                         overdue && "border-[var(--pomegranate-line)]"
                       )}
@@ -508,17 +509,17 @@ export default function CustomersPage() {
                       <Link href={`/customers/${c.id}`} className="block">
                         <div className="flex items-center gap-2">
                           <span className={`h-2.5 w-2.5 rounded-full ${TEMPERATURE_COLORS[c.temperature] ?? "bg-zinc-300"}`} title={TEMPERATURE_LABELS[c.temperature] ?? c.temperature} />
-                          <span className="text-[13.5px] font-bold leading-none truncate">{c.name}</span>
-                          <Badge className={`shrink-0 text-[10.5px] ${CUSTOMER_TYPE_BADGE[c.type] ?? ""}`}>{CUSTOMER_TYPE_LABELS[c.type] ?? c.type}</Badge>
+                          <span className="text-[14px] font-bold leading-none truncate">{c.name}</span>
+                          <Badge className={`shrink-0 text-[11px] ${CUSTOMER_TYPE_BADGE[c.type] ?? ""}`}>{CUSTOMER_TYPE_LABELS[c.type] ?? c.type}</Badge>
                         </div>
-                        <div className="mt-1 text-[11px] tracking-wide text-[var(--ink-3)]" dir="ltr">{c.phone}</div>
+                        <div className="mt-1 text-[11px] text-[var(--ink-3)]" dir="ltr">{c.phone}</div>
                         {cardTags.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1">
                             {cardTags.slice(0, 2).map((t) => (
-                              <span key={t} className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[10.5px] text-[var(--ink-2)]">{t}</span>
+                              <span key={t} className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] text-[var(--ink-2)]">{t}</span>
                             ))}
                             {cardTags.length > 2 && (
-                              <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[10.5px] text-[var(--ink-3)]">+{toFaDigits(String(cardTags.length - 2))}</span>
+                              <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] text-[var(--ink-3)]">+{toFaDigits(String(cardTags.length - 2))}</span>
                             )}
                           </div>
                         )}
@@ -530,13 +531,14 @@ export default function CustomersPage() {
                           </div>
                         )}
                         {c.needsManagerReview && (
-                          <div className="mt-2 rounded-full bg-[var(--amber-soft)] border border-[#F1D9A8] px-2 py-1 text-[11px] font-medium text-[var(--amber)]">
+                          <div className="mt-2 rounded-full bg-[var(--amber-soft)] border border-[var(--amber-line)] px-2 py-1 text-[11px] font-medium text-[var(--amber)]">
                             نیاز به بررسی مدیر
                           </div>
                         )}
                         <div className="mt-2 flex items-center gap-1.5">
                           {overdue ? (
-                            <Badge className="bg-[var(--pomegranate-soft)] text-[var(--pomegranate)] border-[var(--pomegranate-line)] text-[11px]">
+                            <Badge className="gap-1.5 bg-[var(--pomegranate-soft)] text-[var(--pomegranate)] border-[var(--pomegranate-line)] text-[11px]">
+                              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--pomegranate)]" />
                               عقب‌افتاده · <DateText value={c.nextFollowUpAt} withTime />
                             </Badge>
                           ) : c.nextFollowUpAt ? (
@@ -554,7 +556,7 @@ export default function CustomersPage() {
                           aria-label={`انتقال ${c.name} به مرحله`}
                           value={MOVABLE_STAGES.includes(c.stage) ? c.stage : ""}
                           onChange={(e) => moveStage(c.id, e.target.value)}
-                          className="w-full rounded-[10px] border border-[var(--line)] bg-[var(--paper-2)] px-2 py-1.5 text-[12px] text-[var(--ink-2)]"
+                          className="w-full rounded-[12px] border border-[var(--line)] bg-[var(--paper-2)] px-2 py-1.5 text-[12px] text-[var(--ink-2)]"
                         >
                           <option value="">انتقال به مرحله...</option>
                           {MOVABLE_STAGES.map((s) => (

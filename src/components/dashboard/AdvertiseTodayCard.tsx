@@ -103,7 +103,7 @@ export function AdvertiseTodayCard() {
     <Card className="p-0">
       <CardHeader className="px-4 pt-4">
         <CardTitle className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-[10px] bg-violet-600 text-white">
+          <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[var(--pomegranate)] text-white">
             <Megaphone className="h-4 w-4" />
           </span>
           امروز کدوم فایل رو آگهی می‌کنی؟
@@ -183,7 +183,7 @@ export function AdvertiseTodayCard() {
           <Button onClick={submit} disabled={busy || !propertyId}>
             {busy ? "در حال ثبت..." : "آگهی کردم"}
           </Button>
-          {ok && <span className="text-[12px] text-emerald-700">{ok}</span>}
+          {ok && <span className="text-[12px] text-[var(--sea)]">{ok}</span>}
           {msg && <span className="text-[12px] text-red-600">{msg}</span>}
         </div>
         <p className="text-[12px] text-[var(--ink-3)]">

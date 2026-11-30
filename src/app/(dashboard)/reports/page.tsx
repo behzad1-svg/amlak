@@ -1,6 +1,7 @@
 "use client";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -104,16 +105,19 @@ function MetricCell({
 }) {
   const open = expanded?.metric === metric && expanded?.agentId === agentId;
   return (
-    <td className={`text-center ${className ?? ""}`}>
+    <td className={`px-2 text-center whitespace-nowrap tabular-nums ${className ?? ""}`}>
       {value > 0 ? (
         <button
           type="button"
           onClick={() => onToggle(metric, agentId)}
           aria-expanded={open}
           title="نمایش موارد"
-          className="underline decoration-dotted underline-offset-4 hover:opacity-80"
+          className="inline-flex items-center gap-1 underline decoration-dotted underline-offset-4 hover:opacity-80"
         >
-          {toFaDigits(String(value))} {open ? "▴" : "▾"}
+          {metric === "overdue" && (
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--pomegranate)]" />
+          )}
+          {toFaDigits(String(value))} {open ? <ChevronUp className="size-4 shrink-0" /> : <ChevronDown className="size-4 shrink-0" />}
         </button>
       ) : (
         toFaDigits("0")
@@ -124,11 +128,11 @@ function MetricCell({
 
 const METRICS = [
   { key: "files" as const, label: "فایل ثبت‌شده", color: "bg-[var(--sea)]" },
-  { key: "appraisals" as const, label: "کارشناسی", color: "bg-emerald-500" },
-  { key: "advertised" as const, label: "آگهی", color: "bg-violet-500" },
-  { key: "sessionCards" as const, label: "کارت جلسه", color: "bg-teal-500" },
-  { key: "fileFindings" as const, label: "فایل‌یابی", color: "bg-amber-500" },
-  { key: "viewings" as const, label: "بازدید", color: "bg-sky-500" },
+  { key: "appraisals" as const, label: "کارشناسی", color: "bg-[var(--sea)]" },
+  { key: "advertised" as const, label: "آگهی", color: "bg-[var(--sea)]" },
+  { key: "sessionCards" as const, label: "کارت جلسه", color: "bg-[var(--sea)]" },
+  { key: "fileFindings" as const, label: "فایل‌یابی", color: "bg-[var(--sea)]" },
+  { key: "viewings" as const, label: "بازدید", color: "bg-[var(--sea)]" },
   { key: "deals" as const, label: "قرارداد", color: "bg-[var(--pomegranate)]" },
 ] as const;
 
@@ -158,7 +162,7 @@ function BarChart({ title, rows, valueKey, color }: { title: string; rows: PerfR
               <div className="h-5 flex-1 overflow-hidden rounded-full bg-[var(--paper-2)]">
                 <div className={`h-full rounded-full ${color} ${barWidthClass(r[valueKey], max)}`} />
               </div>
-              <span className="w-8 shrink-0 text-left font-bold">{toFaDigits(String(r[valueKey]))}</span>
+              <span className="w-8 shrink-0 text-end font-bold tabular-nums">{toFaDigits(String(r[valueKey]))}</span>
             </div>
           ))}
         </div>
@@ -231,12 +235,19 @@ export default function ReportsPage() {
             ["بازدید", t.viewings],
             ["قرارداد", t.deals],
             ["پیگیری عقب‌افتاده", t.overdue],
-          ] as const).map(([label, n]) => (
-            <div key={label} className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-              <div className="text-[11px] text-[var(--ink-3)]">{label}</div>
-              <div className="text-[20px] font-extrabold">{toFaDigits(String(n))}</div>
-            </div>
-          ))}
+          ] as const).map(([label, n]) => {
+            const isOverdue = label === "پیگیری عقب‌افتاده";
+            const overdueActive = isOverdue && n > 0;
+            return (
+              <div key={label} className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
+                <div className={`flex items-center gap-1.5 text-[11px] ${overdueActive ? "font-medium text-[var(--pomegranate)]" : "text-[var(--ink-3)]"}`}>
+                  {overdueActive && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--pomegranate)]" />}
+                  {label}
+                </div>
+                <div className={`text-[20px] font-extrabold tabular-nums ${overdueActive ? "text-[var(--pomegranate)]" : ""}`}>{toFaDigits(String(n))}</div>
+              </div>
+            );
+          })}
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
@@ -248,37 +259,37 @@ export default function ReportsPage() {
         <Card>
           <CardHeader><CardTitle>جزئیات به تفکیک مشاور</CardTitle></CardHeader>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[760px] text-sm">
               <thead>
-                <tr className="border-b text-zinc-500 text-[12px]">
-                  <th className="py-2 text-right">مشاور</th>
-                  <th>فایل ثبت‌شده</th>
-                  <th>کارشناسی</th>
-                  <th>آگهی</th>
-                  <th>کارت جلسه</th>
-                  <th>فایل‌یابی</th>
-                  <th>بازدید</th>
-                  <th>قرارداد</th>
-                  <th>پیگیری عقب‌افتاده</th>
+                <tr className="border-b whitespace-nowrap text-[var(--ink-3)] text-[12px]">
+                  <th className="py-2 ps-2 text-start">مشاور</th>
+                  <th className="px-2 py-2">فایل ثبت‌شده</th>
+                  <th className="px-2 py-2">کارشناسی</th>
+                  <th className="px-2 py-2">آگهی</th>
+                  <th className="px-2 py-2">کارت جلسه</th>
+                  <th className="px-2 py-2">فایل‌یابی</th>
+                  <th className="px-2 py-2">بازدید</th>
+                  <th className="px-2 py-2">قرارداد</th>
+                  <th className="px-2 py-2">پیگیری عقب‌افتاده</th>
                 </tr>
               </thead>
               <tbody>
                 {data.users.map((u) => (
                   <Fragment key={u.id}>
                     <tr className="border-b last:border-0">
-                      <td className="py-2.5 pr-2 font-medium text-right">{u.name} {u.role === "OWNER" ? "(مدیر)" : ""}{u.active === false ? " (غیرفعال)" : ""}</td>
+                      <td className="py-2.5 pe-2 font-medium whitespace-nowrap text-start">{u.name} {u.role === "OWNER" ? "(مدیر)" : ""}{u.active === false ? " (غیرفعال)" : ""}</td>
                       <MetricCell value={u.files} metric="files" agentId={u.id} expanded={expanded} onToggle={toggleExpanded} />
                       <MetricCell value={u.appraisals} metric="appraisals" agentId={u.id} expanded={expanded} onToggle={toggleExpanded} className="font-bold text-[var(--sea)]" />
-                      <MetricCell value={u.advertised} metric="advertised" agentId={u.id} expanded={expanded} onToggle={toggleExpanded} className="font-bold text-violet-700" />
-                      <MetricCell value={u.sessionCards} metric="sessionCards" agentId={u.id} expanded={expanded} onToggle={toggleExpanded} className="font-bold text-teal-700" />
+                      <MetricCell value={u.advertised} metric="advertised" agentId={u.id} expanded={expanded} onToggle={toggleExpanded} className="font-bold text-[var(--sea)]" />
+                      <MetricCell value={u.sessionCards} metric="sessionCards" agentId={u.id} expanded={expanded} onToggle={toggleExpanded} className="font-bold text-[var(--sea)]" />
                       <MetricCell value={u.fileFindings} metric="fileFindings" agentId={u.id} expanded={expanded} onToggle={toggleExpanded} />
                       <MetricCell value={u.viewings} metric="viewings" agentId={u.id} expanded={expanded} onToggle={toggleExpanded} />
                       <MetricCell value={u.deals} metric="deals" agentId={u.id} expanded={expanded} onToggle={toggleExpanded} className="font-bold" />
-                      <MetricCell value={u.overdue} metric="overdue" agentId={u.id} expanded={expanded} onToggle={toggleExpanded} className={u.overdue > 0 ? "text-red-600 font-bold" : ""} />
+                      <MetricCell value={u.overdue} metric="overdue" agentId={u.id} expanded={expanded} onToggle={toggleExpanded} className={u.overdue > 0 ? "text-[var(--pomegranate)] font-bold" : ""} />
                     </tr>
                     {expanded?.agentId === u.id && (
                       <tr className="border-b bg-[var(--paper-2)]">
-                        <td colSpan={9} className="py-2 pr-2">
+                        <td colSpan={9} className="py-2 pe-2">
                           <div className="text-[12px] font-medium">{METRIC_EXPAND_TITLE[expanded.metric]}</div>
                           {itemsForMetric(data, expanded.metric).filter((it) => it.agentId === u.id).length === 0 ? (
                             <p className="mt-1 text-[12px] text-[var(--ink-3)]">موردی ثبت نشده است.</p>
@@ -288,6 +299,9 @@ export default function ReportsPage() {
                                 .filter((it) => it.agentId === u.id)
                                 .map((it, i) => (
                                   <li key={`${it.id}-${it.date ?? ""}-${i}`} className="flex flex-wrap items-center gap-2 text-[13px]">
+                                    {expanded.metric === "overdue" && (
+                                      <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--pomegranate)]" />
+                                    )}
                                     <DateText value={it.date} withTime={expanded.metric === "overdue"} />
                                     {it.href ? (
                                       <Link href={it.href} className="font-medium text-[var(--sea)] hover:underline">
@@ -305,8 +319,8 @@ export default function ReportsPage() {
                     )}
                   </Fragment>
                 ))}
-                <tr className="font-bold bg-[var(--paper-2)]">
-                  <td className="py-2.5 pr-2 text-right">جمع کل</td>
+                <tr className="font-bold tabular-nums bg-[var(--paper-2)]">
+                  <td className="py-2.5 pe-2 text-start">جمع کل</td>
                   <td className="text-center">{toFaDigits(String(t.files))}</td>
                   <td className="text-center">{toFaDigits(String(t.appraisals))}</td>
                   <td className="text-center">{toFaDigits(String(t.advertised))}</td>

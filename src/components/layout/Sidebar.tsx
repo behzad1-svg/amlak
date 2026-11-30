@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Users, BookUser, Building2, Bell, GitMerge, CalendarClock, LogOut, BarChart3, Settings, UserCog, TrendingUp, Wallet, Clock3 } from "lucide-react";
+import { LayoutDashboard, Users, BookUser, Building2, Bell, GitMerge, CalendarClock, LogOut, BarChart3, Settings, UserCog, TrendingUp, Wallet, Clock3, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 
@@ -29,19 +29,19 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
         <div className="flex items-center gap-3">
           <Image src="/saj-logo-mark.png" alt="املاک ساج" width={1331} height={464} className="saj-logo h-9 w-auto" />
           <div className="leading-none">
-            <div className="text-[14px] font-extrabold tracking-tight text-[var(--ink)]">املاک ساج</div>
+            <div className="text-[14px] font-bold text-[var(--ink)]">املاک ساج</div>
             <div className="mt-0.5 text-[11px] font-medium text-[var(--ink-3)]">بوشهر · SAJ</div>
           </div>
         </div>
         {onClose && (
-          <button onClick={onClose} className="rounded-[10px] p-1.5 text-xl leading-none text-[var(--ink-3)] hover:bg-[var(--paper-2)] lg:hidden" aria-label="بستن">×</button>
+          <button onClick={onClose} className="rounded-xl p-1.5 text-[var(--ink-3)] hover:bg-[var(--paper-2)] transition-colors lg:hidden" aria-label="بستن"><X className="h-5 w-5" /></button>
         )}
       </div>
 
       <div className="px-3 pt-3">
-        <div className="rounded-[12px] border border-[var(--line)] bg-[var(--paper-2)] px-3 py-2.5">
+        <div className="rounded-xl border border-[var(--line)] bg-[var(--paper-2)] px-3 py-2.5">
           <div className="text-[11px] font-medium text-[var(--ink-3)]">سامانه مدیریت</div>
-          <div className="mt-1 text-[12px] leading-5 text-[var(--ink-2)]">پیگیری منظم · تطبیق هوشمند</div>
+          <div className="mt-1 text-[12px] leading-5 text-[var(--ink-2)]">پیگیری منظم · تطبیق فایل و مشتری</div>
         </div>
       </div>
 
@@ -54,7 +54,7 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
               href={item.href}
               onClick={onClose}
               className={cn(
-                "flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[13.5px] font-medium transition-colors",
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors",
                 active
                   ? "bg-[var(--ink)] text-white"
                   : "text-[var(--ink-2)] hover:bg-[var(--paper-2)]"
@@ -63,11 +63,11 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
               <item.icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-white" : "text-[var(--ink-3)]")} />
               {item.label}
               {item.href === "/notifications" && unreadCount ? (
-                <span className={cn("mr-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{unreadCount}</span>
+                <span className={cn("ms-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{unreadCount}</span>
               ) : item.href === "/matching" && unreadMatchCount ? (
-                <span className={cn("mr-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{unreadMatchCount}</span>
+                <span className={cn("ms-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{unreadMatchCount}</span>
               ) : item.href === "/session-cards" && pendingSessionCardCount ? (
-                <span className={cn("mr-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{pendingSessionCardCount}</span>
+                <span className={cn("ms-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{pendingSessionCardCount}</span>
               ) : null}
             </Link>
           );
@@ -81,7 +81,7 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
               href="/admin"
               onClick={onClose}
               className={cn(
-                "flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[13.5px] font-medium",
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors",
                 pathname?.startsWith("/admin") ? "bg-[var(--ink)] text-white" : "text-[var(--ink-2)] hover:bg-[var(--paper-2)]"
               )}
             >
@@ -91,7 +91,7 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
               href="/users"
               onClick={onClose}
               className={cn(
-                "flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[13.5px] font-medium",
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors",
                 pathname?.startsWith("/users") ? "bg-[var(--ink)] text-white" : "text-[var(--ink-2)] hover:bg-[var(--paper-2)]"
               )}
             >
@@ -101,7 +101,7 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
               href="/attendance"
               onClick={onClose}
               className={cn(
-                "flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[13.5px] font-medium",
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors",
                 pathname?.startsWith("/attendance") ? "bg-[var(--ink)] text-white" : "text-[var(--ink-2)] hover:bg-[var(--paper-2)]"
               )}
             >
@@ -113,7 +113,7 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
               href="/reports"
               onClick={onClose}
               className={cn(
-                "flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[13.5px] font-medium",
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors",
                 pathname?.startsWith("/reports") ? "bg-[var(--ink)] text-white" : "text-[var(--ink-2)] hover:bg-[var(--paper-2)]"
               )}
             >
@@ -123,7 +123,7 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
           href="/settings"
           onClick={onClose}
           className={cn(
-            "flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[13.5px] font-medium",
+            "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors",
             pathname?.startsWith("/settings") ? "bg-[var(--ink)] text-white" : "text-[var(--ink-2)] hover:bg-[var(--paper-2)]"
           )}
         >
@@ -133,7 +133,7 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
 
       <div className="border-t border-[var(--line)] p-3 shrink-0">
         {userName && (
-          <div className="mb-2 flex items-center gap-3 rounded-[12px] bg-[var(--paper-2)] px-3 py-2.5">
+          <div className="mb-2 flex items-center gap-3 rounded-xl bg-[var(--paper-2)] px-3 py-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] text-[13px] font-bold text-white">{userName.trim().charAt(0)}</span>
             <span className="min-w-0">
               <span className="block truncate text-[13px] font-bold text-[var(--ink)]">{userName}</span>
@@ -141,7 +141,7 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
             </span>
           </div>
         )}
-        <button onClick={logout} className="flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-[13.5px] font-medium text-[var(--ink-2)] hover:bg-[var(--paper-2)]">
+        <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium text-[var(--ink-2)] hover:bg-[var(--paper-2)] transition-colors">
           <LogOut className="h-[18px] w-[18px] text-[var(--ink-3)]" /> خروج
         </button>
       </div>

@@ -5,7 +5,7 @@
 // مشاور دلیلش را خودش می‌نویسد — هیچ گزینهٔ آماده‌ای نیست.
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Clock3 } from "lucide-react";
+import { Check, Clock3 } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Label, Select } from "@/components/ui/Input";
@@ -360,7 +360,7 @@ export function AttendanceTodayCard() {
     <Card className="p-0 overflow-hidden">
       <CardHeader className="px-4 pt-4">
         <CardTitle className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-[10px] bg-[var(--sea)] text-white"><Clock3 className="h-4 w-4" /></span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[var(--sea)] text-white"><Clock3 className="h-4 w-4" /></span>
           حضور امروز
         </CardTitle>
         <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] font-bold">{toFaDigits(data.dateLabel)}</span>
@@ -370,7 +370,7 @@ export function AttendanceTodayCard() {
           <p className="py-2 text-center text-[13px] text-[var(--ink-3)]">امروز جمعه است — روز غیرکاری.</p>
         ) : (
           sessions.map((s) => (
-            <div key={s.session} className="rounded-[12px] border border-[var(--line)] bg-[var(--paper-2)] p-3">
+            <div key={s.session} className="rounded-xl border border-[var(--line)] bg-[var(--paper-2)] p-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <div className="text-[13px] font-bold">
@@ -400,11 +400,11 @@ export function AttendanceTodayCard() {
                   {s.checkInAt && !s.checkOutAt && s.checkoutMissed && (
                     <span className="text-[12px] font-bold text-[var(--pomegranate)]">مشاور خروج نزده</span>
                   )}
-                  {s.checkOutAt && <span className="text-[12px] font-bold text-[var(--sea)]">✓ ثبت شد</span>}
+                  {s.checkOutAt && <span className="inline-flex items-center gap-1 text-[12px] font-bold text-[var(--sea)]"><Check className="h-3.5 w-3.5" /> ثبت شد</span>}
                 </div>
               </div>
               {reasonFor === s.session && (
-                <div className="mt-3 space-y-2 rounded-[12px] border border-[var(--line)] bg-white p-3">
+                <div className="mt-3 space-y-2 rounded-xl border border-[var(--line)] bg-white p-3">
                   <Label htmlFor={`late-reason-${s.session}`}>دلیل تاخیر:</Label>
                   <Input
                     id={`late-reason-${s.session}`}
@@ -424,7 +424,7 @@ export function AttendanceTodayCard() {
                 </div>
               )}
               {outOfRangeFor === s.session && (
-                <div className="mt-3 space-y-2 rounded-[12px] border border-[var(--line)] bg-white p-3">
+                <div className="mt-3 space-y-2 rounded-xl border border-[var(--line)] bg-white p-3">
                   <p className="text-[13px] font-bold">
                     شما خارج از محدوده دفتر هستید
                     {outDistanceM !== null ? ` — فاصله‌تان ${toFaDigits(String(outDistanceM))} متر است` : ""}.
@@ -450,16 +450,16 @@ export function AttendanceTodayCard() {
             </div>
           ))
         )}
-        {msg && <p className="text-[12.5px] font-medium text-[var(--sea)]">{msg}</p>}
-        {err && <p className="text-[12.5px] font-medium text-red-700">{err}</p>}
+        {msg && <p className="text-[13px] font-medium text-[var(--sea)]">{msg}</p>}
+        {err && <p className="text-[13px] font-medium text-red-700">{err}</p>}
         {weekly && (
-          <p className="text-[12.5px] text-[var(--ink-3)]">
+          <p className="text-[13px] text-[var(--ink-3)]">
             ساعت حضور این هفته: <span className="font-bold text-[var(--ink)]">{toFaDigits(formatMinutes(weekly.totalMinutes))}</span>
             {weekly.absentSessions > 0 ? (
               <span className="font-bold text-[var(--pomegranate)]"> · {toFaDigits(String(weekly.absentSessions))} شیفت غایب</span>
             ) : ""}
             {weekly.totalLateMinutes > 0 ? (
-              <span className="font-bold text-amber-700"> · تاخیر {toFaDigits(String(weekly.totalLateMinutes))} دقیقه</span>
+              <span className="font-bold text-[var(--amber)]"> · تاخیر {toFaDigits(String(weekly.totalLateMinutes))} دقیقه</span>
             ) : ""}
             {weekly.missingCheckouts > 0 ? (
               <span className="font-bold text-[var(--pomegranate)]"> · {toFaDigits(String(weekly.missingCheckouts))} شیفت خروج ثبت نشده</span>
@@ -471,7 +471,7 @@ export function AttendanceTodayCard() {
         </p>
 
         {/* ثبت مرخصی — بدون تایید مدیر */}
-        <div className="space-y-2 rounded-[12px] border border-[var(--line)] bg-[var(--paper-2)] p-3">
+        <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--paper-2)] p-3">
           <div className="text-[13px] font-bold">ثبت مرخصی</div>
           <p className="text-[11px] text-[var(--ink-3)]">
             مرخصی را باید روز قبل ثبت کنی، یا در خودِ روز حداکثر تا یک ساعت پس از شروع شیفت؛ بعد از آن سیستم اجازه نمی‌دهد.
@@ -506,7 +506,7 @@ export function AttendanceTodayCard() {
             </Button>
           </div>
           {myLeaves.length > 0 && (
-            <ul className="space-y-1 pt-1 text-[12.5px]">
+            <ul className="space-y-1 pt-1 text-[13px]">
               {myLeaves.map((l) => (
                 <li key={l.id} className="flex items-center justify-between gap-2">
                   <span>

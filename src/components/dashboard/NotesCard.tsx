@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, Pencil, Plus, StickyNote, Trash2 } from "lucide-react";
+import { Bell, Check, Pencil, Plus, StickyNote, Trash2 } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Label, Textarea } from "@/components/ui/Input";
@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { JalaliDatePicker } from "@/components/ui/JalaliDatePicker";
 import { DateText } from "@/components/ui/DateText";
 import { apiJson, errorMessage } from "@/lib/api";
+import { toFaDigits } from "@/lib/utils";
 
 type Note = {
   id: string;
@@ -205,22 +206,22 @@ export function NotesCard() {
       {/* بدون overflow-hidden: پاپ‌آور تقویم باید از کارت بیرون بزند، وگرنه روزهای پایین تقویم بریده می‌شوند */}
       <CardHeader className="px-4 pt-4">
         <CardTitle className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-[10px] bg-[var(--ink)] text-white">
+          <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[var(--ink)] text-white">
             <StickyNote className="h-4 w-4" />
           </span>
           دفترچه یادداشت
         </CardTitle>
         {dueCount > 0 && (
-          <span className="rounded-full border border-[#F1D9A8] bg-[var(--amber-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--amber)]">
-            {dueCount} یادآوری سررسید
+          <span className="rounded-full border border-[var(--amber-line)] bg-[var(--amber-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--amber)]">
+            {toFaDigits(String(dueCount))} یادآوری سررسید
           </span>
         )}
-        <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] font-bold">{notes.length}</span>
+        <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] font-bold tabular-nums">{toFaDigits(String(notes.length))}</span>
       </CardHeader>
 
       <div className="space-y-3 px-4 pb-4">
         {/* فرم یادداشت تازه */}
-        <div className="space-y-2 rounded-[12px] border border-[var(--line)] bg-[var(--paper-2)] p-3">
+        <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--paper-2)] p-3">
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان (اختیاری)" autoComplete="off" />
           <Textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="یادداشتت را بنویس…" rows={2} />
           <div className="grid grid-cols-2 gap-2">
@@ -244,7 +245,7 @@ export function NotesCard() {
         {loading ? (
           <p className="py-4 text-center text-[13px] text-[var(--ink-3)]">در حال بارگذاری یادداشت‌ها…</p>
         ) : loadError ? (
-          <div className="rounded-lg bg-red-50 px-3 py-2 text-[13px] text-red-700">
+          <div className="rounded-xl bg-red-50 px-3 py-2 text-[13px] text-red-700">
             {loadError}{" "}
             <button type="button" className="font-bold underline" onClick={() => void loadNotes()}>
               تلاش دوباره
@@ -262,8 +263,8 @@ export function NotesCard() {
                   key={n.id}
                   className={
                     due
-                      ? "rounded-[12px] border border-[#F1D9A8] bg-[var(--amber-soft)] px-3 py-2.5"
-                      : "rounded-[12px] bg-[var(--paper-2)] px-3 py-2.5"
+                      ? "rounded-xl border border-[var(--amber-line)] bg-[var(--amber-soft)] px-3 py-2.5"
+                      : "rounded-xl bg-[var(--paper-2)] px-3 py-2.5"
                   }
                 >
                   {editingId === n.id ? (
@@ -295,15 +296,15 @@ export function NotesCard() {
                   ) : (
                     <>
                       <div className="flex items-start justify-between gap-2">
-                        <span className={`min-w-0 text-[13.5px] font-bold ${n.done ? "opacity-60 line-through" : ""}`}>
+                        <span className={`min-w-0 text-[14px] font-bold ${n.done ? "opacity-60 line-through" : ""}`}>
                           {n.title.trim() || "بدون عنوان"}
                         </span>
                         <span className="flex shrink-0 items-center gap-1">
                           {due && (
-                            <span className="rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white">سررسید</span>
+                            <span className="rounded-full bg-[var(--pomegranate)] px-2 py-0.5 text-[11px] font-bold text-white">سررسید</span>
                           )}
                           {n.done && (
-                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">انجام شد</span>
+                            <span className="rounded-full bg-[var(--sea-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--sea)]">انجام شد</span>
                           )}
                         </span>
                       </div>
@@ -321,8 +322,8 @@ export function NotesCard() {
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         {n.remindAt && !n.done && (
-                          <button type="button" className="text-[12px] font-bold text-emerald-700 hover:underline disabled:opacity-50" disabled={busy} onClick={() => void patchNote(n, { done: true })}>
-                            انجام شد ✓
+                          <button type="button" className="inline-flex items-center gap-1 text-[12px] font-bold text-[var(--sea)] hover:underline disabled:opacity-50" disabled={busy} onClick={() => void patchNote(n, { done: true })}>
+                            <Check className="h-3.5 w-3.5" /> انجام شد
                           </button>
                         )}
                         {n.done && (

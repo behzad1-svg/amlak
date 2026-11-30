@@ -61,24 +61,24 @@ export const PROPERTY_TYPE_LABELS: Record<string, string> = Object.fromEntries(
 
 /** رنگ پس‌زمینه کارت فایل بر اساس نوع ملک — برای پیدا کردن سریع نوع فایل در لیست */
 export const PROPERTY_TYPE_CARD: Record<string, string> = {
-  APARTMENT: "bg-[#E9F7EF] border-[#B7E4C7]",
-  VILLA: "bg-[#FFF8E1] border-[#F1D9A8]",
-  KOLANGI: "bg-[#FFF1E6] border-[#F5C9A8]",
-  LAND: "bg-[#F5EFE3] border-[#DCC9A8]",
-  SHOP: "bg-[#F3EEFB] border-[#D5C6F0]",
-  OFFICE: "bg-[#EFF4FF] border-[#C7D8EE]",
-  COMMERCIAL: "bg-[#FDF0F3] border-[#F2C6D2]",
+  APARTMENT: "bg-[var(--sea-soft)] border-[var(--line)]",
+  VILLA: "bg-[var(--amber-soft)] border-[var(--line)]",
+  KOLANGI: "bg-[var(--paper-2)] border-[var(--line)]",
+  LAND: "bg-[var(--paper-2)] border-[var(--line)]",
+  SHOP: "bg-[var(--pomegranate-soft)] border-[var(--line)]",
+  OFFICE: "bg-[var(--sea-soft)] border-[var(--line)]",
+  COMMERCIAL: "bg-[var(--pomegranate-soft)] border-[var(--line)]",
 };
 
 /** رنگ برچسب نوع ملک — هم‌خانواده با رنگ کارت */
 export const PROPERTY_TYPE_BADGE: Record<string, string> = {
-  APARTMENT: "bg-[#CDEEDB] border-[#9BD8B4] text-[#1E7A46]",
-  VILLA: "bg-[#FCEFC7] border-[#EBCB85] text-[#8A6D1B]",
-  KOLANGI: "bg-[#FFE0C7] border-[#EFB27E] text-[#9A5A1E]",
-  LAND: "bg-[#EDE3CC] border-[#CBB27F] text-[#7A5C2E]",
-  SHOP: "bg-[#E4D8F7] border-[#C0A9E8] text-[#6B4FA1]",
-  OFFICE: "bg-[#D8E5FA] border-[#A8C4EA] text-[#2F5D8A]",
-  COMMERCIAL: "bg-[#FAD9E2] border-[#EFA9BC] text-[#A13A5C]",
+  APARTMENT: "bg-[var(--sea-soft)] border-[var(--line)] text-[var(--sea)]",
+  VILLA: "bg-[var(--amber-soft)] border-[var(--line)] text-[var(--amber)]",
+  KOLANGI: "bg-[var(--paper-2)] border-[var(--line)] text-[var(--ink-2)]",
+  LAND: "bg-[var(--paper-2)] border-[var(--line)] text-[var(--ink-2)]",
+  SHOP: "bg-[var(--pomegranate-soft)] border-[var(--pomegranate-line)] text-[var(--pomegranate)]",
+  OFFICE: "bg-[var(--sea-soft)] border-[var(--line)] text-[var(--sea)]",
+  COMMERCIAL: "bg-[var(--pomegranate-soft)] border-[var(--pomegranate-line)] text-[var(--pomegranate)]",
 };
 
 // نوع معامله فایل — فقط فروش یا رهن/اجاره (خرید در فایل معنا ندارد)
@@ -115,14 +115,14 @@ export const CUSTOMER_KANBAN_COLUMNS = [
 ] as const;
 
 export const CUSTOMER_STAGE_COLORS: Record<string, string> = {
-  NEW: "bg-slate-100 text-slate-700 border-slate-200",
-  INITIAL_CONTACT: "bg-blue-50 text-blue-700 border-blue-200",
-  QUALIFIED: "bg-amber-50 text-amber-700 border-amber-200",
-  VIEWING: "bg-purple-50 text-purple-700 border-purple-200",
-  CONTRACT: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  WON: "bg-emerald-100 text-emerald-800 border-emerald-300",
-  FAILED: "bg-red-100 text-red-800 border-red-300",
-  LOST: "bg-zinc-100 text-zinc-600 border-zinc-300",
+  NEW: "bg-[var(--paper-2)] text-[var(--ink-2)] border-[var(--line)]",
+  INITIAL_CONTACT: "bg-[var(--paper-2)] text-[var(--ink-2)] border-[var(--line)]",
+  QUALIFIED: "bg-[var(--amber-soft)] text-[var(--amber)] border-[var(--amber-line)]",
+  VIEWING: "bg-[var(--sea-soft)] text-[var(--ink-2)] border-[var(--line)]",
+  CONTRACT: "bg-[var(--sea-soft)] text-[var(--sea)] border-[var(--sea)]",
+  WON: "bg-[var(--sea-soft)] text-[var(--sea)] border-[var(--line)]",
+  FAILED: "bg-[var(--pomegranate-soft)] text-[var(--pomegranate)] border-[var(--pomegranate-line)]",
+  LOST: "bg-[var(--paper-2)] text-[var(--ink-3)] border-[var(--line)]",
 };
 
 export const TEMPERATURE_LABELS: Record<string, string> = {
@@ -132,9 +132,9 @@ export const TEMPERATURE_LABELS: Record<string, string> = {
 };
 
 export const TEMPERATURE_COLORS: Record<string, string> = {
-  HOT: "bg-red-500",
-  WARM: "bg-amber-500",
-  COLD: "bg-slate-400",
+  HOT: "bg-[var(--pomegranate)]",
+  WARM: "bg-[var(--amber)]",
+  COLD: "bg-[var(--ink-3)]",
 };
 
 export const PROPERTY_STATUS_LABELS: Record<string, string> = {
@@ -212,18 +212,18 @@ export const PHONEBOOK_GROUP_OPTIONS = (Object.keys(PHONEBOOK_GROUP_LABELS) as s
  * بهزاد (۱۴۰۵/۰۸/۲۵): فروشنده همان مالک است و مستاجر همان مشتری (خریدار) — پس دو طرف بیشتر نیست:
  * مالک/فروشنده (عرضه) یک رنگ، خریدار/مستاجر (تقاضا) یک رنگ. برچسب روی کارت همچنان نوع دقیق را نشان می‌دهد. */
 export const CUSTOMER_TYPE_CARD: Record<string, string> = {
-  BUYER: "bg-[#EFF4FF] border-[#C7D8EE]",
-  SELLER: "bg-[#F3EEFB] border-[#D5C6F0]",
-  TENANT: "bg-[#EFF4FF] border-[#C7D8EE]",
-  OWNER: "bg-[#F3EEFB] border-[#D5C6F0]",
+  BUYER: "bg-[var(--sea-soft)] border-[var(--line)]",
+  SELLER: "bg-[var(--pomegranate-soft)] border-[var(--line)]",
+  TENANT: "bg-[var(--sea-soft)] border-[var(--line)]",
+  OWNER: "bg-[var(--pomegranate-soft)] border-[var(--line)]",
 };
 
 /** رنگ برچسب نوع مشتری — هم‌خانواده با رنگ کارت */
 export const CUSTOMER_TYPE_BADGE: Record<string, string> = {
-  BUYER: "bg-[#D8E5FA] border-[#A8C4EA] text-[#2F5D8A]",
-  SELLER: "bg-[#E4D8F7] border-[#C0A9E8] text-[#6B4FA1]",
-  TENANT: "bg-[#D8E5FA] border-[#A8C4EA] text-[#2F5D8A]",
-  OWNER: "bg-[#E4D8F7] border-[#C0A9E8] text-[#6B4FA1]",
+  BUYER: "bg-[var(--sea-soft)] border-[var(--line)] text-[var(--sea)]",
+  SELLER: "bg-[var(--pomegranate-soft)] border-[var(--pomegranate-line)] text-[var(--pomegranate)]",
+  TENANT: "bg-[var(--sea-soft)] border-[var(--line)] text-[var(--sea)]",
+  OWNER: "bg-[var(--pomegranate-soft)] border-[var(--pomegranate-line)] text-[var(--pomegranate)]",
 };
 
 export const ACTIVITY_TYPE_LABELS: Record<string, string> = {

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Check, ChevronDown, ChevronUp, Home, Plus } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -199,18 +200,18 @@ export default function PropertiesPage() {
 
   function cardChips(p: Property) {
     const chips: string[] = [];
-    if (p.beds != null && p.type !== "LAND") chips.push(`${p.beds} خواب`);
-    if (p.sizeSqm != null) chips.push(`${p.sizeSqm} متر`);
+    if (p.beds != null && p.type !== "LAND") chips.push(`${toFaDigits(String(p.beds))} خواب`);
+    if (p.sizeSqm != null) chips.push(`${toFaDigits(String(p.sizeSqm))} متر`);
     if (p.landSizeSqm != null && (p.type === "VILLA" || p.type === "KOLANGI" || p.type === "LAND")) {
-      chips.push(`زمین ${p.landSizeSqm}`);
+      chips.push(`زمین ${toFaDigits(String(p.landSizeSqm))}`);
     }
     if (p.type === "APARTMENT") {
-      if (p.unitsPerFloor != null) chips.push(`${p.unitsPerFloor}واحدی/طبقه`);
-      if (p.unitCount != null) chips.push(`${p.unitCount} واحد`);
-      if (p.floor != null) chips.push(`طبقه ${p.floor}`);
+      if (p.unitsPerFloor != null) chips.push(`${toFaDigits(String(p.unitsPerFloor))}واحدی/طبقه`);
+      if (p.unitCount != null) chips.push(`${toFaDigits(String(p.unitCount))} واحد`);
+      if (p.floor != null) chips.push(`طبقه ${toFaDigits(String(p.floor))}`);
     }
-    if (p.buildingFrontage != null) chips.push(`بر ${p.buildingFrontage}`);
-    if (p.passageWidth != null) chips.push(`گذر ${p.passageWidth}`);
+    if (p.buildingFrontage != null) chips.push(`بر ${toFaDigits(String(p.buildingFrontage))}`);
+    if (p.passageWidth != null) chips.push(`گذر ${toFaDigits(String(p.passageWidth))}`);
     return chips;
   }
 
@@ -234,17 +235,17 @@ export default function PropertiesPage() {
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={clearFilters} size="sm">پاک کردن فیلتر</Button>
-            <Link href="/properties/new"><Button>＋ فایل جدید</Button></Link>
+            <Link href="/properties/new"><Button><Plus className="size-4" aria-hidden /> فایل جدید</Button></Link>
           </div>
         }
       />
       {optionsError && (
-        <div className="mx-4 sm:mx-6 mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+        <div className="mx-4 sm:mx-6 mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-[var(--pomegranate-soft)] px-3 py-2 text-sm text-[var(--pomegranate)]" role="alert">
           <span>بارگذاری مناطق و کاربران ناموفق بود: {optionsError}</span>
           <Button variant="outline" size="sm" onClick={() => void loadOptions()}>تلاش دوباره</Button>
         </div>
       )}
-      {appendError && <div className="mx-4 sm:mx-6 mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{appendError}</div>}
+      {appendError && <div className="mx-4 sm:mx-6 mt-3 rounded-lg bg-[var(--pomegranate-soft)] px-3 py-2 text-sm text-[var(--pomegranate)]" role="alert">{appendError}</div>}
       <div className="p-4 sm:p-6 space-y-4 max-w-[1200px]">
         <Card className="p-3 sm:p-4">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -273,7 +274,7 @@ export default function PropertiesPage() {
           </div>
           <div className="mt-2 flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setShowAdvanced((v) => !v)}>
-              {showAdvanced ? "▲" : "▼"} جستجوی پیشرفته
+              {showAdvanced ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />} جستجوی پیشرفته
               {advancedCount > 0 ? ` (${toFaDigits(String(advancedCount))})` : ""}
             </Button>
             {advancedCount > 0 && (
@@ -286,7 +287,7 @@ export default function PropertiesPage() {
           {/* مناطق چندتایی */}
           <div className="mt-3">
             <div className="text-[12px] font-bold text-[var(--ink-2)] mb-1.5">
-              منطقه {selectedRegions.length === 0 ? "— همه" : `— ${selectedRegions.length} انتخاب`}
+              منطقه {selectedRegions.length === 0 ? "— همه" : `— ${toFaDigits(String(selectedRegions.length))} انتخاب`}
             </div>
             <div className="flex flex-wrap gap-1.5">
               <button
@@ -457,7 +458,7 @@ export default function PropertiesPage() {
               onClick={() => setShowFlags((v) => !v)}
               className="text-[12px] font-medium text-[var(--ink-2)] hover:underline"
             >
-              {showFlags ? "▲" : "▼"} فیلترهای امکانات
+              {showFlags ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />} فیلترهای امکانات
             </button>
             {showFlags && (
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
@@ -469,7 +470,7 @@ export default function PropertiesPage() {
                   ["hasRenovated", "بازسازی‌شده"],
                   ["isNewBuild", "نوساز"],
                 ] as const).map(([k, label]) => (
-                  <label key={k} className="flex items-center gap-1.5 text-[12.5px] cursor-pointer">
+                  <label key={k} className="flex items-center gap-1.5 text-[13px] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={filters[k]}
@@ -490,7 +491,7 @@ export default function PropertiesPage() {
           <PageSkeleton rows={4} />
         ) : showEmpty ? (
           <div className="max-w-[560px] rounded-[16px] border border-dashed border-[var(--line-2)] bg-white px-6 py-10 text-center">
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--paper-2)] border border-[var(--line)]">🏠</div>
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--paper-2)] border border-[var(--line)]"><Home className="size-5 text-[var(--ink-2)]" aria-hidden /></div>
             <div className="mt-3 text-[14px] font-bold">فایلی با این فیلترها یافت نشد</div>
             <div className="mt-1 text-[13px] leading-6 text-[var(--ink-3)]">
               بازه قیمت/متراژ را باز کنید یا «همه مناطق» را بزنید.
@@ -519,16 +520,16 @@ export default function PropertiesPage() {
                           )}
                           <Badge className={`text-[11px] ${PROPERTY_TYPE_BADGE[p.type] ?? ""}`}>{PROPERTY_TYPE_LABELS[p.type] ?? p.type}</Badge>
                           {p.isAppraised ? (
-                            <span className="rounded-md bg-[var(--sea-soft)] border border-[#C7E5E0] px-1.5 py-0.5 text-[10.5px] text-[var(--sea)] font-bold">
-                              کارشناسی ✓
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-[var(--sea-soft)] border border-[#C7E5E0] px-1.5 py-0.5 text-[11px] text-[var(--sea)] font-bold">
+                              <Check className="size-3" aria-hidden /> کارشناسی
                             </span>
                           ) : (
-                            <span className="rounded-md bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10.5px] text-amber-700">
+                            <span className="rounded-full bg-[var(--paper-2)] border border-[var(--line)] px-1.5 py-0.5 text-[11px] text-[var(--ink-2)]">
                               بدون کارشناسی
                             </span>
                           )}
                           {p.isOfficeFile && (
-                            <span className="rounded-md bg-violet-100 border border-violet-200 px-1.5 py-0.5 text-[10.5px] text-violet-800 font-bold">
+                            <span className="rounded-full bg-[var(--pomegranate-soft)] border border-[var(--pomegranate-line)] px-1.5 py-0.5 text-[11px] text-[var(--pomegranate)] font-bold">
                               فایل دفتر
                             </span>
                           )}
@@ -544,11 +545,11 @@ export default function PropertiesPage() {
                         </Badge>
                       </div>
 
-                      <h3 className="mt-2 text-[13.5px] font-extrabold leading-5 line-clamp-2 group-hover:text-[var(--pomegranate)]">
+                      <h3 className="mt-2 text-[14px] font-bold leading-5 line-clamp-2 group-hover:text-[var(--pomegranate)]">
                         {p.title}
                       </h3>
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-[var(--ink-3)]">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink-3)]">
                         <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5">{p.region}</span>
                         {chips.map((c) => (
                           <span key={c} className="rounded-full border border-[var(--line)] bg-white px-2 py-0.5">{c}</span>
@@ -560,7 +561,7 @@ export default function PropertiesPage() {
                           {feats.map((f) => (
                             <span
                               key={f.key}
-                              className="rounded-md bg-[var(--paper-2)] border border-[var(--line)] px-1.5 py-0.5 text-[10.5px] text-[var(--ink-2)]"
+                              className="rounded-full bg-[var(--paper-2)] border border-[var(--line)] px-1.5 py-0.5 text-[11px] text-[var(--ink-2)]"
                             >
                               {f.label}
                             </span>
@@ -570,7 +571,7 @@ export default function PropertiesPage() {
 
                       <div className="mt-3 flex items-end justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="text-[14px] font-extrabold tracking-tight break-words">
+                          <div className="text-[14px] font-extrabold break-words">
                             {p.dealType === "SALE" ? (
                               <MoneyText value={p.salePriceToman} />
                             ) : (
@@ -584,7 +585,7 @@ export default function PropertiesPage() {
                             ) : ""}
                           </div>
                         </div>
-                        <span className="shrink-0 whitespace-nowrap rounded-full border border-[var(--line)] bg-white px-2 py-0.5 text-[10.5px] text-[var(--ink-3)]">
+                        <span className="shrink-0 whitespace-nowrap rounded-full border border-[var(--line)] bg-white px-2 py-0.5 text-[11px] text-[var(--ink-3)]">
                           {PROPERTY_STATUS_LABELS[p.status] ?? p.status}
                         </span>
                       </div>
