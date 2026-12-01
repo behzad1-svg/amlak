@@ -10,6 +10,7 @@ import { Input, Select } from "@/components/ui/Input";
 import { PROPERTY_TYPE_LABELS, PROPERTY_TYPE_CARD, PROPERTY_TYPE_BADGE, DEAL_TYPE_LABELS, PROPERTY_STATUS_LABELS, CUSTOMER_SOURCE_LABELS, CUSTOMER_SOURCE_OPTIONS } from "@/lib/constants";
 import { useApiList } from "@/hooks/useApiList";
 import { MoneyText } from "@/components/ui/MoneyText";
+import { cardPerSqmToman } from "@/lib/pricePerSqm";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { apiJson, errorMessage } from "@/lib/api";
 import { toFaDigits } from "@/lib/utils";
@@ -506,6 +507,7 @@ export default function PropertiesPage() {
             {list.map((p) => {
               const chips = cardChips(p);
               const feats = featureBadges(p);
+              const perSqm = cardPerSqmToman(p);
               return (
                 <Link key={p.id} href={`/properties/${p.id}`} className="group">
                   <Card className={`h-full p-0 overflow-hidden hover:shadow-[0_8px_24px_rgba(22,26,36,0.08)] transition-shadow ${PROPERTY_TYPE_CARD[p.type] ?? ""}`}>
@@ -580,6 +582,9 @@ export default function PropertiesPage() {
                           </div>
                           <div className="text-[11px] text-[var(--ink-3)] break-words">
                             {p.dealType === "SALE" ? "فروش" : "رهن"}
+                            {p.dealType === "SALE" && perSqm != null ? (
+                              <> · متری <MoneyText value={perSqm} /></>
+                            ) : null}
                             {p.dealType === "RENT" && p.monthlyRentToman ? (
                               <> · اجاره <MoneyText value={p.monthlyRentToman} /></>
                             ) : ""}

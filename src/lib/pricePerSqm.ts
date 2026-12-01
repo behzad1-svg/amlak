@@ -17,3 +17,43 @@ export function calcTotal(perMetre: string, baseSize: number): string | null {
   const n = Math.round(Number(perMetre) * baseSize);
   return Number.isFinite(n) && n > 0 ? String(n) : null;
 }
+
+/**
+ * متراژ مبنا برای متری — همان قانون فرم ثبت/ویرایش فایل:
+ * زمین/ویلا/کلنگی → متراژ زمین، بقیه → متراژ بنا.
+ */
+export function baseSizeForPerSqm(
+  type: string | null | undefined,
+  sizeSqm?: number | null,
+  landSizeSqm?: number | null,
+): number | null {
+  const raw = type === "VILLA" || type === "KOLANGI" || type === "LAND" ? landSizeSqm : sizeSqm;
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : null;
+}
+
+/**
+ * قیمت هر متر (تومان، گرد شده) برای نمایش روی کارت فایل — فقط فروش.
+ * برای رهن، یا وقتی قیمت/متراژ نیست یا معتبر نیست، null برمی‌گردد
+ * (کارت چیزی اضافه نشان نمی‌دهد).
+ */
+export function cardPerSqmToman(input: {
+  dealType?: string | null;
+  type?: string | null;
+  salePriceToman?: bigint | string | number | null;
+  sizeSqm?: number | null;
+  landSizeSqm?: number | null;
+}): number | null {
+  if (input.dealType !== "SALE") return null;
+  const price = toPositiveNumber(input.salePriceToman);
+  if (price == null) return null;
+  const area = baseSizeForPerSqm(input.type, input.sizeSqm, input.landSizeSqm);
+  if (area == null) return null;
+  return Math.round(price / area);
+}
+
+function toPositiveNumber(value: bigint | string | number | null | undefined): number | null {
+  if (value == null || value === "") return null;
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return num;
+}
