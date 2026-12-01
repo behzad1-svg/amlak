@@ -55,6 +55,7 @@ export function StageOutcomeModal({
   const [rentMin, setRentMin] = useState("");
   const [rentMax, setRentMax] = useState("");
   const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
+  const [agentsError, setAgentsError] = useState("");
   const propertyIdRef = useRef("");
   const { isOwner } = useRole();
 
@@ -73,8 +74,12 @@ export function StageOutcomeModal({
     apiJson<{ id: string; name: string }[]>("/api/users")
       .then((d) => {
         if (Array.isArray(d)) setAgents(d.map((u) => ({ id: u.id, name: u.name })));
+        setAgentsError("");
       })
-      .catch(() => {});
+      .catch((e) => {
+        console.error("[stage-outcome] agents load failed:", e);
+        setAgentsError("فهرست مشاورها بارگذاری نشد — فیلتر مشاور در دسترس نیست.");
+      });
   }, [isWon]);
 
   // جستجوی فایل — سمت سرور (عنوان/کد + نوع معامله + مشاور)، تا سقف ۱۰۰ تایی لیست، گزینه‌های ناسازگار را پنهان نکند
@@ -148,7 +153,9 @@ export function StageOutcomeModal({
         </h3>
         <p className="mt-1 text-[12px] text-[var(--ink-3)]">
           {isWon
-            ? "فایلی که معامله شده را تگ کنید — از لیست فعال‌ها بایگانی می‌شود و برای بقیه نمی‌آید."
+            ? isOwner
+              ? "فایلی که معامله شده را تگ کنید — از لیست فعال‌ها بایگانی می‌شود و برای بقیه نمی‌آید."
+              : "فایلی که معامله شده را تگ کنید — معامله در انتظار تایید مدیر ثبت می‌شود؛ پس از تایید مدیر فایل بایگانی می‌شود."
             : "دلیل ناموفقی را ثبت کنید تا در تاریخچه بماند."}
         </p>
 
@@ -169,6 +176,9 @@ export function StageOutcomeModal({
                     </Select>
                   )}
                 </div>
+                {agentsError && (
+                  <p className="mt-1 text-[11px] text-red-600" role="alert">{agentsError}</p>
+                )}
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div className="flex items-center gap-1.5">
                     <Input
@@ -244,7 +254,9 @@ export function StageOutcomeModal({
                   </p>
                 )}
                 <p className="mt-1 text-[11px] text-[var(--ink-3)]">
-                  پس از ثبت: وضعیت فایل «فروخته‌شده / اجاره‌رفته» می‌شود و در تطبیق برای دیگران نمی‌آید.
+                  {isOwner
+                    ? "پس از ثبت: وضعیت فایل «فروخته‌شده / اجاره‌رفته» می‌شود و در تطبیق برای دیگران نمی‌آید."
+                    : "پس از ثبت: معامله در انتظار تایید مدیر ثبت می‌شود؛ تا تایید مدیر، فایل فعال می‌ماند."}
                 </p>
               </div>
               <div>
@@ -297,7 +309,7 @@ export function StageOutcomeModal({
 
           <div className="flex gap-2 pt-1">
             <Button type="submit" disabled={saving} className={isWon ? "bg-emerald-700 hover:bg-emerald-800" : ""}>
-              {saving ? "در حال ثبت..." : isWon ? "ثبت موفقیت + بایگانی فایل" : "ثبت ناموفقی"}
+              {saving ? "در حال ثبت..." : isWon ? (isOwner ? "ثبت موفقیت + بایگانی فایل" : "ثبت موفقیت (در انتظار تایید مدیر)") : "ثبت ناموفقی"}
             </Button>
             <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>انصراف</Button>
           </div>

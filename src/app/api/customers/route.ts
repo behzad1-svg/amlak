@@ -358,8 +358,16 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // پیگیریِ درخواستی — شکستش نباید بی‌صدا گم شود (یافته M5): مشتری ساخته
+  // می‌شود، ولی خطا لاگ و به کلاینت هشدار داده می‌شود تا پیگیری را دوباره ثبت کند.
+  let followUpFailed = false;
   if (d.nextFollowUpAt) {
-    try { await prisma.followUp.create({ data: { customerId: customer.id, dueAt: new Date(d.nextFollowUpAt) } }); } catch {}
+    try {
+      await prisma.followUp.create({ data: { customerId: customer.id, dueAt: new Date(d.nextFollowUpAt) } });
+    } catch (e) {
+      followUpFailed = true;
+      console.error("[customers] followUp creation failed for", customer.id, e instanceof Error ? e.message : e);
+    }
   }
 
     await createAuditLog({ actorId: session.user.id, action: restorableMatch ? "CUSTOMER_RESTORED" : "CUSTOMER_CREATED", entityType: "Customer", entityId: customer.id, newValue: { name: d.name } as never });
@@ -372,5 +380,8 @@ export async function POST(req: NextRequest) {
   // Activity
   await prisma.activity.create({ data: { type: "STAGE_CHANGE", agentId: session.user.id, customerId: customer.id, description: restorableMatch ? `مشتری بازیابی شد: ${d.name}` : `مشتری جدید: ${d.name}`, newValue: d.stage ?? "INITIAL_CONTACT" } });
 
-  return NextResponse.json(serializeBigInt(customer), { status: 201 });
+  return NextResponse.json(
+    followUpFailed ? { ...serializeBigInt(customer), warnings: ["followUpFailed"] } : serializeBigInt(customer),
+    { status: 201 }
+  );
 }

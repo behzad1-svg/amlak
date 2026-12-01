@@ -15,9 +15,13 @@ export const RoleContext = createContext<string | null>(null);
 function HeaderClock() {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
-    setNow(new Date());
+    // setNow اولیه با تأخیر صفر است تا setState همگام در افکت نباشد (react-hooks/set-state-in-effect)
+    const t0 = setTimeout(() => setNow(new Date()), 0);
     const t = setInterval(() => setNow(new Date()), 20000);
-    return () => clearInterval(t);
+    return () => {
+      clearTimeout(t0);
+      clearInterval(t);
+    };
   }, []);
   if (!now) return null;
   return (

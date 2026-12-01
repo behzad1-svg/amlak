@@ -126,4 +126,34 @@ describe("POST /api/customers — پروفایل جداگانه به‌ازای 
     expect(res.status).toBe(201);
     expect(prismaMock.customer.create).toHaveBeenCalled();
   });
+
+  it("شکست ساخت پیگیریِ درخواستی، مشتری را می‌سازد ولی هشدار برمی‌گرداند (M5)", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    prismaMock.followUp.create.mockRejectedValueOnce(new Error("db down"));
+    const res = await createCustomer({ ...BASE_BODY, nextFollowUpAt: "2026-12-05T10:00:00" });
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.id).toBe("c-new");
+    expect(body.warnings).toEqual(["followUpFailed"]);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("[customers] followUp creation failed"),
+      "c-new",
+      expect.anything(),
+    );
+    errorSpy.mockRestore();
+  });
+
+  it("ساخت موفق پیگیری هشدار نمی‌دهد", async () => {
+    prismaMock.followUp.create.mockResolvedValueOnce({ id: "f1" });
+    const res = await createCustomer({ ...BASE_BODY, nextFollowUpAt: "2026-12-05T10:00:00" });
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.warnings).toBeUndefined();
+  });
+
+  it("بدون تاریخ پیگیری، اصلا پیگیری ساخته نمی‌شود", async () => {
+    const res = await createCustomer(BASE_BODY);
+    expect(res.status).toBe(201);
+    expect(prismaMock.followUp.create).not.toHaveBeenCalled();
+  });
 });

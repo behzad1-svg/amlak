@@ -68,6 +68,8 @@ export default function PhonebookPage() {
   const [groupFilter, setGroupFilter] = useState("all");
   const [vipOnly, setVipOnly] = useState(false);
   const [pinnedOnly, setPinnedOnly] = useState(false);
+  // فیلتری فعال است؟ — برای لحن حالت خالی (با فیلتر / بدون فیلتر).
+  const hasActiveFilters = search.trim() !== "" || groupFilter !== "all" || vipOnly || pinnedOnly;
   const [actionError, setActionError] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ContactRow | null>(null);
@@ -241,7 +243,7 @@ export default function PhonebookPage() {
           {loading && total !== null ? " — در حال بارگذاری..." : ""}
         </p>
         {items.length === 0 ? (
-          <p className="text-zinc-400">مخاطبی ندارید</p>
+          <p className="text-zinc-400">{hasActiveFilters ? "مخاطبی با این فیلترها یافت نشد" : "هنوز مخاطبی ثبت نشده است"}</p>
         ) : (
           items.map((c) => (
             <Card key={c.id} className={cn(c.isPinned && "border-amber-200 bg-amber-50/30")}>

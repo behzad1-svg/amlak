@@ -11,7 +11,9 @@ import {
   dealTotalShirini,
   validateCommissionAmount,
   validateSplitInput,
+  COMMISSION_AMOUNT_TOLERANCE_TOMAN,
 } from "@/lib/shares";
+import { checkSideReceivedIdentity } from "@/lib/commission";
 import { getTaxRatePct } from "@/lib/settings";
 
 // ماشین وضعیت معامله — CANCELED ترمینال است و برنمی‌گردد؛
@@ -238,6 +240,94 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       { error: "تخفیف خریدار نمی‌تواند بیشتر از کمیسیون خریدار باشد" },
       { status: 400 }
     );
+  }
+  // m-13 — مسیر legacy هم مثل دوطرفه: تخفیف تک‌فیلدی نمی‌تواند بیشتر از
+  // کمیسیون تک‌فیلدی باشد (سقف کلی «کمیسیون + شیرینی» به‌تنهایی کافی نیست).
+  if (merged.sellerCommissionToman == null && merged.buyerCommissionToman == null) {
+    const legacyCommission = bstr(d.commissionToman, existing.commissionToman) ?? BigInt(0);
+    const legacyDiscount = bstr(d.discountToman, existing.discountToman) ?? BigInt(0);
+    if (legacyDiscount > legacyCommission) {
+      return NextResponse.json(
+        { error: "تخفیف نمی‌تواند بیشتر از کمیسیون باشد" },
+        { status: 400 }
+      );
+    }
+  }
+  // M2 — هویت دریافتی هر طرف: دریافتی + تخفیف + کسری = کمیسیون + مالیات + شیرینی
+  // (همان فرمول splitSideReceived، با همان تلرانس ۱۰۰ تومانی).
+  // فقط وقتی چک می‌شود که همین درخواست پول همان طرف (یا جمع قدیمی) را لمس
+  // کرده باشد، تا ویرایش غیرپولیِ معامله‌های قدیمیِ ناسازگار مسدود نشود.
+  // مالیات روی کمیسیون کامل با نرخ مهرشدهٔ معامله (وگرنه نرخ جاری) حساب می‌شود.
+  const sellerMoneyTouched =
+    d.sellerCommissionToman !== undefined ||
+    d.sellerCommissionPercent !== undefined ||
+    d.sellerReceivedToman !== undefined ||
+    d.sellerDiscountToman !== undefined ||
+    d.sellerShiriniToman !== undefined;
+  const buyerMoneyTouched =
+    d.buyerCommissionToman !== undefined ||
+    d.buyerCommissionPercent !== undefined ||
+    d.buyerReceivedToman !== undefined ||
+    d.buyerDiscountToman !== undefined ||
+    d.buyerShiriniToman !== undefined;
+  const legacyMoneyTouched =
+    d.commissionToman !== undefined || d.commissionPercent !== undefined || d.discountToman !== undefined;
+  if (sellerMoneyTouched || buyerMoneyTouched || legacyMoneyTouched) {
+    const taxRate = existing.taxRatePct ?? (await getTaxRatePct());
+    const sideIdentityError = (
+      label: string | null,
+      commission: bigint | null,
+      received: bigint | null,
+      discount: bigint | null,
+      shirini: bigint | null
+    ): string | null => {
+      const diff = checkSideReceivedIdentity(
+        { commissionToman: commission, receivedToman: received, discountToman: discount, shiriniToman: shirini },
+        taxRate
+      );
+      if (diff == null) return null;
+      const abs = diff >= BigInt(0) ? diff : -diff;
+      if (abs <= COMMISSION_AMOUNT_TOLERANCE_TOMAN) return null;
+      return label
+        ? `دریافتی ${label} با کمیسیون، تخفیف، مالیات و شیرینی نمی‌خواند`
+        : "دریافتی با کمیسیون، تخفیف، مالیات و شیرینی نمی‌خواند";
+    };
+    let identityError: string | null = null;
+    if (sellerMoneyTouched) {
+      identityError = sideIdentityError(
+        "فروشنده",
+        merged.sellerCommissionToman,
+        merged.sellerReceivedToman,
+        merged.sellerDiscountToman,
+        merged.sellerShiriniToman
+      );
+    }
+    if (!identityError && buyerMoneyTouched) {
+      identityError = sideIdentityError(
+        "خریدار",
+        merged.buyerCommissionToman,
+        merged.buyerReceivedToman,
+        merged.buyerDiscountToman,
+        merged.buyerShiriniToman
+      );
+    }
+    if (!identityError && legacyMoneyTouched && !sellerMoneyTouched && !buyerMoneyTouched) {
+      // مسیر قدیمی: دریافتی‌ها هنوز طرفی‌اند ولی کمیسیون/تخفیف تک‌فیلدی است —
+      // هویت روی جمع کل چک می‌شود.
+      const anyReceived = merged.sellerReceivedToman != null || merged.buyerReceivedToman != null;
+      if (anyReceived) {
+        identityError = sideIdentityError(
+          null,
+          dealTotalCommission(mergedForSplit),
+          (merged.sellerReceivedToman ?? BigInt(0)) + (merged.buyerReceivedToman ?? BigInt(0)),
+          dealTotalDiscount(mergedForSplit),
+          dealTotalShirini(mergedForSplit)
+        );
+      }
+    }
+    if (identityError) {
+      return NextResponse.json({ error: identityError }, { status: 400 });
+    }
   }
   // مبلغ کمیسیون باید با درصد × قیمت معامله بخواند (فقط فروش؛ اجاره دستی است).
   // فقط وقتی یکی از سه ورودی سه‌تایی (قیمت/درصد/مبلغ) در همین درخواست آمده باشد

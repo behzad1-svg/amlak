@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isValidCronSecret } from "@/lib/cronAuth";
+import { formatJalaliShort } from "@/lib/jalali";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ function tehranDayStart(d: Date): Date {
 }
 
 function faDate(d: Date | string): string {
-  return new Date(d).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" });
+  return formatJalaliShort(d);
 }
 
 function faTime(d: Date | string): string {

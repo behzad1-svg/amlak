@@ -129,4 +129,26 @@ describe("PATCH /api/customers/[id]/transfer — نگهبان پروفایل ت�
     expect(res.status).toBe(409);
     expect(prismaMock.customer.update).not.toHaveBeenCalled();
   });
+
+  it("M1: خودِ رکورد مالک با خودش تداخل نمی‌خورد — findFirst فقط خودِ رکورد را برگرداند، انتقال موفق است", async () => {
+    prismaMock.customer.findUnique.mockResolvedValue(existingCustomer("OWNER"));
+    // شبیه‌سازی DB با رفع M1: رکوردی که id آن با id: { not: id } استثنا شده
+    // برنمی‌گردد؛ اگر استثنا برداشته شود، همین mock رکورد را برمی‌گرداند و
+    // انتقال 409 می‌خورد — یعنی تست، بازگشت باگ را می‌گیرد.
+    prismaMock.customer.findFirst.mockImplementation(async ({ where }: { where: Record<string, unknown> }) => {
+      const notId = (where.id as { not?: string } | undefined)?.not;
+      if (notId === "c1") return null;
+      return { id: "c1", phone: "09170000001", type: "OWNER", assignedAgentId: "u-a" };
+    });
+    const res = await transferCustomer({ toAgentId: "u-b" });
+    expect(res.status).toBe(200);
+    expect(prismaMock.customer.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ phone: "09170000001", id: { not: "c1" } }),
+      })
+    );
+    expect(prismaMock.customer.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ assignedAgentId: "u-b" }) })
+    );
+  });
 });

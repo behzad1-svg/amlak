@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { DEFAULT_BUSHEHR_REGIONS, DEFAULT_PROPERTY_TYPES, DEFAULT_CUSTOMER_TAGS } from "@/lib/constants";
-import { getTaxRatePct } from "@/lib/settings";
+import { getTaxRatePct, parseSettingValue } from "@/lib/settings";
 import { z } from "zod";
 import { createAuditLog } from "@/lib/audit";
 import { serializeBigInt, toFaDigits } from "@/lib/utils";
@@ -23,9 +23,10 @@ export async function GET() {
   const regionsRow = await prisma.appSetting.findUnique({ where: { key: "regions" } });
   const typesRow = await prisma.appSetting.findUnique({ where: { key: "propertyTypes" } });
   const tagsRow = await prisma.appSetting.findUnique({ where: { key: "customerTags" } });
-  const regions = regionsRow ? JSON.parse(regionsRow.value) : DEFAULT_BUSHEHR_REGIONS;
-  const propertyTypes = typesRow ? JSON.parse(typesRow.value) : DEFAULT_PROPERTY_TYPES;
-  const customerTags = tagsRow ? JSON.parse(tagsRow.value) : DEFAULT_CUSTOMER_TAGS;
+  // ردیف خراب نباید کل صفحه تنظیمات را ۵۰۰ کند — پارس امن، پیش‌فرض + لاگ
+  const regions = parseSettingValue<string[]>(regionsRow?.value, [...DEFAULT_BUSHEHR_REGIONS], "regions");
+  const propertyTypes = parseSettingValue<{ value: string; label: string }[]>(typesRow?.value, [...DEFAULT_PROPERTY_TYPES], "propertyTypes");
+  const customerTags = parseSettingValue<string[]>(tagsRow?.value, [...DEFAULT_CUSTOMER_TAGS], "customerTags");
   const taxRate = await getTaxRatePct();
   return NextResponse.json(serializeBigInt({ regions, propertyTypes, customerTags, taxRate }));
 }
@@ -48,9 +49,11 @@ export async function PATCH(req: NextRequest) {
 
   // خواندن لیست فعلی نوع ملک — برای تغییر نام و بررسی انجماد لازم است
   const typesRow = await prisma.appSetting.findUnique({ where: { key: "propertyTypes" } });
-  const currentTypes: { value: string; label: string }[] = typesRow
-    ? JSON.parse(typesRow.value)
-    : DEFAULT_PROPERTY_TYPES;
+  const currentTypes: { value: string; label: string }[] = parseSettingValue<{ value: string; label: string }[]>(
+    typesRow?.value,
+    [...DEFAULT_PROPERTY_TYPES],
+    "propertyTypes"
+  );
 
   // آماده کردن تغییر نام نوع ملک — فقط محاسبه، بدون نوشتن
   let rename: { from: string; to: string; properties: number; customers: number } | null = null;
@@ -104,8 +107,12 @@ export async function PATCH(req: NextRequest) {
   if (input.taxRate !== undefined) {
     const taxRow = await prisma.appSetting.findUnique({ where: { key: "taxRate" } });
     if (taxRow) {
-      const n = Number(JSON.parse(taxRow.value));
-      prevTaxRate = Number.isFinite(n) ? n : null;
+      try {
+        const n = Number(JSON.parse(taxRow.value));
+        prevTaxRate = Number.isFinite(n) ? n : null;
+      } catch (e) {
+        console.error('[settings] corrupt AppSetting "taxRate", ignoring previous value:', e);
+      }
     }
   }
 

@@ -56,6 +56,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     where: {
       phone: customer.phone,
       deletedAt: null,
+      // خودِ رکورد با خودش تداخل نمی‌خورد — بدون این استثنا، مالک (که
+      // یکتایی‌اش سراسری است) همیشه با خودش 409 می‌خورد (M1)
+      id: { not: id },
       ...(customer.type === "OWNER"
         ? { type: "OWNER" }
         : { type: { not: "OWNER" }, assignedAgentId: toAgentId }),

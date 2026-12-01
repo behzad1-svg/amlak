@@ -47,7 +47,7 @@ describe("dealContractAmount", () => {
 });
 
 describe("dealCommissionTotal / dealReceivedTotal", () => {
-  it("کمیسیون جمع قدیمی بر جمع دو طرف ارجح است", () => {
+  it("m-11: جمع دو طرف بر جمع قدیمی ارجح است — همان تعریف dealTotalCommission", () => {
     expect(
       dealCommissionTotal(
         deal({
@@ -57,6 +57,17 @@ describe("dealCommissionTotal / dealReceivedTotal", () => {
         })
       )
     ).toBe(BigInt("10000000"));
+  });
+  it("m-11: وقتی جمع قدیمی با طرف‌ها ناسازگار است، جمع طرف‌ها برنده است (legacy ۶۰ در برابر طرف‌های ۵۰)", () => {
+    expect(
+      dealCommissionTotal(
+        deal({
+          commissionToman: "60000000",
+          sellerCommissionToman: "30000000",
+          buyerCommissionToman: "20000000",
+        })
+      )
+    ).toBe(BigInt("50000000"));
   });
   it("بدون جمع قدیمی → جمع دو طرف", () => {
     expect(

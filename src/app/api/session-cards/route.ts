@@ -4,7 +4,7 @@ import { getSessionFromCookies } from "@/lib/auth";
 import { sessionCardCreateSchema, findInvalidQueryParam } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
 import { formatJalaliDateTime } from "@/lib/jalali";
-import { normalizeCoAdvisorIds } from "@/lib/sessionCards";
+import { normalizeCoAdvisorIds, validateSessionCardParticipants } from "@/lib/sessionCards";
 import { canAccessCustomer, hasRestrictedAccess } from "@/lib/access";
 import { createAuditLog } from "@/lib/audit";
 import { sendSms, sessionCardSmsText } from "@/lib/sms";
@@ -81,8 +81,15 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // اعتبارسنجی مشاورهای همکار و مدیر قرارداد
+  // اعتبارسنجی مشاورهای همکار و مدیر قرارداد — سقف ۳ نفر روی فهرست
+  // یکتاشده (نه آرایهٔ خام) و مدیر قرارداد ≠ سازنده/همکار (یافته m-17)
   const cooperatingAdvisorIds = normalizeCoAdvisorIds(d.cooperatingAdvisorIds, session.user.id);
+  const participantsError = validateSessionCardParticipants(
+    session.user.id,
+    cooperatingAdvisorIds,
+    d.contractManagerId ?? null
+  );
+  if (participantsError) return NextResponse.json({ error: participantsError }, { status: 400 });
   if (cooperatingAdvisorIds.length > 0) {
     const coops = await prisma.user.findMany({
       where: { id: { in: cooperatingAdvisorIds }, active: true },
@@ -118,7 +125,9 @@ export async function POST(req: NextRequest) {
       depositMethod: d.depositPaid === true ? (d.depositMethod ?? null) : null,
       paymentTerms: d.paymentTerms || null,
       notes: d.notes || null,
-      outcome: d.outcome ?? null,
+      // S-2: نتیجه در ساخت ثبت نمی‌شود — اسکیما هر مقدار غیر null را رد
+      // می‌کند؛ نتیجه فقط بعد از برگزاری جلسه، با ویرایش کارت PENDING
+      // ثبت می‌شود (PATCH).
     },
     include: CARD_INCLUDE,
   });

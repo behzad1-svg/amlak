@@ -40,6 +40,7 @@ const prismaMock = vi.hoisted(() => ({
   property: { findUnique: vi.fn() },
   user: { findMany: vi.fn(), findUnique: vi.fn() },
   sessionCard: { findUnique: vi.fn(), update: vi.fn() },
+  sessionCardCoAdvisor: { findMany: vi.fn() },
   activity: { create: vi.fn() },
   notification: { createMany: vi.fn() },
 }));
@@ -74,6 +75,7 @@ describe("PATCH /api/session-cards/[id] — deposit method follows depositPaid",
       depositMethod: "POS",
     };
     prismaMock.sessionCard.findUnique.mockImplementation(async () => ({ ...existingCard.current }));
+    prismaMock.sessionCardCoAdvisor.findMany.mockResolvedValue([]);
     prismaMock.sessionCard.update.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
       ...existingCard.current,
       ...data,
@@ -154,6 +156,56 @@ describe("PATCH /api/session-cards/[id] — deposit method follows depositPaid",
         data: expect.objectContaining({ outcome: null }),
       }),
     );
+  });
+
+  it("allows 4 raw co-advisor ids when one is the creator — 3 real co-advisors (m-17)", async () => {
+    prismaMock.user.findMany.mockImplementation(async ({ where }: { where?: { id?: { in?: string[] } } }) => {
+      const ids = where?.id?.in ?? [];
+      return ids.map((id: string) => ({ id }));
+    });
+    const res = await PATCH(
+      patchReq({ cooperatingAdvisorIds: [OWNER.id, "a", "b", "c"] }),
+      { params: Promise.resolve({ id: "sc1" }) },
+    );
+    expect(res.status).toBe(200);
+    const data = prismaMock.sessionCard.update.mock.calls[0][0].data as Record<string, unknown>;
+    expect(data.coAdvisors).toEqual({
+      deleteMany: {},
+      create: [{ userId: "a" }, { userId: "b" }, { userId: "c" }],
+    });
+  });
+
+  it("rejects 4 real co-advisors after dedup on edit", async () => {
+    const res = await PATCH(patchReq({ cooperatingAdvisorIds: ["a", "b", "c", "d"] }), {
+      params: Promise.resolve({ id: "sc1" }),
+    });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("حداکثر ۳");
+    expect(prismaMock.sessionCard.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects a contract manager equal to the creator on edit", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ id: OWNER.id, active: true, isContractManager: true });
+    const res = await PATCH(patchReq({ contractManagerId: OWNER.id }), {
+      params: Promise.resolve({ id: "sc1" }),
+    });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("سازنده");
+    expect(prismaMock.sessionCard.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects a contract manager equal to a co-advisor on edit", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ id: "b", active: true, isContractManager: true });
+    prismaMock.user.findMany.mockImplementation(async ({ where }: { where?: { id?: { in?: string[] } } }) => {
+      const ids = where?.id?.in ?? [];
+      return ids.map((id: string) => ({ id }));
+    });
+    const res = await PATCH(patchReq({ cooperatingAdvisorIds: ["a", "b"], contractManagerId: "b" }), {
+      params: Promise.resolve({ id: "sc1" }),
+    });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("همکار");
+    expect(prismaMock.sessionCard.update).not.toHaveBeenCalled();
   });
 
   it("rejects outcome together with a status change", async () => {

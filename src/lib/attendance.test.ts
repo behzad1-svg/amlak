@@ -4,6 +4,7 @@ import {
   aggregateWeeklyHours,
   canRequestLeave,
   checkoutDeadlineMin,
+  countMissingCheckouts,
   distanceToOffice,
   findOwnRow,
   getWeekSaturday,
@@ -19,8 +20,10 @@ import {
   LEARNED_OFFICE_IP_TTL_MS,
   leaveCoversSession,
   parseHHMM,
+  resolveCheckoutSession,
   resolveSession,
   sessionMinutes,
+  sharesOfficeIpPrefix16,
   shouldLearnOfficeIp,
   sortReportUsers,
   sumSessionMinutes,
@@ -179,6 +182,39 @@ describe("آی‌پی‌های یادگرفته‌شدهٔ دفتر — ورود
     expect(shouldLearnOfficeIp("2.183.99.99", SETTINGS, LEARNED, NOW)).toBe(true); // منقضی — دوباره یاد گرفته می‌شود
     expect(shouldLearnOfficeIp(null, SETTINGS, LEARNED, NOW)).toBe(false);
     expect(shouldLearnOfficeIp("   ", SETTINGS, LEARNED, NOW)).toBe(false);
+  });
+
+  it("shouldLearnOfficeIp — گارد /16 (یافته M7): فقط هم‌بازهٔ آی‌پیِ دستیِ دفتر یاد گرفته می‌شود", () => {
+    // آی‌پیِ دستیِ دفتر 2.183.45.94 است (وای‌فای دفتر)؛ 2.183.25.253 هم همان بازهٔ TCI است
+    const office = { ...SETTINGS, officeIp: "2.183.45.94" };
+    expect(shouldLearnOfficeIp("2.183.25.253", office, [], NOW)).toBe(true);
+    expect(shouldLearnOfficeIp("2.183.45.94", office, [], NOW)).toBe(false); // خودِ آی‌پیِ ثابت، یادگیری نمی‌خواهد
+    // آی‌پی‌های موبایل (بازه‌های اپراتور) هرگز یاد گرفته نمی‌شوند
+    expect(shouldLearnOfficeIp("5.119.20.30", office, [], NOW)).toBe(false);
+    expect(shouldLearnOfficeIp("5.120.44.12", office, [], NOW)).toBe(false);
+    expect(shouldLearnOfficeIp("37.63.10.5", office, [], NOW)).toBe(false);
+    expect(shouldLearnOfficeIp("91.133.8.8", office, [], NOW)).toBe(false);
+    expect(shouldLearnOfficeIp("135.136.2.2", office, [], NOW)).toBe(false);
+    // اکتت دوم متفاوت هم کافی است — /16 یعنی دو اکتت اول
+    expect(shouldLearnOfficeIp("2.184.45.94", office, [], NOW)).toBe(false);
+    expect(shouldLearnOfficeIp("2.183.45.95", office, [], NOW)).toBe(true);
+  });
+
+  it("shouldLearnOfficeIp — بدون آی‌پیِ دستیِ دفتر هیچ آی‌پی‌ای یاد گرفته نمی‌شود", () => {
+    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: null }, [], NOW)).toBe(false);
+    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: "" }, [], NOW)).toBe(false);
+    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: "   " }, [], NOW)).toBe(false);
+  });
+
+  it("sharesOfficeIpPrefix16 — فقط دو اکتت اول IPv4 مقایسه می‌شود", () => {
+    expect(sharesOfficeIpPrefix16("2.183.25.253", "2.183.45.94")).toBe(true);
+    expect(sharesOfficeIpPrefix16("2.183.45.94", "2.183.45.94")).toBe(true);
+    expect(sharesOfficeIpPrefix16("5.119.20.30", "2.183.45.94")).toBe(false);
+    expect(sharesOfficeIpPrefix16("2.184.45.94", "2.183.45.94")).toBe(false);
+    expect(sharesOfficeIpPrefix16("2001:db8::1", "2.183.45.94")).toBe(false);
+    expect(sharesOfficeIpPrefix16(null, "2.183.45.94")).toBe(false);
+    expect(sharesOfficeIpPrefix16("2.183.25.253", null)).toBe(false);
+    expect(sharesOfficeIpPrefix16("not-an-ip", "2.183.45.94")).toBe(false);
   });
 });
 
@@ -379,6 +415,28 @@ describe("checkoutDeadlineMin / isCheckoutOpen / isCheckoutMissed", () => {
   });
 });
 
+describe("resolveCheckoutSession — شیفتی که الان وقت خروجش است (یافته m-19)", () => {
+  it("13:30 is still the morning check-out window — unlike resolveSession, which ends at 13:00", () => {
+    expect(resolveCheckoutSession(atTehran("2026-11-23T13:30"), SETTINGS)).toBe("MORNING");
+    expect(resolveCheckoutSession(atTehran("2026-11-23T14:00"), SETTINGS)).toBe("MORNING");
+  });
+  it("14:01 is past the morning deadline and before the evening window — no session", () => {
+    expect(resolveCheckoutSession(atTehran("2026-11-23T14:01"), SETTINGS)).toBeNull();
+    expect(resolveCheckoutSession(atTehran("2026-11-23T15:30"), SETTINGS)).toBeNull();
+  });
+  it("16:00 to 22:00 is the evening check-out window", () => {
+    expect(resolveCheckoutSession(atTehran("2026-11-23T16:00"), SETTINGS)).toBe("EVENING");
+    expect(resolveCheckoutSession(atTehran("2026-11-23T20:00"), SETTINGS)).toBe("EVENING");
+    expect(resolveCheckoutSession(atTehran("2026-11-23T22:00"), SETTINGS)).toBe("EVENING");
+  });
+  it("22:01 is past the day — no session", () => {
+    expect(resolveCheckoutSession(atTehran("2026-11-23T22:01"), SETTINGS)).toBeNull();
+  });
+  it("an early 08:30 check-out still belongs to the morning session", () => {
+    expect(resolveCheckoutSession(atTehran("2026-11-23T08:30"), SETTINGS)).toBe("MORNING");
+  });
+});
+
 // گزارش هفتگی ساعت حضور — هفته از شنبه شروع می‌شود.
 // تاریخ‌های مرجع: شنبه ۷ آذر ۱۴۰۵ = ۲۰۲۶-۱۱-۲۸، یکشنبه ۸ آذر = ۲۰۲۶-۱۱-۲۹.
 describe("getWeekSaturday", () => {
@@ -513,6 +571,21 @@ describe("aggregateWeeklyHours", () => {
     expect(r.days[4].leave).toBe(false);
     expect(r.totalMinutes).toBe(0);
   });
+
+  it("missing check-outs are counted per session, not per day (M8)", () => {
+    // یکشنبه: هر دو شیفت ورود دارند و هیچ‌کدام خروج ندارند → ۲ شیفت، نه ۱ روز
+    const records = [
+      rec(1, "MORNING", 9, 10, null, null),
+      rec(1, "EVENING", 17, 5, null, null),
+      rec(3, "MORNING", 9, 0, 13, 0),
+    ];
+    const r = aggregateWeeklyHours(records, days);
+    expect(r.days[1].minutes).toBe(0);
+    expect(r.days[1].missingCheckout).toBe(true);
+    expect(r.missingCheckouts).toBe(2);
+    expect(r.totalMinutes).toBe(240);
+    expect(r.presentDays).toBe(2);
+  });
 });
 
 describe("aggregateWeeklyHours — absent shifts and lateness", () => {
@@ -616,6 +689,35 @@ describe("sumSessionMinutes — جمع ساعت ماه", () => {
 
   it("check-out before check-in clamps to zero, not negative", () => {
     expect(sumSessionMinutes([rec(28, 13, 0, 9, 0)])).toBe(0);
+  });
+});
+
+describe("countMissingCheckouts — شمار «خروج ثبت نشده» در گزارش ماهانه (M8)", () => {
+  const at = (y: number, m: number, d: number, h: number, mi: number) =>
+    new Date(Date.UTC(y, m - 1, d, h, mi));
+  const rec = (d: number, inH: number, inM: number, outH: number | null, outM: number | null) => ({
+    checkInAt: at(2026, 11, d, inH, inM),
+    checkOutAt: outH === null ? null : at(2026, 11, d, outH, outM ?? 0),
+  });
+
+  it("counts only shifts with a check-in and no check-out", () => {
+    expect(
+      countMissingCheckouts([
+        rec(28, 9, 0, 13, 0), // کامل
+        rec(28, 17, 5, null, null), // خروج ثبت نشده
+        rec(29, 9, 10, null, null), // خروج ثبت نشده
+      ]),
+    ).toBe(2);
+  });
+
+  it("a shift with neither check-in nor check-out is not missing", () => {
+    expect(countMissingCheckouts([{ checkInAt: null, checkOutAt: null }])).toBe(0);
+    expect(countMissingCheckouts([])).toBe(0);
+  });
+
+  it("a completed shift counts zero minutes and is not missing", () => {
+    expect(countMissingCheckouts([rec(28, 9, 0, 13, 0)])).toBe(0);
+    expect(sumSessionMinutes([rec(28, 9, 0, 13, 0), rec(29, 17, 5, null, null)])).toBe(240);
   });
 });
 

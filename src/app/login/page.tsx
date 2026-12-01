@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import Image from "next/image";
 import { LoginForm } from "./LoginForm";
 
 /**
@@ -27,7 +26,8 @@ export default function LoginPage() {
         <div className="flex flex-1 items-center justify-center p-6 lg:p-10">
           <div className="w-full max-w-[420px]">
             <div className="mb-8">
-              <Image src="/saj-logo.png" alt="املاک ساج — مشاور املاک" width={440} height={195} sizes="220px" className="saj-logo h-auto w-[220px]" priority />
+              {/* img ساده: next/image استایل درون‌خطی color:transparent می‌گذارد و CSP مسدودش می‌کند. */}
+              <img src="/saj-logo.png" alt="املاک ساج — مشاور املاک" width={440} height={195} className="saj-logo h-auto w-[220px]" />
               <div className="mt-2 text-[11px] text-[var(--ink-3)]">بوشهر · SAJ REAL ESTATE</div>
             </div>
 

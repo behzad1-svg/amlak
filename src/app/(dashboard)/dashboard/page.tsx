@@ -132,7 +132,8 @@ export default async function DashboardPage() {
               <span className="text-[12px] text-[var(--ink-3)]">مورد</span>
             </div>
           </div>
-          <div className="rounded-2xl border border-[var(--line)] bg-white p-4">
+          {/* در چیدمان دو ستونه (زیر lg) کارت سوم هر دو ستون را می‌گیرد تا جای خالی نماند. */}
+          <div className="col-span-2 rounded-2xl border border-[var(--line)] bg-white p-4 lg:col-span-1">
             <div className="text-[10px] text-[var(--ink-3)]">نیاز به بررسی</div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-[24px] font-extrabold leading-none tabular-nums">{toFaDigits(String(data.needsReviewTotal))}</span>

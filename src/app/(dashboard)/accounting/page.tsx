@@ -65,6 +65,8 @@ type CommissionDeal = {
   createdAt: string;
   commissionToman: string | null;
   commissionPercent: number | null;
+  /** نرخ مالیات مهرشدهٔ معامله (٪)؛ خالی یعنی نرخ جاری — از API کمیسیون‌ها می‌آید */
+  taxRatePct: number | null;
   sellerCommissionToman: string | null;
   sellerCommissionPercent: number | null;
   buyerCommissionToman: string | null;
@@ -952,6 +954,9 @@ export default function AccountingPage() {
 
   // نرخ مالیات ارزش افزوده از خلاصه می‌آید؛ تا پیش از بارگذاری، پیش‌فرض
   const taxRate = summary?.taxRatePct ?? DEFAULT_TAX_RATE_PCT;
+  // نرخ معاملهٔ در حال ویرایش — مهرشده، وگرنه نرخ جاری (m-16): اگر مدیر
+  // نرخ را عوض کرده باشد، همین معامله مالیاتِ زمان ثبتش را نشان می‌دهد.
+  const editTaxRate = editingDeal?.taxRatePct ?? taxRate;
 
   // مبلغ‌های فرم ویرایش — هر طرف جدا (خالی یعنی صفر)
   const editSellerAmountNum = Number(editSellerAmount) || 0;
@@ -959,8 +964,8 @@ export default function AccountingPage() {
   const editCommissionTotal = editSellerAmountNum + editBuyerAmountNum;
   const editShiriniTotal = (Number(editSellerShirini) || 0) + (Number(editBuyerShirini) || 0);
   const editDiscountTotal = (Number(editSellerDiscount) || 0) + (Number(editBuyerDiscount) || 0);
-  const editSellerVat = Math.round((editSellerAmountNum * taxRate) / 100);
-  const editBuyerVat = Math.round((editBuyerAmountNum * taxRate) / 100);
+  const editSellerVat = Math.round((editSellerAmountNum * editTaxRate) / 100);
+  const editBuyerVat = Math.round((editBuyerAmountNum * editTaxRate) / 100);
 
   // مبنای پیش‌نمایش سهم‌بندی در فرم ویرایش: کمیسیون دو طرف + هر دو شیرینی منهای تخفیف دو طرف
   const editSplitBase = editCommissionTotal + editShiriniTotal - editDiscountTotal;
@@ -977,9 +982,10 @@ export default function AccountingPage() {
   const editSellerDiscountOver = (Number(editSellerDiscount) || 0) > editSellerAmountNum;
   const editBuyerDiscountOver = (Number(editBuyerDiscount) || 0) > editBuyerAmountNum;
 
-  /** مالیات ارزش افزوده یک معامله = نرخ × کمیسیون کل (ناخالص) — شیرینی و تخفیف در آن نیستند. */
-  const taxOf = (d: Pick<CommissionDeal, "commissionToman" | "sellerCommissionToman" | "buyerCommissionToman">): number => {
-    return Math.round((Number(dealTotalCommission(d)) * taxRate) / 100);
+  /** مالیات ارزش افزوده یک معامله = نرخ × کمیسیون کل (ناخالص) — شیرینی و تخفیف در آن نیستند.
+   *  نرخ، مهرشدهٔ همان معامله است، وگرنه نرخ جاری (m-16). */
+  const taxOf = (d: Pick<CommissionDeal, "commissionToman" | "sellerCommissionToman" | "buyerCommissionToman" | "taxRatePct">): number => {
+    return Math.round((Number(dealTotalCommission(d)) * (d.taxRatePct ?? taxRate)) / 100);
   };
 
   /** مالیات فرم ویرایش روی کمیسیون کل فعلی حساب می‌شود (نه روی مبنای خالص). */
@@ -1034,7 +1040,7 @@ export default function AccountingPage() {
               {isSale ? ` (${toFaDigits(percent !== "" ? percent : String(DEFAULT_SALE_COMMISSION_PCT))}٪ قیمت فروش)` : ""}:{" "}
               {formatToman(split.commission)}
             </div>
-            <div>مالیات ارزش افزوده (۱۰٪ کمیسیون): {formatToman(split.vat)}</div>
+            <div>مالیات ارزش افزوده ({toFaDigits(String(editTaxRate))}٪ کمیسیون): {formatToman(split.vat)}</div>
             <div>شیرینی (بقیه دریافتی): {formatToman(split.shirini)}</div>
             {split.discount > 0 && <div>تخفیف (کمبود دریافتی نسبت به کمیسیون + مالیات): {formatToman(split.discount)}</div>}
           </div>
@@ -1076,7 +1082,7 @@ export default function AccountingPage() {
         {discountOver && <p className="text-[12px] text-red-700">تخفیف {label} نمی‌تواند بیشتر از کمیسیون {label} باشد</p>}
         {amountNum > 0 && (
           <p className="text-[11px] text-[var(--ink-3)]">
-            مالیات {label} ({toFaDigits(String(taxRate))}٪ روی کمیسیون): {formatToman(vat)}
+            مالیات {label} ({toFaDigits(String(editTaxRate))}٪ روی کمیسیون): {formatToman(vat)}
           </p>
         )}
       </div>
@@ -1095,12 +1101,12 @@ export default function AccountingPage() {
       const pctNum = Number(pctRaw);
       const usePct =
         pctRaw !== "" && Number.isFinite(pctNum) && pctNum >= 0 && pctNum <= 100 ? pctNum : DEFAULT_SALE_COMMISSION_PCT;
-      return splitSaleSide(price, received, usePct);
+      return splitSaleSide(price, received, usePct, editTaxRate);
     }
     const dep = Number(editDeposit);
     const rent = Number(editRent);
     if (!Number.isFinite(dep) || !Number.isFinite(rent)) return null;
-    return splitRentSide(dep, rent, received);
+    return splitRentSide(dep, rent, received, editTaxRate);
   }
 
   /** جزئیات پیش‌نمایش کمیسیون — فقط از مقادیر ذخیره‌شده خوانده می‌شود؛ چیزی ذخیره نمی‌کند. */
@@ -1113,9 +1119,12 @@ export default function AccountingPage() {
   const previewDiscountTotal = previewDeal ? Number(dealTotalDiscount(previewDeal)) : 0;
   const previewSellerDiscount = previewDeal ? Number(previewDeal.sellerDiscountToman) || 0 : 0;
   const previewBuyerDiscount = previewDeal ? Number(previewDeal.buyerDiscountToman) || 0 : 0;
-  const previewSellerVat = Math.round((previewSellerCommission * taxRate) / 100);
-  const previewBuyerVat = Math.round((previewBuyerCommission * taxRate) / 100);
-  const previewTax = Math.round((previewTotalCommission * taxRate) / 100);
+  // m-16: پیش‌نمایش مالیات با نرخ مهرشدهٔ همان معامله، وگرنه نرخ جاری —
+  // نه با نرخ جاریِ خلاصه، تا با «مجموع مالیات» خلاصه دو عدد نشود.
+  const previewTaxRate = previewDeal?.taxRatePct ?? taxRate;
+  const previewSellerVat = Math.round((previewSellerCommission * previewTaxRate) / 100);
+  const previewBuyerVat = Math.round((previewBuyerCommission * previewTaxRate) / 100);
+  const previewTax = Math.round((previewTotalCommission * previewTaxRate) / 100);
   const previewTotal = previewTotalCommission + previewSellerShirini + previewBuyerShirini - previewDiscountTotal + previewTax;
   const previewSellerReceived = previewDeal ? Number(bigNum(previewDeal.sellerReceivedToman)) : 0;
   const previewBuyerReceived = previewDeal ? Number(bigNum(previewDeal.buyerReceivedToman)) : 0;
@@ -1314,7 +1323,7 @@ export default function AccountingPage() {
                                 <span className="block text-[12px] font-normal text-[var(--ink-3)]">تخفیف {formatToman(dealTotalDiscount(d))}</span>
                               )}
                               {taxOf(d) > 0 && (
-                                <span className="block text-[12px] font-normal text-[var(--ink-3)]">مالیات ({toFaDigits(String(taxRate))}٪) {formatToman(taxOf(d))}</span>
+                                <span className="block text-[12px] font-normal text-[var(--ink-3)]">مالیات ({toFaDigits(String(d.taxRatePct ?? taxRate))}٪) {formatToman(taxOf(d))}</span>
                               )}
                               {!isOwner &&
                                 d.shares.map((s) => (
@@ -1689,7 +1698,7 @@ export default function AccountingPage() {
                       {(Number(editBuyerDiscount) || 0) > 0 && ` · تخفیف: ${formatToman(editBuyerDiscount)}`}
                     </div>
                     <div>بدون مالیات (کمیسیون + شیرینی − تخفیف): {formatToman(editSplitBase)}</div>
-                    <div>مالیات ارزش افزوده ({toFaDigits(String(taxRate))}٪ روی کمیسیون): {formatToman(editTax)}</div>
+                    <div>مالیات ارزش افزوده ({toFaDigits(String(editTaxRate))}٪ روی کمیسیون): {formatToman(editTax)}</div>
                     <div className="font-bold">با مالیات — جمع دریافتی از مشتری: {formatToman(editSplitBase + editTax)}</div>
                     <div className="text-[11px] text-[var(--ink-3)]">مالیات فقط روی کمیسیون حساب می‌شود و جزو تقسیم درآمد نیست؛ از کمیسیون کم نمی‌شود، به مبلغ دریافتی از مشتری اضافه می‌شود.</div>
                   </div>
@@ -1928,7 +1937,7 @@ export default function AccountingPage() {
                     {previewDiscountTotal > 0 && <div>تخفیف: {formatToman(previewDiscountTotal)}</div>}
                   </>
                 )}
-                <div>مالیات ارزش افزوده ({toFaDigits(String(taxRate))}٪ روی کمیسیون): {formatToman(previewTax)}</div>
+                <div>مالیات ارزش افزوده ({toFaDigits(String(previewTaxRate))}٪ روی کمیسیون): {formatToman(previewTax)}</div>
                 <div className="font-bold">جمع دریافتی از مشتری (با مالیات): {formatToman(previewTotal)}</div>
                 {previewHasSides && (
                   <>

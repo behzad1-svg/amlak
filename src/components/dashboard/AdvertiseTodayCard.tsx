@@ -25,6 +25,7 @@ export function AdvertiseTodayCard() {
   const [propRentMin, setPropRentMin] = useState("");
   const [propRentMax, setPropRentMax] = useState("");
   const [fileAdvisorOptions, setFileAdvisorOptions] = useState<SearchOption[]>([]);
+  const [agentsError, setAgentsError] = useState("");
   const [propertyId, setPropertyId] = useState("");
   const propertyIdRef = useRef("");
   const [busy, setBusy] = useState(false);
@@ -75,8 +76,12 @@ export function AdvertiseTodayCard() {
       .then((u) => {
         const users = (Array.isArray(u) ? u : []) as { id: string; name: string }[];
         setFileAdvisorOptions(users.map((x) => ({ id: x.id, label: x.name })));
+        setAgentsError("");
       })
-      .catch(() => undefined);
+      .catch((e) => {
+        console.error("[advertise-today] agents load failed:", e);
+        setAgentsError("فهرست مشاورها بارگذاری نشد — فیلتر مشاور در دسترس نیست.");
+      });
   }, []);
 
   async function submit() {
@@ -128,6 +133,9 @@ export function AdvertiseTodayCard() {
             </Select>
           )}
         </div>
+        {agentsError && (
+          <p className="text-[11px] text-red-600" role="alert">{agentsError}</p>
+        )}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="flex items-center gap-1.5">
             <Input

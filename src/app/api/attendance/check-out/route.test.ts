@@ -38,7 +38,7 @@ vi.mock("@/lib/settings", () => ({
 }));
 
 const prismaMock = vi.hoisted(() => ({
-  attendance: { findFirst: vi.fn(), update: vi.fn() },
+  attendance: { findMany: vi.fn(), update: vi.fn() },
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 
@@ -64,9 +64,11 @@ describe("POST /api/attendance/check-out — مهلت خروج", () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     setSession();
-    prismaMock.attendance.findFirst.mockResolvedValue({
-      id: "a1", userId: AGENT.id, session: "MORNING", checkInAt: new Date("2026-11-23T05:30:00Z"), checkOutAt: null,
-    });
+    prismaMock.attendance.findMany.mockResolvedValue([
+      {
+        id: "a1", userId: AGENT.id, session: "MORNING", checkInAt: new Date("2026-11-23T05:30:00Z"), checkOutAt: null,
+      },
+    ]);
     prismaMock.attendance.update.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
       id: "a1", ...data,
     }));
@@ -87,9 +89,11 @@ describe("POST /api/attendance/check-out — مهلت خروج", () => {
   });
 
   it("evening check-out at 22:01 Tehran is rejected", async () => {
-    prismaMock.attendance.findFirst.mockResolvedValue({
-      id: "a2", userId: AGENT.id, session: "EVENING", checkInAt: new Date("2026-11-23T13:30:00Z"), checkOutAt: null,
-    });
+    prismaMock.attendance.findMany.mockResolvedValue([
+      {
+        id: "a2", userId: AGENT.id, session: "EVENING", checkInAt: new Date("2026-11-23T13:30:00Z"), checkOutAt: null,
+      },
+    ]);
     vi.setSystemTime(new Date("2026-11-23T18:31:00Z")); // 22:01 تهران
     const res = await POST(postReq({}));
     expect(res.status).toBe(400);
@@ -108,11 +112,38 @@ describe("POST /api/attendance/check-out — مهلت خروج", () => {
 
   it("without an open check-in the request is rejected", async () => {
     vi.setSystemTime(new Date("2026-11-23T10:00:00Z"));
-    prismaMock.attendance.findFirst.mockResolvedValue(null);
+    prismaMock.attendance.findMany.mockResolvedValue([]);
     const res = await POST(postReq({}));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("ورودی ثبت نشده");
     expect(prismaMock.attendance.update).not.toHaveBeenCalled();
+  });
+
+  it("closes the evening record at 20:00 when both morning and evening are open (m-19)", async () => {
+    // صبح 09:00 ورود، بدون خروج؛ عصر 17:00 ورود، بدون خروج — خروجِ 20:00 مالِ عصر است
+    prismaMock.attendance.findMany.mockResolvedValue([
+      {
+        id: "a-evening", userId: AGENT.id, session: "EVENING", checkInAt: new Date("2026-11-23T13:30:00Z"), checkOutAt: null,
+      },
+      {
+        id: "a-morning", userId: AGENT.id, session: "MORNING", checkInAt: new Date("2026-11-23T05:30:00Z"), checkOutAt: null,
+      },
+    ]);
+    vi.setSystemTime(new Date("2026-11-23T16:30:00Z")); // 20:00 تهران
+    const res = await POST(postReq({}));
+    expect(res.status).toBe(200);
+    expect(prismaMock.attendance.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "a-evening" } }),
+    );
+  });
+
+  it("still closes the morning record at 13:30 when only the morning is open", async () => {
+    vi.setSystemTime(new Date("2026-11-23T10:00:00Z")); // 13:30 تهران
+    const res = await POST(postReq({}));
+    expect(res.status).toBe(200);
+    expect(prismaMock.attendance.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "a1" } }),
+    );
   });
 
   it("401 without a session", async () => {

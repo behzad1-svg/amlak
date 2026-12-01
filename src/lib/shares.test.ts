@@ -71,6 +71,16 @@ describe("dealTotalCommission", () => {
     expect(dealTotalCommission({ commissionToman: BigInt(10_000_000) })).toBe(BigInt(10_000_000));
     expect(dealTotalCommission({ commissionToman: null })).toBe(BigInt(0));
   });
+
+  it("m-11: stale legacy total loses to the sides (legacy 60 vs sides summing to 50)", () => {
+    expect(
+      dealTotalCommission({
+        commissionToman: BigInt(60_000_000),
+        sellerCommissionToman: BigInt(30_000_000),
+        buyerCommissionToman: BigInt(20_000_000),
+      })
+    ).toBe(BigInt(50_000_000));
+  });
 });
 
 describe("dealTotalDiscount", () => {

@@ -9,7 +9,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { getAttendanceSettings } from "@/lib/settings";
-import { CHECKOUT_REASON_MAX, distanceToOffice, isCheckoutOpen, tehranDateOnly } from "@/lib/attendance";
+import {
+  CHECKOUT_REASON_MAX,
+  distanceToOffice,
+  isCheckoutOpen,
+  resolveCheckoutSession,
+  tehranDateOnly,
+} from "@/lib/attendance";
 import { z } from "zod";
 
 const checkOutSchema = z.object({
@@ -29,16 +35,23 @@ export async function POST(req: NextRequest) {
 
   const now = new Date();
   const date = tehranDateOnly(now);
-  const open = await prisma.attendance.findFirst({
+  const settings = await getAttendanceSettings();
+  const openRecords = await prisma.attendance.findMany({
     where: { userId: session.user.id, date, checkInAt: { not: null }, checkOutAt: null },
     orderBy: { checkInAt: "desc" },
   });
-  if (!open) {
+  if (openRecords.length === 0) {
     return NextResponse.json({ error: "ورودی ثبت نشده است — اول ورود را ثبت کنید." }, { status: 400 });
   }
+  // خروج، رکوردِ شیفتی را می‌بندد که الان وقت خروجش است (یافته m-19): اگر صبح
+  // خروج نزده و عصر ورود زده شده باشد، خروجِ عصر رکورد عصر را می‌بندد، نه صبح را —
+  // رکورد صبح «خروج ثبت نشده» می‌ماند. اگر آن شیفت رکورد بازی ندارد (مثلاً خروج
+  // پس از مهلت)، بازترین رکورد می‌ماند تا همان خطای مهلت را بدهد.
+  const currentSession = resolveCheckoutSession(now, settings);
+  const open =
+    (currentSession ? openRecords.find((r) => r.session === currentSession) : undefined) ?? openRecords[0];
 
   // مهلت خروج: یک ساعت پس از پایان شیفت؛ پس از آن خروج بسته است.
-  const settings = await getAttendanceSettings();
   const checkoutAllowed = isCheckoutOpen(now, open.session, settings);
   if (!checkoutAllowed.ok) {
     return NextResponse.json({ error: checkoutAllowed.message }, { status: 400 });

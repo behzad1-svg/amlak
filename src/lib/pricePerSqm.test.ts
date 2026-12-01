@@ -1,5 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { calcPerMetre, calcTotal, cardPerSqmToman } from "./pricePerSqm";
+import { baseSizeForPerSqm, calcPerMetre, calcTotal, cardPerSqmToman } from "./pricePerSqm";
+
+describe("baseSizeForPerSqm — متراژ مبنا با جایگزینی متراژ بنا (m-14)", () => {
+  it("ویلا/زمین: اول متراژ زمین، اگر خالی بود متراژ بنا", () => {
+    expect(baseSizeForPerSqm("VILLA", 180, 749)).toBe(749);
+    expect(baseSizeForPerSqm("VILLA", 180, null)).toBe(180);
+    expect(baseSizeForPerSqm("LAND", 120, null)).toBe(120);
+    expect(baseSizeForPerSqm("KOLANGI", 235, 0)).toBe(235);
+  });
+
+  it("آپارتمان: فقط متراژ بنا، حتی اگر زمین هم داشته باشد", () => {
+    expect(baseSizeForPerSqm("APARTMENT", 180, 170)).toBe(180);
+    expect(baseSizeForPerSqm("APARTMENT", null, 170)).toBeNull();
+  });
+
+  it("بدون هیچ متراژ معتبری null است", () => {
+    expect(baseSizeForPerSqm("VILLA", null, null)).toBeNull();
+    expect(baseSizeForPerSqm("VILLA", 0, 0)).toBeNull();
+    expect(baseSizeForPerSqm("APARTMENT", null, null)).toBeNull();
+  });
+});
 
 describe("calcPerMetre", () => {
   it("computes per-metre from total and size", () => {
@@ -42,13 +62,20 @@ describe("cardPerSqmToman", () => {
     ).toBe(141_935_484);
   });
 
-  it("ویلا/زمین: متراژ زمین مبناست", () => {
+  it("ویلا/زمین: متراژ زمین مبناست، و اگر زمین خالی بود متراژ بنا جایگزین می‌شود (m-14)", () => {
     expect(
       cardPerSqmToman({ dealType: "SALE", type: "VILLA", salePriceToman: "70000000000", sizeSqm: 180, landSizeSqm: 749 }),
     ).toBe(93_457_944);
     expect(
       cardPerSqmToman({ dealType: "SALE", type: "LAND", salePriceToman: "70000000000", sizeSqm: null, landSizeSqm: 749 }),
     ).toBe(93_457_944);
+    // ویلا فقط با متراژ بنا (۲۰ میلیارد ÷ ۲۰۰ متر = متری ۱۰۰ میلیون)
+    expect(
+      cardPerSqmToman({ dealType: "SALE", type: "VILLA", salePriceToman: "20000000000", sizeSqm: 200, landSizeSqm: null }),
+    ).toBe(100_000_000);
+    expect(
+      cardPerSqmToman({ dealType: "SALE", type: "LAND", salePriceToman: "12000000000", sizeSqm: 120, landSizeSqm: 0 }),
+    ).toBe(100_000_000);
   });
 
   it("آپارتمان: متراژ بنا مبناست حتی اگر زمین هم داشته باشد", () => {

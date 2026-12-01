@@ -1,7 +1,7 @@
 // حضور و غیاب — منطق خالص (بدون دیتابیس): فاصلهٔ هاورسین، ساعت تهران،
 // تشخیص شیفت جاری و تاخیر. همهٔ زمان‌ها به وقت تهران حساب می‌شوند و
 // وابسته به منطقهٔ زمانی سرور نیستند (Intl با timeZone صریح).
-import { getTodayJalali, jalaliToGregorian, toJalali, type JalaliDate } from "./jalali";
+import { jalaliToGregorian, toJalali, type JalaliDate } from "./jalali";
 import { isFriday as isJalaliFriday, isThursday as isJalaliThursday } from "./holidays";
 
 export type AttendanceSessionKey = "MORNING" | "EVENING";
@@ -189,6 +189,10 @@ export function isOfficeIpOrLearned(
  * (این را مسیرِ ورود پیش از صدا زدن بررسی می‌کند) و آی‌پی نه آی‌پیِ ثابتِ
  * دفتر است و نه از پیش یاد گرفته‌شدهٔ معتبر. آی‌پیِ یادگرفته‌شدهٔ منقضی
  * دوباره یاد گرفته می‌شود (اعتبارش تازه می‌شود).
+ * گارد M7: بدون آی‌پیِ دستیِ دفتر چیزی یاد گرفته نمی‌شود، و آی‌پیِ تازه
+ * فقط وقتی یاد گرفته می‌شود که با آی‌پیِ دستی در یک /16 (دو اکتت اول)
+ * باشد — آی‌پیِ موبایل (بازه‌های اپراتور مثل 5.119.x.x) هرگز «وای‌فای
+ * دفتر» نیست و نباید یاد گرفته شود.
  */
 export function shouldLearnOfficeIp(
   clientIp: string | null | undefined,
@@ -199,7 +203,33 @@ export function shouldLearnOfficeIp(
   if (!clientIp || !clientIp.trim()) return false;
   if (isOfficeIp(clientIp, settings)) return false;
   if (isLearnedOfficeIp(clientIp, learned, now)) return false;
+  if (!settings.officeIp || !settings.officeIp.trim()) return false;
+  if (!sharesOfficeIpPrefix16(clientIp, settings.officeIp)) return false;
   return true;
+}
+
+/** دو اکتت اول یک IPv4 معتبر؛ غیر IPv4 (مثلاً IPv6) یعنی null. */
+function firstTwoOctets(ip: string): [number, number] | null {
+  const parts = ip.trim().split(".");
+  if (parts.length !== 4) return null;
+  const nums = parts.map((p) => (/^\d+$/.test(p) ? Number(p) : NaN));
+  if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+  return [nums[0], nums[1]];
+}
+
+/**
+ * آیا این آی‌پی با آی‌پیِ دستیِ دفتر در یک /16 است (دو اکتت اول یکسان)؟
+ * فقط IPv4 مقایسه می‌شود؛ بقیه هرگز هم‌بازه حساب نمی‌شوند.
+ */
+export function sharesOfficeIpPrefix16(
+  clientIp: string | null | undefined,
+  officeIp: string | null | undefined
+): boolean {
+  if (!clientIp || !officeIp) return false;
+  const a = firstTwoOctets(clientIp);
+  const b = firstTwoOctets(officeIp);
+  if (!a || !b) return false;
+  return a[0] === b[0] && a[1] === b[1];
 }
 
 /** اجزای تاریخ و ساعت تهران برای یک لحظه: تاریخ میلادی، ساعت و دقیقه، نام روز هفته. */
@@ -313,15 +343,30 @@ export function isCheckoutMissed(now: Date, session: AttendanceSessionKey, setti
   return hour * 60 + minute > deadline;
 }
 
+/**
+ * شیفتی که «الان» وقت خروجش است — برای خروج، نه ورود:
+ * از یک ساعت پیش از شروع شیفت تا یک ساعت پس از پایان آن (مهلت خروج).
+ * بین دو شیفت (۱۴:۰۰ تا ۱۶:۰۰) و پس از ۲۲:۰۰ هیچ شیفتی وقت خروجش نیست.
+ * با resolveSession فرق می‌کند: ورود فقط تا پایان شیفت ممکن است، ولی خروج
+ * تا یک ساعت پس از آن — پس ساعت ۱۳:۳۰ هنوز خروجِ صبح است، نه «بین دو شیفت».
+ */
+export function resolveCheckoutSession(now: Date, settings: AttendanceSettings): AttendanceSessionKey | null {
+  const mStart = parseHHMM(settings.morningStart);
+  const mDeadline = checkoutDeadlineMin("MORNING", settings);
+  const eStart = parseHHMM(settings.eveningStart);
+  const eDeadline = checkoutDeadlineMin("EVENING", settings);
+  if (mStart === null || mDeadline === null || eStart === null || eDeadline === null) return null;
+  const { hour, minute } = tehranParts(now);
+  const t = hour * 60 + minute;
+  if (t >= mStart - EARLY_CHECKIN_MINUTES && t <= mDeadline) return "MORNING";
+  if (t >= eStart - EARLY_CHECKIN_MINUTES && t <= eDeadline) return "EVENING";
+  return null;
+}
+
 /** آیا این روز شمسی روز کاری است؟ جمعه با fridayOff غیرکاری است. */
 export function isWorkingDay(j: JalaliDate, settings: AttendanceSettings): boolean {
   if (settings.fridayOff && isJalaliFriday(j.jy, j.jm, j.jd)) return false;
   return true;
-}
-
-/** آیا «امروزِ تهران» روز کاری است؟ */
-export function isTodayWorkingDay(now: Date, settings: AttendanceSettings): boolean {
-  return isWorkingDay(getTodayJalali(now), settings);
 }
 
 /**
@@ -405,6 +450,20 @@ export function sessionMinutes(
   const ms = new Date(checkOutAt).getTime() - new Date(checkInAt).getTime();
   if (!Number.isFinite(ms)) return null;
   return Math.max(0, Math.round(ms / 60000));
+}
+
+/**
+ * شمار شیفت‌هایی که ورود دارند ولی خروج ندارند — «خروج ثبت نشده».
+ * ساعت آن شیفت‌ها صفر حساب می‌شود (رجوع به sumSessionMinutes) و این شمار
+ * جداگانه در گزارش‌ها نشان داده می‌شود تا ناقص‌بودن ساعت پنهان نماند.
+ */
+export function countMissingCheckouts(
+  records: ReadonlyArray<{
+    checkInAt: Date | string | null | undefined;
+    checkOutAt: Date | string | null | undefined;
+  }>
+): number {
+  return records.filter((r) => r.checkInAt && !r.checkOutAt).length;
 }
 
 /**
@@ -530,13 +589,17 @@ export function aggregateWeeklyHours(
       if (r.checkInAt) hasCheckIn = true;
       const m = sessionMinutes(r.checkInAt, r.checkOutAt);
       if (m === null) {
-        if (r.checkInAt) missingCheckout = true;
+        // شیفتِ بدون خروج صفر است و جداگانه شمرده می‌شود — به‌ازای هر شیفت،
+        // نه به‌ازای هر روز: روزی که هر دو شیفتش خروج ندارند ۲ شیفت است.
+        if (r.checkInAt) {
+          missingCheckout = true;
+          missingCheckouts++;
+        }
       } else {
         minutes += m;
       }
       if ((r.lateMinutes ?? 0) > 0) totalLateMinutes += r.lateMinutes ?? 0;
     }
-    if (missingCheckout) missingCheckouts++;
     if (hasCheckIn) presentDays++;
     totalMinutes += minutes;
     if (day.date < today) {

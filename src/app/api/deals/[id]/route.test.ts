@@ -30,9 +30,12 @@ const prismaMock = vi.hoisted(() => ({
   deal: { findUnique: vi.fn() },
   customer: { findUnique: vi.fn() },
   dealShare: { findFirst: vi.fn() },
+  user: { findMany: vi.fn() },
+  $transaction: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/audit", () => ({ createAuditLog: vi.fn() }));
+vi.mock("@/lib/settings", () => ({ getTaxRatePct: async () => 10 }));
 
 const OWNER = { id: "u-owner", name: "مدیر ساج", role: "OWNER" };
 const AGENT_A = { id: "u-a", name: "دانیال عباسی", role: "AGENT" }; // ثبت‌کننده معامله
@@ -170,5 +173,124 @@ describe("PATCH /api/deals/[id] — گارد دسترسی مثل لیست", () =
       { params: Promise.resolve({ id: "d1" }) }
     );
     expect(res.status).toBe(403);
+  });
+});
+
+describe("PATCH /api/deals/[id] — M2/m-12/m-13: هویت دریافتی و سقف تخفیف legacy", () => {
+  // معامله فروش ۱۰ میلیاردی؛ کمیسیون فروشنده ۲۵ میلیون، مالیات مهرشده ۱۰٪ (۲٫۵ میلیون)
+  function moneyDealRow(over: Record<string, unknown> = {}) {
+    return {
+      ...dealRow(),
+      status: "PENDING",
+      commissionToman: BigInt(25_000_000),
+      commissionPercent: null,
+      sellerCommissionToman: BigInt(25_000_000),
+      sellerCommissionPercent: null,
+      buyerCommissionToman: null,
+      buyerCommissionPercent: null,
+      sellerReceivedToman: null,
+      buyerReceivedToman: null,
+      sellerDiscountToman: null,
+      buyerDiscountToman: null,
+      sellerShiriniToman: null,
+      buyerShiriniToman: null,
+      discountToman: null,
+      taxRatePct: 10,
+      dealSalePriceToman: BigInt(10_000_000_000),
+      dealDepositToman: null,
+      dealMonthlyRentToman: null,
+      commissionPaid: false,
+      contractAt: null,
+      customer: { id: "c1", name: "مشتری تست", phone: "09170000001", assignedAgentId: "u-a" },
+      property: { id: "p1", title: "ویلای تست", dealType: "SALE", region: "تنگک", status: "ACTIVE" },
+      shares: [],
+      ...over,
+    };
+  }
+
+  function patchDeal(body: Record<string, unknown>) {
+    return PATCH(
+      new NextRequest("http://localhost/api/deals/d1", {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ id: "d1" }) }
+    );
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setSession(OWNER);
+    prismaMock.deal.findUnique.mockResolvedValue(moneyDealRow());
+    prismaMock.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
+      fn({
+        deal: {
+          update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+            ...moneyDealRow(),
+            ...data,
+          })),
+        },
+        dealShare: { deleteMany: vi.fn(), createMany: vi.fn() },
+        property: { update: vi.fn() },
+        customer: { update: vi.fn() },
+      })
+    );
+  });
+
+  it("M2: دریافتی ناسازگار با شیرینی 400 می‌دهد (۳۰ میلیون در برابر ۳۷٫۵ میلیون موردانتظار)", async () => {
+    const res = await patchDeal({ sellerReceivedToman: "30000000", sellerShiriniToman: "10000000" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("دریافتی فروشنده");
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("M2: دریافتی سازگار ذخیره می‌شود (۲۵م کمیسیون − ۰ تخفیف + ۲٫۵م مالیات + ۱۰م شیرینی = ۳۷٫۵م)", async () => {
+    const res = await patchDeal({ sellerReceivedToman: "37500000", sellerShiriniToman: "10000000" });
+    expect(res.status).toBe(200);
+    expect(prismaMock.$transaction).toHaveBeenCalled();
+  });
+
+  it("m-12: دریافتی ۱۰۰ هزار تومانی با تخفیف کامل و کسری ۲٫۴ میلیونی مالیات پذیرفته می‌شود", async () => {
+    const res = await patchDeal({ sellerReceivedToman: "100000", sellerDiscountToman: "25000000" });
+    expect(res.status).toBe(200);
+    expect(prismaMock.$transaction).toHaveBeenCalled();
+  });
+
+  it("m-13: تخفیف legacy بیشتر از کمیسیون رد می‌شود، حتی اگر از جمع کمیسیون + شیرینی کمتر باشد", async () => {
+    // بدون طرف‌بندی، کمیسیون ۲۵م و شیرینی فروشنده ۱۰م؛ تخفیف ۳۰م از سقف کلی
+    // ۳۵م می‌گذرد ولی از کمیسیون ۲۵م بیشتر است
+    prismaMock.deal.findUnique.mockResolvedValue(
+      moneyDealRow({
+        sellerCommissionToman: null,
+        sellerShiriniToman: BigInt(10_000_000),
+      })
+    );
+    const res = await patchDeal({ discountToman: "30000000" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("تخفیف نمی‌تواند بیشتر از کمیسیون باشد");
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("m-13: تخفیف legacy تا سقف کمیسیون پذیرفته می‌شود", async () => {
+    prismaMock.deal.findUnique.mockResolvedValue(
+      moneyDealRow({ sellerCommissionToman: null, sellerShiriniToman: BigInt(10_000_000) })
+    );
+    const res = await patchDeal({ discountToman: "5000000" });
+    expect(res.status).toBe(200);
+  });
+
+  it("M2 مسیر legacy: دریافتی ناسازگار با جمع کل 400 می‌دهد", async () => {
+    prismaMock.deal.findUnique.mockResolvedValue(
+      moneyDealRow({
+        sellerCommissionToman: null,
+        sellerReceivedToman: BigInt(30_000_000),
+        sellerShiriniToman: BigInt(5_000_000),
+      })
+    );
+    // موردانتظار: ۲۵م + ۲٫۵م + ۵م = ۳۲٫۵م، نه ۳۰م
+    const res = await patchDeal({ discountToman: "0" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("دریافتی با کمیسیون");
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
   });
 });

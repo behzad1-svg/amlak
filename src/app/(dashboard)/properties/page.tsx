@@ -176,6 +176,10 @@ export default function PropertiesPage() {
   // اسکلت و خطا inline هستند؛ هدر و فیلتر همیشه دیده خواهند شد
   const showSkeleton = loading && list.length === 0 && !loadError;
   const showEmpty = list.length === 0 && !loading && !loadError;
+  // فیلتری فعال است؟ — برای لحن حالت خالی (با فیلتر / بدون فیلتر).
+  const hasActiveFilters =
+    selectedRegions.length > 0 ||
+    (Object.keys(emptyFilters) as (keyof typeof emptyFilters)[]).some((k) => filters[k] !== emptyFilters[k]);
 
   const advancedCount =
     selectedRegions.length +
@@ -493,12 +497,14 @@ export default function PropertiesPage() {
         ) : showEmpty ? (
           <div className="max-w-[560px] rounded-[16px] border border-dashed border-[var(--line-2)] bg-white px-6 py-10 text-center">
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--paper-2)] border border-[var(--line)]"><Home className="size-5 text-[var(--ink-2)]" aria-hidden /></div>
-            <div className="mt-3 text-[14px] font-bold">فایلی با این فیلترها یافت نشد</div>
+            <div className="mt-3 text-[14px] font-bold">{hasActiveFilters ? "فایلی با این فیلترها یافت نشد" : "هنوز فایلی ثبت نشده است"}</div>
             <div className="mt-1 text-[13px] leading-6 text-[var(--ink-3)]">
-              بازه قیمت/متراژ را باز کنید یا «همه مناطق» را بزنید.
+              {hasActiveFilters ? "بازه قیمت/متراژ را باز کنید یا «همه مناطق» را بزنید." : "با دکمهٔ «ساخت فایل» اولین فایل را ثبت کنید."}
             </div>
             <div className="mt-3 flex justify-center gap-2">
-              <Button variant="outline" onClick={clearFilters}>پاک کردن فیلترها</Button>
+              {hasActiveFilters && (
+                <Button variant="outline" onClick={clearFilters}>پاک کردن فیلترها</Button>
+              )}
               <Link href="/properties/new"><Button>ساخت فایل</Button></Link>
             </div>
           </div>
