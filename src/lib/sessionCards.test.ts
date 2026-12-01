@@ -3,6 +3,7 @@ import {
   MAX_SESSION_CARD_CO_ADVISORS,
   filterSessionCardsByOutcome,
   normalizeCoAdvisorIds,
+  validateSessionCardParticipants,
   visibleSessionCardsForDeals,
   type SessionCardListItem,
 } from "./sessionCards";
@@ -24,6 +25,30 @@ describe("normalizeCoAdvisorIds", () => {
     expect(normalizeCoAdvisorIds(undefined)).toEqual([]);
     expect(normalizeCoAdvisorIds("a")).toEqual([]);
     expect(normalizeCoAdvisorIds(null)).toEqual([]);
+  });
+});
+
+describe("validateSessionCardParticipants — سقف روی فهرست یکتاشده + مدیر قرارداد (m-17)", () => {
+  it("allows 3 real co-advisors", () => {
+    expect(validateSessionCardParticipants("creator", ["a", "b", "c"], null)).toBeNull();
+    expect(validateSessionCardParticipants("creator", ["a", "b", "c"], "mgr")).toBeNull();
+  });
+
+  it("rejects 4 real co-advisors", () => {
+    expect(validateSessionCardParticipants("creator", ["a", "b", "c", "d"], null)).toContain("حداکثر ۳");
+  });
+
+  it("rejects a contract manager equal to the creator", () => {
+    expect(validateSessionCardParticipants("creator", ["a"], "creator")).toContain("سازنده");
+  });
+
+  it("rejects a contract manager equal to a co-advisor", () => {
+    expect(validateSessionCardParticipants("creator", ["a", "b"], "b")).toContain("همکار");
+  });
+
+  it("allows no co-advisors and no contract manager", () => {
+    expect(validateSessionCardParticipants("creator", [], null)).toBeNull();
+    expect(validateSessionCardParticipants("creator", [], undefined)).toBeNull();
   });
 });
 

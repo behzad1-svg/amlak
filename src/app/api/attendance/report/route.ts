@@ -15,7 +15,7 @@ import {
   MONTH_NAMES,
   toPersianDigits,
 } from "@/lib/jalali";
-import { compareReportUsers, isWorkingDay, sumSessionMinutes, tehranDateOnly } from "@/lib/attendance";
+import { compareReportUsers, countMissingCheckouts, isWorkingDay, sumSessionMinutes, tehranDateOnly } from "@/lib/attendance";
 
 export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
@@ -87,6 +87,9 @@ export async function GET(req: NextRequest) {
       id: u.id,
       name: u.name,
       totalMinutes: sumSessionMinutes(mine),
+      // شیفت‌هایی که ورود دارند ولی خروج ندارند: ساعت‌شان صفر است و این شمار
+      // جداگانه نشان داده می‌شود تا ناقص‌بودن جمع ساعت پنهان نماند (یافته M8).
+      missingCheckouts: countMissingCheckouts(mine),
       presentDays: presentDates.size,
       lateSessions: mine.filter((r) => (r.lateMinutes ?? 0) > 0).length,
       totalLateMinutes: mine.reduce((s, r) => s + ((r.lateMinutes ?? 0) > 0 ? r.lateMinutes ?? 0 : 0), 0),

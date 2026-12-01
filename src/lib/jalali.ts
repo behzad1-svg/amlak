@@ -7,11 +7,30 @@ export function toPersianDigits(str: string): string {
   return str.replace(/\d/g, (d) => PERSIAN_DIGITS[parseInt(d)]);
 }
 
+/**
+ * اجزای تاریخ شمسی برای یک لحظهٔ معین، به وقت تهران — مستقل از منطقهٔ
+ * زمانی اجراکننده (سرور یا مرورگر). همان الگوی `getTodayJalali` است:
+ * `Intl` با تقویم شمسی و `timeZone: "Asia/Tehran"`.
+ */
+function tehranJalaliParts(d: Date): { jy: number; jm: number; jd: number } {
+  const parts = new Intl.DateTimeFormat("en-u-ca-persian-nu-latn", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(d);
+  const get = (type: string): number => {
+    const p = parts.find((x) => x.type === type);
+    return p ? Number(p.value) : NaN;
+  };
+  return { jy: get("year"), jm: get("month"), jd: get("day") };
+}
+
 export function toJalali(date: Date | string | null | undefined): { jy: number; jm: number; jd: number } | null {
   if (!date) return null;
   const d = new Date(date);
-  const { jy, jm, jd } = jalaali.toJalaali(d);
-  return { jy, jm, jd };
+  if (Number.isNaN(d.getTime())) return null;
+  return tehranJalaliParts(d);
 }
 
 export function formatJalali(date: Date | string | null | undefined, withDigits = true): string {
@@ -34,7 +53,8 @@ export function formatJalaliDateTime(date: Date | string | null | undefined): st
   const j = toJalali(d);
   if (!j) return "—";
   const pad = (n: number) => String(n).padStart(2, "0");
-  return toPersianDigits(`${j.jy}/${pad(j.jm)}/${pad(j.jd)} ${pad(d.getHours())}:${pad(d.getMinutes())}`);
+  // تاریخ و ساعت هر دو به وقت تهران: toJalali و formatTehranTime هر دو Asia/Tehran صریح‌اند.
+  return `${toPersianDigits(`${j.jy}/${pad(j.jm)}/${pad(j.jd)}`)} ${formatTehranTime(d)}`;
 }
 
 export function jalaliToGregorian(jy: number, jm: number, jd: number): Date {
@@ -53,17 +73,7 @@ export type JalaliDate = { jy: number; jm: number; jd: number };
 
 // Jalali date of today in Tehran, independent of the server or browser time zone
 export function getTodayJalali(now: Date = new Date()): JalaliDate {
-  const parts = new Intl.DateTimeFormat("en-u-ca-persian-nu-latn", {
-    timeZone: "Asia/Tehran",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(now);
-  const get = (type: string): number => {
-    const p = parts.find((x) => x.type === type);
-    return p ? Number(p.value) : NaN;
-  };
-  return { jy: get("year"), jm: get("month"), jd: get("day") };
+  return tehranJalaliParts(now);
 }
 
 // Weekday name of today in Tehran, e.g. "شنبه"

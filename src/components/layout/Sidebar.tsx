@@ -3,7 +3,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, Users, BookUser, Building2, Bell, GitMerge, CalendarClock, LogOut, BarChart3, Settings, UserCog, TrendingUp, Wallet, Clock3, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import Image from "next/image";
 
 const nav = [
   { href: "/dashboard", label: "داشبورد", icon: LayoutDashboard },
@@ -27,7 +26,8 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
     <div className="flex min-h-0 flex-1 flex-col bg-white">
       <div className="flex h-[64px] items-center justify-between border-b border-[var(--line)] px-5 shrink-0">
         <div className="flex items-center gap-3">
-          <Image src="/saj-logo-mark.png" alt="املاک ساج" width={1331} height={464} className="saj-logo h-9 w-auto" />
+          {/* img ساده: next/image استایل درون‌خطی color:transparent می‌گذارد و CSP مسدودش می‌کند. */}
+          <img src="/saj-logo-mark.png" alt="املاک ساج" width={1331} height={464} className="saj-logo h-9 w-auto" />
           <div className="leading-none">
             <div className="text-[14px] font-bold text-[var(--ink)]">املاک ساج</div>
             <div className="mt-0.5 text-[11px] font-medium text-[var(--ink-3)]">بوشهر · SAJ</div>

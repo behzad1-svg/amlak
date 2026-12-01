@@ -3,7 +3,7 @@ import {
   calcRentCommission,
   calcSaleCommission,
   calcVat,
-  splitReceived,
+  checkSideReceivedIdentity,
   splitRentSide,
   splitSaleSide,
   splitSideReceived,
@@ -35,20 +35,6 @@ describe("calcRentCommission", () => {
   });
 });
 
-describe("splitReceived", () => {
-  it("splits the received amount into 0.25% commission, 10% VAT on it, and the rest as shirini", () => {
-    // قیمت ۵ میلیارد، دریافتی ۵۰ میلیون → کمیسیون ۱۲٬۵۰۰٬۰۰۰، مالیات ۱٬۲۵۰٬۰۰۰، شیرینی ۳۶٬۲۵۰٬۰۰۰
-    expect(splitReceived(5_000_000_000, 50_000_000)).toEqual({ commission: 12_500_000, vat: 1_250_000, shirini: 36_250_000 });
-    // قیمت ۱۱٫۵ میلیارد، دریافتی ۱۰۰ میلیون → کمیسیون ۲۸٬۷۵۰٬۰۰۰، مالیات ۲٬۸۷۵٬۰۰۰، شیرینی ۶۸٬۳۷۵٬۰۰۰
-    expect(splitReceived(11_500_000_000, 100_000_000)).toEqual({ commission: 28_750_000, vat: 2_875_000, shirini: 68_375_000 });
-  });
-
-  it("clamps shirini at zero when the received amount is less than commission plus VAT", () => {
-    expect(splitReceived(5_000_000_000, 10_000_000)).toEqual({ commission: 12_500_000, vat: 1_250_000, shirini: 0 });
-    expect(splitReceived(0, 50_000_000)).toEqual({ commission: 0, vat: 0, shirini: 0 });
-  });
-});
-
 describe("splitSideReceived", () => {
   it("splits one side: 50M received from the seller on an 11.5bn sale -> shirini 18,375,000", () => {
     // کمیسیون فروشنده ۲۸٬۷۵۰٬۰۰۰ + مالیات ۲٬۸۷۵٬۰۰۰ = ۳۱٬۶۲۵٬۰۰۰؛ بقیهٔ ۵۰ میلیون شیرینی است
@@ -57,6 +43,7 @@ describe("splitSideReceived", () => {
       vat: 2_875_000,
       shirini: 18_375_000,
       discount: 0,
+      shortfall: 0,
     });
   });
 
@@ -67,6 +54,7 @@ describe("splitSideReceived", () => {
       vat: 2_875_000,
       shirini: 0,
       discount: 11_625_000,
+      shortfall: 0,
     });
   });
 
@@ -76,13 +64,78 @@ describe("splitSideReceived", () => {
       vat: 2_875_000,
       shirini: 0,
       discount: 0,
+      shortfall: 0,
     });
   });
 
   it("returns zeros for invalid input", () => {
-    expect(splitSideReceived(0, 50_000_000)).toEqual({ commission: 0, vat: 0, shirini: 0, discount: 0 });
-    expect(splitSideReceived(28_750_000, 0)).toEqual({ commission: 0, vat: 0, shirini: 0, discount: 0 });
-    expect(splitSideReceived(28_750_000, -1)).toEqual({ commission: 0, vat: 0, shirini: 0, discount: 0 });
+    expect(splitSideReceived(0, 50_000_000)).toEqual({ commission: 0, vat: 0, shirini: 0, discount: 0, shortfall: 0 });
+    expect(splitSideReceived(28_750_000, 0)).toEqual({ commission: 0, vat: 0, shirini: 0, discount: 0, shortfall: 0 });
+    expect(splitSideReceived(28_750_000, -1)).toEqual({ commission: 0, vat: 0, shirini: 0, discount: 0, shortfall: 0 });
+  });
+
+  it("m-12: received below VAT surfaces the unpaid VAT as shortfall instead of losing it", () => {
+    // کمیسیون ۲۵ میلیون، مالیات ۲٫۵ میلیون، دریافتی ۱۰۰ هزار تومان:
+    // تخفیف کل کمیسیون است و ۲٫۴ میلیون تومانِ مالیاتِ وصول‌نشده کسری است
+    // (دریافتی + تخفیف + کسری = ۱۰۰٬۰۰۰ + ۲۵٬۰۰۰٬۰۰۰ + ۲٬۴۰۰٬۰۰۰ = ۲۷٬۵۰۰٬۰۰۰ = کمیسیون + مالیات)
+    expect(splitSideReceived(25_000_000, 100_000)).toEqual({
+      commission: 25_000_000,
+      vat: 2_500_000,
+      shirini: 0,
+      discount: 25_000_000,
+      shortfall: 2_400_000,
+    });
+  });
+});
+
+describe("checkSideReceivedIdentity", () => {
+  it("returns 0 for a consistent side (received == commission - discount + VAT + shirini)", () => {
+    expect(
+      checkSideReceivedIdentity(
+        {
+          commissionToman: BigInt(25_000_000),
+          receivedToman: BigInt(37_500_000),
+          discountToman: BigInt(0),
+          shiriniToman: BigInt(10_000_000),
+        },
+        10
+      )
+    ).toBe(BigInt(0));
+  });
+
+  it("returns the signed gap for an inconsistent side", () => {
+    // دریافتی ۳۰ میلیون در برابر ۳۷٫۵ میلیونِ موردانتظار → کمبود ۷٫۵ میلیون
+    expect(
+      checkSideReceivedIdentity(
+        {
+          commissionToman: BigInt(25_000_000),
+          receivedToman: BigInt(30_000_000),
+          discountToman: BigInt(0),
+          shiriniToman: BigInt(10_000_000),
+        },
+        10
+      )
+    ).toBe(BigInt(7_500_000));
+  });
+
+  it("accepts the m-12 case: tiny received with full discount and an explicit shortfall", () => {
+    expect(
+      checkSideReceivedIdentity(
+        {
+          commissionToman: BigInt(25_000_000),
+          receivedToman: BigInt(100_000),
+          discountToman: BigInt(25_000_000),
+          shiriniToman: BigInt(0),
+        },
+        10
+      )
+    ).toBe(BigInt(0));
+  });
+
+  it("returns null when nothing was received yet (nothing to check)", () => {
+    expect(
+      checkSideReceivedIdentity({ commissionToman: BigInt(25_000_000), receivedToman: null }, 10)
+    ).toBeNull();
   });
 });
 
@@ -93,12 +146,14 @@ describe("splitSaleSide", () => {
       vat: 2_875_000,
       shirini: 18_375_000,
       discount: 0,
+      shortfall: 0,
     });
     expect(splitSaleSide(11_500_000_000, 20_000_000)).toEqual({
       commission: 28_750_000,
       vat: 2_875_000,
       shirini: 0,
       discount: 11_625_000,
+      shortfall: 0,
     });
   });
 
@@ -110,6 +165,7 @@ describe("splitSaleSide", () => {
       vat: 2_500_000,
       shirini: 22_500_000,
       discount: 0,
+      shortfall: 0,
     });
     // خریدار: دریافتی ۵ میلیون → تخفیف ۲۲٬۵۰۰٬۰۰۰، شیرینی ۰، مالیات همچنان کامل
     expect(splitSaleSide(5_000_000_000, 5_000_000, 0.5)).toEqual({
@@ -117,6 +173,7 @@ describe("splitSaleSide", () => {
       vat: 2_500_000,
       shirini: 0,
       discount: 22_500_000,
+      shortfall: 0,
     });
   });
 });
@@ -129,12 +186,14 @@ describe("splitRentSide", () => {
       vat: 912_500,
       shirini: 9_962_500,
       discount: 0,
+      shortfall: 0,
     });
     expect(splitRentSide(1_200_000_000, 500_000, 5_000_000)).toEqual({
       commission: 9_125_000,
       vat: 912_500,
       shirini: 0,
       discount: 5_037_500,
+      shortfall: 0,
     });
   });
 });

@@ -150,7 +150,10 @@ type DealLike = {
 };
 
 /** کمیسیون کل معامله: جمع دو طرف (فروشنده + خریدار) وقتی دست‌کم یک طرف ثبت شده؛
- *  وگرنه کمیسیون تک‌طرفهٔ قدیمی (معامله‌های پیش از دوطرفه شدن). */
+ *  وگرنه کمیسیون تک‌طرفهٔ قدیمی (معامله‌های پیش از دوطرفه شدن).
+ *  این تنها تعریف «کمیسیون کل» است — dealCommissionTotal در lib/deals.ts
+ *  (صفحه معامله‌ها) به همین تابع واگذار می‌کند تا ویرایش legacy از API
+ *  دو صفحه را از هم نیندازد (m-11). */
 export function dealTotalCommission(deal: {
   commissionToman: bigint | null;
   sellerCommissionToman?: bigint | null;

@@ -16,11 +16,6 @@ export function canAccessPhonebookContact(
   return contact.ownerId === user.id;
 }
 
-/** حذف (soft-delete) رکوردهای اصلی فقط با نقش مدیر */
-export function canDeleteEntity(user: { role: string }): boolean {
-  return user.role === "OWNER";
-}
-
 export function canAccessPropertyFull(
   user: { id: string; role: string },
   property: { listedById: string; visibility: string; isOfficeFile?: boolean }

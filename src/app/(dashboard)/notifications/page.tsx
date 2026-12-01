@@ -165,7 +165,7 @@ export default function NotificationsPage() {
             </Button>
           ))}
         </div>
-        {filtered.length === 0 ? <p className="text-zinc-400">{list.length === 0 ? "اعلانی ندارید" : "در این دسته اعلانی ندارید"}</p> : filtered.map((n) => (
+        {filtered.length === 0 ? <p className="text-zinc-400">{list.length === 0 ? "هنوز اعلانی ثبت نشده است" : "اعلانی با این فیلترها یافت نشد"}</p> : filtered.map((n) => (
           <Card key={n.id} className={n.read ? "bg-[var(--paper-2)]" : "border-amber-200 bg-amber-50/30"}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">

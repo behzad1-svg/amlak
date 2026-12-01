@@ -22,9 +22,6 @@ export const DEFAULT_BUSHEHR_REGIONS = [
   "دیگری",
 ] as const;
 
-// برای سازگاری با کدهای موجود
-export const BUSHEHR_REGIONS = DEFAULT_BUSHEHR_REGIONS;
-
 /** نرخ پیش‌فرض مالیات ارزش افزوده (٪) — از تنظیمات قابل تغییر است (DB: AppSetting key=taxRate) */
 export const DEFAULT_TAX_RATE_PCT = 10;
 
@@ -123,13 +120,6 @@ export const CUSTOMER_STAGE_LABELS: Record<string, string> = {
   FAILED: "ناموفق",
   LOST: "بایگانی",
 };
-
-export const CUSTOMER_STAGE_ORDER = [
-  "INITIAL_CONTACT",
-  "VIEWING",
-  "QUALIFIED",
-  "CONTRACT",
-] as const;
 
 /** کانبان فروش — فقط ۴ ستون */
 export const CUSTOMER_KANBAN_COLUMNS = [

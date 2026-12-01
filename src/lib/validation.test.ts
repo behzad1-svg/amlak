@@ -340,15 +340,19 @@ describe("sessionCardCreateSchema", () => {
     expect(sessionCardUpdateSchema.safeParse({ depositMethod: "CASH" }).success).toBe(false);
   });
 
-  it("accepts a session outcome on create and update, rejects an invalid one", () => {
+  it("rejects a preset session outcome on create (S-2), accepts it on update, rejects an invalid one", () => {
     const base = { customerId: "c1", scheduledAt: "2026-11-16T10:00" };
-    expect(sessionCardCreateSchema.safeParse({ ...base, outcome: "SUCCESSFUL" }).success).toBe(
-      true,
-    );
+    // S-2: نتیجه فقط بعد از برگزاری جلسه ثبت می‌شود — ساخت با نتیجه رد می‌شود
+    const rejected = sessionCardCreateSchema.safeParse({ ...base, outcome: "SUCCESSFUL" });
+    expect(rejected.success).toBe(false);
+    if (!rejected.success) {
+      expect(rejected.error.issues[0].message).toContain("بعد از برگزاری");
+    }
     expect(sessionCardCreateSchema.safeParse({ ...base, outcome: "UNSUCCESSFUL" }).success).toBe(
-      true,
+      false,
     );
     expect(sessionCardCreateSchema.safeParse({ ...base, outcome: null }).success).toBe(true);
+    expect(sessionCardCreateSchema.safeParse({ ...base }).success).toBe(true);
     expect(sessionCardCreateSchema.safeParse({ ...base, outcome: "PENDING" }).success).toBe(
       false,
     );
@@ -367,7 +371,7 @@ describe("sessionCardCreateSchema", () => {
     ).toBe(false);
   });
 
-  it("accepts up to 3 cooperating advisors and rejects a 4th", () => {
+  it("does not cap the raw list — the cap of 3 is enforced after dedup in the route (m-17)", () => {
     const base = { customerId: "c1", scheduledAt: "2026-11-16T10:00" };
     expect(
       sessionCardCreateSchema.safeParse({ ...base, cooperatingAdvisorIds: [] }).success,
@@ -376,10 +380,14 @@ describe("sessionCardCreateSchema", () => {
       sessionCardCreateSchema.safeParse({ ...base, cooperatingAdvisorIds: ["a", "b", "c"] })
         .success,
     ).toBe(true);
+    // ۴ شناسهٔ خام که یکی‌شان سازنده است، در اسکیما رد نمی‌شود — روت بعد از
+    // یکتاسازی ۳ همکار واقعی می‌شمارد و قبول می‌کند
     expect(
-      sessionCardCreateSchema.safeParse({ ...base, cooperatingAdvisorIds: ["a", "b", "c", "d"] })
-        .success,
-    ).toBe(false);
+      sessionCardCreateSchema.safeParse({
+        ...base,
+        cooperatingAdvisorIds: ["creator", "a", "b", "c"],
+      }).success,
+    ).toBe(true);
   });
 });
 

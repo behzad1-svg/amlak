@@ -199,16 +199,21 @@ describe("POST /api/session-cards — two SMS: main manager + contract manager",
     expect(prismaMock.sessionCard.create).not.toHaveBeenCalled();
   });
 
-  it("stores the session outcome when provided", async () => {
+  it("rejects a preset session outcome on create (S-2)", async () => {
     const res = await POST(
       postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00", outcome: "SUCCESSFUL" }),
     );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("بعد از برگزاری");
+    expect(prismaMock.sessionCard.create).not.toHaveBeenCalled();
+  });
+
+  it("creates without an outcome — no outcome key is stored at creation (S-2)", async () => {
+    const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00" }));
     expect(res.status).toBe(201);
-    expect(prismaMock.sessionCard.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ outcome: "SUCCESSFUL" }),
-      }),
-    );
+    expect(prismaMock.sessionCard.create).toHaveBeenCalledTimes(1);
+    const data = prismaMock.sessionCard.create.mock.calls[0][0].data as Record<string, unknown>;
+    expect("outcome" in data).toBe(false);
   });
 
   it("rejects an invalid session outcome", async () => {
@@ -216,6 +221,72 @@ describe("POST /api/session-cards — two SMS: main manager + contract manager",
       postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00", outcome: "MAYBE" }),
     );
     expect(res.status).toBe(400);
+    expect(prismaMock.sessionCard.create).not.toHaveBeenCalled();
+  });
+
+  it("allows 4 raw co-advisor ids when one is the creator — 3 real co-advisors (m-17)", async () => {
+    prismaMock.user.findMany.mockImplementation(async ({ where }: { where?: { id?: { in?: string[] } } }) => {
+      const ids = where?.id?.in ?? [];
+      return ids.map((id: string) => ({ id }));
+    });
+    const res = await POST(
+      postReq({
+        customerId: "c1",
+        scheduledAt: "2026-11-25T10:00:00",
+        cooperatingAdvisorIds: [OWNER.id, "a", "b", "c"],
+      }),
+    );
+    expect(res.status).toBe(201);
+    expect(prismaMock.sessionCard.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          coAdvisors: { create: [{ userId: "a" }, { userId: "b" }, { userId: "c" }] },
+        }),
+      }),
+    );
+  });
+
+  it("rejects 4 real co-advisors after dedup", async () => {
+    const res = await POST(
+      postReq({
+        customerId: "c1",
+        scheduledAt: "2026-11-25T10:00:00",
+        cooperatingAdvisorIds: ["a", "b", "c", "d"],
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("حداکثر ۳");
+    expect(prismaMock.sessionCard.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects a contract manager equal to the creator", async () => {
+    const res = await POST(
+      postReq({
+        customerId: "c1",
+        scheduledAt: "2026-11-25T10:00:00",
+        contractManagerId: OWNER.id,
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("سازنده");
+    expect(prismaMock.sessionCard.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects a contract manager equal to a co-advisor", async () => {
+    prismaMock.user.findMany.mockImplementation(async ({ where }: { where?: { id?: { in?: string[] } } }) => {
+      const ids = where?.id?.in ?? [];
+      return ids.map((id: string) => ({ id }));
+    });
+    const res = await POST(
+      postReq({
+        customerId: "c1",
+        scheduledAt: "2026-11-25T10:00:00",
+        cooperatingAdvisorIds: ["a", "b"],
+        contractManagerId: "b",
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("همکار");
     expect(prismaMock.sessionCard.create).not.toHaveBeenCalled();
   });
 

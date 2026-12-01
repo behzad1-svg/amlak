@@ -246,13 +246,23 @@ export const sessionCardCreateSchema = z.object({
   rentAmountToman: z.string().regex(/^[0-9]*$/, "اجاره فقط عدد").optional().nullable(),
   intent: z.string().max(100).optional().nullable(),
   sellerShiriniToman: z.string().regex(/^[0-9]*$/, "شیرینی فقط عدد").optional().nullable(),
-  cooperatingAdvisorIds: z.array(z.string().min(1)).max(3, "حداکثر ۳ مشاور همکار").optional(),
+  // سقف ۳ همکار اینجا نیست — بعد از یکتاسازی (normalizeCoAdvisorIds) در روت
+  // با validateSessionCardParticipants چک می‌شود (یافته m-17).
+  cooperatingAdvisorIds: z.array(z.string().min(1)).optional(),
   contractManagerId: z.string().optional().nullable(),
   depositPaid: z.boolean().optional().nullable(),
   depositMethod: z.enum(["POS", "CARD"]).optional().nullable(),
   paymentTerms: z.string().max(2000).optional().nullable(),
   notes: z.string().max(5000).optional().nullable(),
-  outcome: z.enum(["SUCCESSFUL", "UNSUCCESSFUL"]).optional().nullable(),
+  // S-2 (تصمیم بهزاد ۱۴۰۵/۰۹/۱۱): نتیجهٔ جلسه فقط بعد از برگزاری جلسه ثبت
+  // می‌شود — ساخت کارت با نتیجهٔ از پیش تعیین‌شده رد می‌شود (۴۰۰).
+  outcome: z
+    .enum(["SUCCESSFUL", "UNSUCCESSFUL"])
+    .optional()
+    .nullable()
+    .refine((v) => v == null, {
+      message: "نتیجه جلسه فقط بعد از برگزاری جلسه ثبت می‌شود",
+    }),
 });
 
 /// مدیر: تغییر وضعیت + نظر؛ سازنده فقط لغو کارت خودش (status=CANCELLED)
@@ -268,7 +278,8 @@ export const sessionCardUpdateSchema = z.object({
   rentAmountToman: z.string().regex(/^[0-9]*$/, "اجاره فقط عدد").optional().nullable(),
   intent: z.string().max(100).optional().nullable(),
   sellerShiriniToman: z.string().regex(/^[0-9]*$/, "شیرینی فقط عدد").optional().nullable(),
-  cooperatingAdvisorIds: z.array(z.string().min(1)).max(3, "حداکثر ۳ مشاور همکار").optional(),
+  // سقف ۳ همکار اینجا نیست — بعد از یکتاسازی در روت چک می‌شود (یافته m-17).
+  cooperatingAdvisorIds: z.array(z.string().min(1)).optional(),
   contractManagerId: z.string().optional().nullable(),
   depositPaid: z.boolean().optional().nullable(),
   depositMethod: z.enum(["POS", "CARD"]).optional().nullable(),

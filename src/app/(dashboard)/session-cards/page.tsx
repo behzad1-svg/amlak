@@ -348,7 +348,9 @@ export default function SessionCardsPage() {
       depositMethod: depositPaid === "paid" ? (depositMethod || null) : null,
       paymentTerms: paymentTerms.trim() || null,
       notes: notes.trim() || null,
-      outcome: outcome || null,
+      // S-2: نتیجه فقط در ویرایش (بعد از برگزاری جلسه) فرستاده می‌شود؛
+      // در ساخت، سرور هر مقدار غیر null را با ۴۰۰ رد می‌کند.
+      outcome: editingId ? outcome || null : null,
     };
     setSaving(true);
     try {
@@ -597,14 +599,18 @@ export default function SessionCardsPage() {
                 <Label htmlFor="sc-notes">توضیح شرایط جلسه</Label>
                 <Textarea id="sc-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="هر نکته‌ای که مدیر پیش از جلسه باید بداند..." className="mt-1" />
               </div>
-              <div>
-                <Label htmlFor="sc-outcome">نتیجه جلسه</Label>
-                <Select id="sc-outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)} className="mt-1">
-                  <option value="">بدون نتیجه</option>
-                  <option value="SUCCESSFUL">موفق</option>
-                  <option value="UNSUCCESSFUL">ناموفق</option>
-                </Select>
-              </div>
+              {/* S-2: نتیجه فقط بعد از برگزاری جلسه ثبت می‌شود — این انتخاب
+                  فقط در ویرایش کارت (نه در ساخت) نشان داده می‌شود. */}
+              {editingId && (
+                <div>
+                  <Label htmlFor="sc-outcome">نتیجه جلسه</Label>
+                  <Select id="sc-outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)} className="mt-1">
+                    <option value="">بدون نتیجه</option>
+                    <option value="SUCCESSFUL">موفق</option>
+                    <option value="UNSUCCESSFUL">ناموفق</option>
+                  </Select>
+                </div>
+              )}
               <div className="flex gap-2">
                 <Button onClick={submit} disabled={saving}>{saving ? "در حال ذخیره..." : editingId ? "ذخیره ویرایش" : "ثبت کارت جلسه"}</Button>
                 <Button variant="outline" onClick={closeForm}>انصراف</Button>
@@ -623,7 +629,7 @@ export default function SessionCardsPage() {
         </div>
 
         {filtered.length === 0 ? (
-          <p className="text-zinc-400">{list.length === 0 ? "کارت جلسه‌ای ندارید" : "در این دسته کارتی نیست"}</p>
+          <p className="text-zinc-400">{list.length === 0 ? "هنوز کارت جلسه‌ای ثبت نشده است" : "کارت جلسه‌ای با این فیلترها یافت نشد"}</p>
         ) : (
           filtered.map((c) => {
             const expanded = expandedId === c.id;

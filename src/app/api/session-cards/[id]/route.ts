@@ -5,7 +5,7 @@ import { sessionCardUpdateSchema } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
 import { createAuditLog } from "@/lib/audit";
 import { canAccessCustomer, hasRestrictedAccess } from "@/lib/access";
-import { normalizeCoAdvisorIds } from "@/lib/sessionCards";
+import { normalizeCoAdvisorIds, validateSessionCardParticipants } from "@/lib/sessionCards";
 
 const CARD_INCLUDE = {
   customer: { select: { id: true, name: true, phone: true } },
@@ -101,6 +101,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       });
       if (!cm || !cm.active || !cm.isContractManager)
         return NextResponse.json({ error: "مدیر قرارداد معتبر نیست" }, { status: 400 });
+    }
+    // سقف ۳ همکار روی فهرست یکتاشده + مدیر قرارداد ≠ سازنده/همکار (یافته m-17).
+    // وقتی فقط مدیر قرارداد عوض می‌شود، همکارهای فعلی کارت از دیتابیس خوانده می‌شوند.
+    if (cooperatingAdvisorIds !== undefined || (d.contractManagerId !== undefined && d.contractManagerId)) {
+      const effectiveCoIds =
+        cooperatingAdvisorIds ??
+        (await prisma.sessionCardCoAdvisor.findMany({ where: { sessionCardId: id }, select: { userId: true } })).map(
+          (r) => r.userId
+        );
+      const effectiveManagerId =
+        d.contractManagerId !== undefined ? d.contractManagerId : existing.contractManagerId;
+      const participantsError = validateSessionCardParticipants(existing.advisorId, effectiveCoIds, effectiveManagerId ?? null);
+      if (participantsError) return NextResponse.json({ error: participantsError }, { status: 400 });
     }
     const data: Record<string, unknown> = {};
     if (d.customerId !== undefined) data.customerId = d.customerId;

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { apiJson, errorMessage } from "@/lib/api";
 import { formatBytes, formatDateTime } from "@/lib/utils";
+import { formatJalaliShort } from "@/lib/jalali";
 import { ACTIVITY_TYPE_LABELS } from "@/lib/constants";
 
 type Breakdown = {
@@ -242,7 +243,7 @@ export default function AdminPage() {
                       <span className="rounded bg-[var(--paper-2)] border border-[var(--line)] px-1.5 py-0.5 text-[11px]">
                         {ACTIVITY_TYPE_LABELS[a.type] ?? a.type}
                       </span>
-                      <span className="text-[var(--ink-3)]">{new Date(a.createdAt).toLocaleDateString("fa-IR")}</span>
+                      <span className="text-[var(--ink-3)]">{formatJalaliShort(a.createdAt)}</span>
                       {a.customer && (
                         <Link href={`/customers/${a.customer.id}`} className="text-[var(--sea)] hover:underline">
                           {a.customer.name}

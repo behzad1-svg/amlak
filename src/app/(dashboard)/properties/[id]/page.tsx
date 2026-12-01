@@ -25,7 +25,7 @@ import { formatDate, toEnDigits, toFaDigits } from "@/lib/utils";
 import { VisitReportButtons, VisitRatingPicker, type VisitRating } from "@/components/viewings/VisitReport";
 import { MoneyText } from "@/components/ui/MoneyText";
 import { formatTomanWithWords } from "@/lib/money";
-import { calcPerMetre, calcTotal } from "@/lib/pricePerSqm";
+import { baseSizeForPerSqm, calcPerMetre, calcTotal, cardPerSqmToman } from "@/lib/pricePerSqm";
 import {
   PROPERTY_TYPE_LABELS,
   DEAL_TYPE_LABELS,
@@ -392,11 +392,16 @@ export default function PropertyDetailPage() {
   if (!p) return <PageSkeleton rows={4} />;
 
   const isSale = p.dealType === "SALE";
-  // متراژ مبنا برای متری: زمین/ویلا/کلنگی → متراژ زمین، بقیه → متراژ
-  const detailBaseSize =
-    p.type === "VILLA" || p.type === "KOLANGI" || p.type === "LAND" ? p.landSizeSqm : p.sizeSqm;
-  const detailPerMetre =
-    isSale && p.salePriceToman && detailBaseSize ? Math.round(Number(p.salePriceToman) / detailBaseSize) : null;
+  // متراژ مبنا و متری با هلپر مشترک (یافته m-14) — ویلا/زمینِ بدون متراژ زمین
+  // هم از متراژ بنا متری می‌گیرد.
+  const detailBaseSize = baseSizeForPerSqm(p.type, p.sizeSqm, p.landSizeSqm);
+  const detailPerMetre = cardPerSqmToman({
+    dealType: p.dealType,
+    type: p.type,
+    salePriceToman: p.salePriceToman,
+    sizeSqm: p.sizeSqm,
+    landSizeSqm: p.landSizeSqm,
+  });
   const perMetreWords = pricePerSqm ? formatTomanWithWords(pricePerSqm).words : "";
   // محاسبه دوطرفه قیمت کل و متری در ویرایش، مثل محاسبه خودکار کمیسیون
   function onEditSalePrice(v: string) {

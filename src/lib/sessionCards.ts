@@ -2,7 +2,8 @@
 export const MAX_SESSION_CARD_CO_ADVISORS = 3;
 
 /// یکتاسازی فهرست مشاورهای همکار: خالی‌ها و سازنده کارت حذف، ترتیب حفظ.
-/// سقف ۳ نفر با اسکیمای Zod اعمال، نه اینجا.
+/// سقف ۳ نفر اینجا اعمال نمی‌شود — بعد از یکتاسازی با
+/// validateSessionCardParticipants چک می‌شود (یافته m-17).
 export function normalizeCoAdvisorIds(input: unknown, creatorId?: string): string[] {
   if (!Array.isArray(input)) return [];
   const seen = new Set<string>();
@@ -16,6 +17,29 @@ export function normalizeCoAdvisorIds(input: unknown, creatorId?: string): strin
   }
   return out;
 }
+
+/**
+ * اعتبارسنجی شرکت‌کننده‌های کارت جلسه — بعد از یکتاسازی (یافته m-17):
+ * - سقف ۳ مشاور همکار روی فهرست یکتاشده شمرده می‌شود، نه آرایهٔ خام؛
+ * - مدیر قرارداد نه سازندهٔ کارت است، نه یکی از مشاورهای همکار.
+ * null یعنی معتبر؛ در غیر این صورت پیام خطای فارسی.
+ */
+export function validateSessionCardParticipants(
+  creatorId: string,
+  cooperatingAdvisorIds: readonly string[],
+  contractManagerId: string | null | undefined
+): string | null {
+  if (cooperatingAdvisorIds.length > MAX_SESSION_CARD_CO_ADVISORS) {
+    return "حداکثر ۳ مشاور همکار";
+  }
+  if (contractManagerId) {
+    if (contractManagerId === creatorId) return "مدیر قرارداد نمی‌تواند سازندهٔ کارت باشد";
+    if (cooperatingAdvisorIds.includes(contractManagerId))
+      return "مدیر قرارداد نمی‌تواند مشاور همکار باشد";
+  }
+  return null;
+}
+
 /// نتیجه جلسه — فیلتر بخش «کارت‌های جلسه» در صفحه معامله‌ها
 export type SessionCardOutcomeFilter = "all" | "SUCCESSFUL" | "UNSUCCESSFUL" | "none";
 

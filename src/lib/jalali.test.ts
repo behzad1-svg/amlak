@@ -69,7 +69,9 @@ describe("formatJalaliShort", () => {
 
 describe("formatJalaliDateTime", () => {
   it("formats date and time", () => {
-    expect(formatJalaliDateTime(new Date(2026, 10, 16, 14, 30))).toBe("۱۴۰۵/۰۸/۲۵ ۱۴:۳۰");
+    // 2026-11-16T11:00:00Z یعنی ۱۴:۳۰ به وقت تهران؛ ورودی مطلق است تا تست
+    // به منطقهٔ زمانی اجراکننده وابسته نباشد (خروجی موردانتظار بدون تغییر).
+    expect(formatJalaliDateTime(new Date("2026-11-16T11:00:00Z"))).toBe("۱۴۰۵/۰۸/۲۵ ۱۴:۳۰");
     expect(formatJalaliDateTime(null)).toBe("—");
   });
 });

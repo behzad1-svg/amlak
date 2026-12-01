@@ -40,18 +40,18 @@ export async function POST(req: NextRequest) {
 
   const row = await prisma.passwordResetCode.findUnique({ where: { phone } });
   if (!row || row.expiresAt.getTime() <= Date.now()) {
-    if (row) await prisma.passwordResetCode.delete({ where: { phone } }).catch(() => {});
+    if (row) await prisma.passwordResetCode.delete({ where: { phone } }).catch((e) => console.error("[forgot-password] cleanup of expired reset code failed:", e));
     return fail();
   }
   if (row.attempts >= RESET_CODE_MAX_ATTEMPTS) {
-    await prisma.passwordResetCode.delete({ where: { phone } }).catch(() => {});
+    await prisma.passwordResetCode.delete({ where: { phone } }).catch((e) => console.error("[forgot-password] cleanup of max-attempt reset code failed:", e));
     return fail();
   }
   const ok = await verifyPassword(code, row.codeHash);
   if (!ok) {
     const attempts = row.attempts + 1;
     if (attempts >= RESET_CODE_MAX_ATTEMPTS) {
-      await prisma.passwordResetCode.delete({ where: { phone } }).catch(() => {});
+      await prisma.passwordResetCode.delete({ where: { phone } }).catch((e) => console.error("[forgot-password] cleanup of max-attempt reset code failed:", e));
     } else {
       await prisma.passwordResetCode.update({ where: { phone }, data: { attempts } });
     }

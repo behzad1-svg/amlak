@@ -4,6 +4,7 @@
 // تومان‌ها (تا ده‌ها میلیارد) از دست نرود.
 
 import { getTodayJalali, jalaliToGregorian, MONTH_NAMES, toPersianDigits } from "./jalali";
+import { dealTotalCommission } from "./shares";
 
 export type DealListItem = {
   id: string;
@@ -40,12 +41,25 @@ export function dealContractAmount(deal: DealListItem): bigint {
     : toBigInt(deal.dealSalePriceToman);
 }
 
-/** کمیسیون کل معامله: فیلد جمع قدیمی، وگرنه جمع دو طرف. */
-export function dealCommissionTotal(deal: DealListItem): bigint {
-  if (deal.commissionToman != null && deal.commissionToman !== "") {
-    return toBigInt(deal.commissionToman);
+function toBigIntOrNull(value: string | number | null | undefined): bigint | null {
+  if (value == null || value === "") return null;
+  try {
+    return BigInt(value);
+  } catch {
+    return null;
   }
-  return toBigInt(deal.sellerCommissionToman) + toBigInt(deal.buyerCommissionToman);
+}
+
+/** کمیسیون کل معامله — همان تعریف واحدِ dealTotalCommission در shares.ts:
+ *  جمع دو طرف وقتی دست‌کم یک طرف ثبت شده، وگرنه کمیسیون تک‌فیلدی قدیمی.
+ *  این تابع فقط ورودی رشته/عددِ لیست را به آن تبدیل می‌کند تا صفحه معامله‌ها،
+ *  خلاصه حسابداری و تقسیم سهم‌ها یک عدد ببینند (m-11). */
+export function dealCommissionTotal(deal: DealListItem): bigint {
+  return dealTotalCommission({
+    commissionToman: toBigIntOrNull(deal.commissionToman),
+    sellerCommissionToman: toBigIntOrNull(deal.sellerCommissionToman),
+    buyerCommissionToman: toBigIntOrNull(deal.buyerCommissionToman),
+  });
 }
 
 /** دریافتی کل معامله: جمع دریافتی دو طرف. */

@@ -108,8 +108,11 @@ export default function DealsPage() {
   };
 
   useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // بارگذاری اولیه با تأخیر صفر است تا setState همگام در افکت نباشد (react-hooks/set-state-in-effect)
+    const t = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   // کارت‌های جلسه — جدا از لیست معامله‌ها می‌آیند؛ خطایش صفحه را خراب نمی‌کند
@@ -143,6 +146,8 @@ export default function DealsPage() {
 
   const showSkeleton = loading && deals.length === 0 && !loadError;
   const showEmpty = !loading && !loadError && filtered.length === 0;
+  // حالت خالی: با فیلتر فعال «یافت نشد»، بدون فیلتر «هنوز ثبت نشده است»
+  const hasActiveFilters = !!(filters.search || filters.status || filters.dealType || filters.agentId);
 
   function clearFilters() {
     setFilters({ ...emptyFilters });
@@ -284,12 +289,12 @@ export default function DealsPage() {
               <Handshake className="size-5 text-[var(--ink-2)]" aria-hidden />
             </div>
             <div className="mt-3 text-[14px] font-bold">
-              {deals.length === 0 ? "هنوز معامله‌ای ثبت نشده است" : "معامله‌ای با این فیلترها یافت نشد"}
+              {hasActiveFilters ? "معامله‌ای با این فیلترها یافت نشد" : "هنوز معامله‌ای ثبت نشده است"}
             </div>
             <div className="mt-1 text-[13px] leading-6 text-[var(--ink-3)]">
               معامله از پرونده مشتری ثبت می‌شود؛ قیمت و کمیسیون در صفحه حسابداری ویرایش می‌شود.
             </div>
-            {deals.length > 0 && (
+            {hasActiveFilters && (
               <div className="mt-3 flex justify-center">
                 <Button variant="outline" onClick={clearFilters}>
                   پاک کردن فیلترها

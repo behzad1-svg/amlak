@@ -41,18 +41,18 @@ export async function POST(req: NextRequest) {
 
   const row = await prisma.passwordResetCode.findUnique({ where: { phone } });
   if (!row || !row.verifiedAt || row.expiresAt.getTime() <= Date.now()) {
-    if (row) await prisma.passwordResetCode.delete({ where: { phone } }).catch(() => {});
+    if (row) await prisma.passwordResetCode.delete({ where: { phone } }).catch((e) => console.error("[forgot-password] cleanup of expired reset code failed:", e));
     return fail();
   }
   if (row.attempts >= RESET_CODE_MAX_ATTEMPTS) {
-    await prisma.passwordResetCode.delete({ where: { phone } }).catch(() => {});
+    await prisma.passwordResetCode.delete({ where: { phone } }).catch((e) => console.error("[forgot-password] cleanup of max-attempt reset code failed:", e));
     return fail();
   }
   const ok = await verifyPassword(code, row.codeHash);
   if (!ok) {
     const attempts = row.attempts + 1;
     if (attempts >= RESET_CODE_MAX_ATTEMPTS) {
-      await prisma.passwordResetCode.delete({ where: { phone } }).catch(() => {});
+      await prisma.passwordResetCode.delete({ where: { phone } }).catch((e) => console.error("[forgot-password] cleanup of max-attempt reset code failed:", e));
     } else {
       await prisma.passwordResetCode.update({ where: { phone }, data: { attempts } });
     }
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
 
   const user = await prisma.user.findUnique({ where: { phone } });
   if (!user || !user.active) {
-    await prisma.passwordResetCode.delete({ where: { phone } }).catch(() => {});
+    await prisma.passwordResetCode.delete({ where: { phone } }).catch((e) => console.error("[forgot-password] cleanup of reset code for unknown/inactive user failed:", e));
     return fail();
   }
   await prisma.user.update({
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     data: { passwordHash: await hashPassword(newPassword) },
   });
   await invalidateUserTokens(user.id);
-  await prisma.passwordResetCode.delete({ where: { phone } }).catch(() => {});
+  await prisma.passwordResetCode.delete({ where: { phone } }).catch((e) => console.error("[forgot-password] cleanup of used reset code failed:", e));
   await createAuditLog({
     actorId: user.id,
     action: "PASSWORD_RESET_VIA_SMS",

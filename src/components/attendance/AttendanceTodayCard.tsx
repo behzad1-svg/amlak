@@ -11,8 +11,8 @@ import { Button } from "@/components/ui/Button";
 import { Input, Label, Select } from "@/components/ui/Input";
 import { JalaliDatePicker } from "@/components/ui/JalaliDatePicker";
 import { apiJson, ApiError, errorMessage } from "@/lib/api";
-import { toFaDigits } from "@/lib/utils";
-import { formatJalali } from "@/lib/jalali";
+import { toEnDigits, toFaDigits } from "@/lib/utils";
+import { formatJalali, formatTehranTime } from "@/lib/jalali";
 import {
   CHECKOUT_REASON_MAX,
   findOwnRow,
@@ -73,24 +73,14 @@ const STATUS_LABEL: Record<SessionStatus, string> = {
 
 function timeHHMM(iso: string | null): string {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("fa-IR", {
-    timeZone: "Asia/Tehran",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(iso));
+  return formatTehranTime(new Date(iso));
 }
 
-/** دقیقه‌های اکنون تهران — برای اینکه بدانیم ورود دیر است یا نه. */
+/** دقیقه‌های اکنون تهران — برای اینکه بدانیم ورود دیر است یا نه.
+ *  از همان هلپر ساعت تهران استفاده می‌کند تا قالب‌بندی زمان یکدست بماند. */
 function nowTehranMinutes(): number {
-  const p = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Tehran",
-    hour: "numeric",
-    minute: "numeric",
-    hourCycle: "h23",
-  }).formatToParts(new Date());
-  const get = (t: string) => Number(p.find((x) => x.type === t)?.value ?? 0);
-  return get("hour") * 60 + get("minute");
+  const [h, m] = toEnDigits(formatTehranTime(new Date())).split(":").map(Number);
+  return h * 60 + m;
 }
 
 function hhmmToMin(s: string): number {
@@ -139,6 +129,8 @@ export function AttendanceTodayCard() {
   // شناسهٔ کاربرِ واردشده — از /api/auth/me؛ کارتِ «حضور امروز» همیشه
   // مالِ همین کاربر است، چه مشاور باشد چه مدیر.
   const [meId, setMeId] = useState<string | null>(null);
+  // خرابی /api/auth/me — ثانویه است، ولی نباید کارت را بی‌صدا ناپدید کند
+  const [meFailed, setMeFailed] = useState(false);
   const [leaveDate, setLeaveDate] = useState<string | null>(null);
   const [leaveScope, setLeaveScope] = useState<LeaveScope>("FULL_DAY");
   const [leaveReason, setLeaveReason] = useState("");
@@ -162,10 +154,14 @@ export function AttendanceTodayCard() {
     try {
       const [d, m] = await Promise.all([
         apiJson<TodayData>("/api/attendance/today"),
-        apiJson<{ user?: { id: string } }>("/api/auth/me").catch(() => null),
+        apiJson<{ user?: { id: string } }>("/api/auth/me").catch((e) => {
+          console.error("[attendance] /api/auth/me failed:", e);
+          return null;
+        }),
       ]);
       setData(d);
       setLoadError(null);
+      setMeFailed(m === null);
       me = m?.user?.id;
       setMeId(me ?? null);
     } catch (e) {
@@ -349,6 +345,18 @@ export function AttendanceTodayCard() {
 
   if (loading) return null;
   if (loadError || !data) return null;
+  if (meFailed) {
+    return (
+      <Card className="p-4">
+        <p className="text-[13px] text-red-700">شناسه شما بارگذاری نشد — کارت حضور نمی‌تواند ردیف شما را پیدا کند.</p>
+        <div className="mt-2">
+          <Button size="sm" onClick={() => void load()}>
+            تلاش دوباره
+          </Button>
+        </div>
+      </Card>
+    );
+  }
   // کارتِ خودم: با شناسهٔ جلسه پیدا می‌شود. فقط وقتی فهرست یک‌نفره است
   // (مشاور: فقط خودش) ردیف اول همان خودم است؛ اگر شناسه معلوم نبود و
   // فهرست چندنفره بود، کارتِ مشاورِ دیگری را نشان نمی‌دهیم.

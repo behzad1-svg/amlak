@@ -19,7 +19,10 @@ export function AdvertiseButton({
   useEffect(() => {
     apiJson<{ advertisedToday?: boolean }>(`/api/properties/${propertyId}/advertise`)
       .then((d) => setDone(!!d.advertisedToday))
-      .catch(() => undefined);
+      .catch((e) => {
+        console.error("[advertise] today-status load failed:", e);
+        setMsg("وضعیت آگهی امروز بارگذاری نشد — دکمه ممکن است وضعیت درست را نشان ندهد.");
+      });
   }, [propertyId]);
 
   async function mark() {

@@ -153,6 +153,10 @@ export default function CustomerDetailPage() {
     needsManagerReview: "false", managerReviewReason: "",
   });
   const [error, setError] = useState("");
+  // خطای بارگذاری‌های ثانویه (تنظیمات/مشاورها) — صفحه اصلی را نمی‌اندازد، ولی بی‌صدا هم رد نمی‌شود
+  const [secondaryErrors, setSecondaryErrors] = useState<string[]>([]);
+  // خرابی بررسی شماره تکراری — هشدار تکراری نمی‌آید، ولی کاربر باید بداند بررسی انجام نشده
+  const [dupCheckFailed, setDupCheckFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activityText, setActivityText] = useState("");
@@ -288,16 +292,35 @@ export default function CustomerDetailPage() {
     setFollowUps(Array.isArray(r) ? r : []);
   }
 
+  // بارگذاری‌های ثانویه — خرابی‌شان با لاگ + پیام کوچک نشان داده می‌شود، نه لیست خالیِ بی‌صدا
+  const SETTINGS_LOAD_MSG = "تنظیمات (مناطق، نوع ملک، برچسب‌ها) بارگذاری نشد — فیلدهای وابسته خالی‌اند.";
+  const AGENTS_LOAD_MSG = "فهرست مشاورها بارگذاری نشد — انتقال و تخصیص در دسترس نیست.";
+  async function loadSecondary() {
+    try {
+      const d = await apiJson<{ regions?: string[]; propertyTypes?: { value: string; label: string }[]; customerTags?: string[] }>("/api/settings");
+      if (d.regions) setRegions(d.regions);
+      if (d.propertyTypes) setPropertyTypes(d.propertyTypes);
+      if (d.customerTags) setCustomerTags(d.customerTags);
+      setSecondaryErrors((prev) => prev.filter((m) => m !== SETTINGS_LOAD_MSG));
+    } catch (e) {
+      console.error("[customer] settings load failed:", e);
+      setSecondaryErrors((prev) => (prev.includes(SETTINGS_LOAD_MSG) ? prev : [...prev, SETTINGS_LOAD_MSG]));
+    }
+    try {
+      const d = await apiJson<{ id: string; name: string; role: string; active?: boolean }[]>("/api/users");
+      if (Array.isArray(d)) setAgents(d.filter((u) => u.active !== false));
+      setSecondaryErrors((prev) => prev.filter((m) => m !== AGENTS_LOAD_MSG));
+    } catch (e) {
+      console.error("[customer] agents load failed:", e);
+      setSecondaryErrors((prev) => (prev.includes(AGENTS_LOAD_MSG) ? prev : [...prev, AGENTS_LOAD_MSG]));
+    }
+  }
+
   useEffect(() => {
     // بارگذاری اولیهٔ داده — الگوی استاندارد صفحه‌های کلاینتی
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
-    apiJson<{ regions?: string[]; propertyTypes?: { value: string; label: string }[]; customerTags?: string[] }>("/api/settings")
-      .then((d) => { if (d.regions) setRegions(d.regions); if (d.propertyTypes) setPropertyTypes(d.propertyTypes); if (d.customerTags) setCustomerTags(d.customerTags); })
-      .catch(() => {});
-    apiJson<{ id: string; name: string; role: string; active?: boolean }[]>("/api/users")
-      .then((d) => { if (Array.isArray(d)) setAgents(d.filter((u) => u.active !== false)); })
-      .catch(() => {});
+    void loadSecondary();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -319,8 +342,12 @@ export default function CustomerDetailPage() {
           const list = Array.isArray(d) ? d : (d.customers ?? []);
           const hit = list.find((x) => x.phone === phone && x.id !== id && (form.type === "OWNER" ? x.type === "OWNER" : x.type !== "OWNER"));
           setDup(hit ? { id: hit.id, name: hit.name } : null);
+          setDupCheckFailed(false);
         })
-        .catch(() => {});
+        .catch((e) => {
+          console.error("[customer] duplicate-phone check failed:", e);
+          setDupCheckFailed(true);
+        });
     }, 300);
     return () => { cancelled = true; clearTimeout(t); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -493,7 +520,9 @@ export default function CustomerDetailPage() {
     lostReasonDetail?: string | null;
     propertyId?: string | null;
   }) {
-    // ۱) اگر موفق و فایل انتخاب شده: معامله قطعی → فایل SOLD/RENTED و مشتری WON (فقط از مسیر معامله)
+    // ۱) اگر موفق و فایل انتخاب شده: معامله ثبت می‌شود — قطعی (COMPLETED، فایل
+    // SOLD/RENTED و مشتری WON) فقط برای مدیر؛ برای مشاور معامله در جریان (PENDING)
+    // ثبت می‌شود و تکمیل آن با مدیر است (M3؛ سرور هم COMPLETED غیرمدیر را PENDING می‌کند).
     if (payload.stage === "WON" && payload.propertyId) {
       try {
         await apiFetch("/api/deals", {
@@ -502,7 +531,7 @@ export default function CustomerDetailPage() {
           body: JSON.stringify({
             customerId: id,
             propertyId: payload.propertyId,
-            status: "COMPLETED",
+            status: isOwner ? "COMPLETED" : "PENDING",
             notes: payload.notes || "موفق — از پروفایل مشتری ثبت شد",
           }),
         });
@@ -539,7 +568,7 @@ export default function CustomerDetailPage() {
     // ۳) یادداشت در تایم‌لاین فعالیت
     const actDesc =
       payload.stage === "WON"
-        ? `موفق${payload.notes ? `: ${payload.notes}` : ""}${payload.propertyId ? " — فایل تگ و بایگانی شد" : ""}`
+        ? `موفق${payload.notes ? `: ${payload.notes}` : ""}${payload.propertyId ? (isOwner ? " — فایل تگ و بایگانی شد" : " — معامله در انتظار تایید مدیر ثبت شد") : ""}`
         : `ناموفق (${payload.lostReasonCategory})${payload.lostReasonDetail ? `: ${payload.lostReasonDetail}` : ""}`;
     try {
       await apiFetch("/api/activities", {
@@ -557,7 +586,15 @@ export default function CustomerDetailPage() {
     }
 
     setOutcome(null);
-    setOutcomeMsg(payload.stage === "WON" ? "موفق ثبت شد — فایل بایگانی شد" : "ناموفق ثبت شد");
+    setOutcomeMsg(
+      payload.stage === "WON"
+        ? !payload.propertyId
+          ? "موفق ثبت شد"
+          : isOwner
+            ? "موفق ثبت شد — فایل بایگانی شد"
+            : "موفق ثبت شد — معامله در انتظار تایید مدیر است"
+        : "ناموفق ثبت شد"
+    );
     setTimeout(() => setOutcomeMsg(""), 3500);
     load();
   }
@@ -605,6 +642,12 @@ export default function CustomerDetailPage() {
       />
 
       {error && <div className="mx-4 sm:mx-6 mt-4 rounded-[12px] bg-[var(--pomegranate-soft)] px-3 py-2 text-sm text-[var(--pomegranate)]">{error}</div>}
+      {secondaryErrors.length > 0 && (
+        <div className="mx-4 sm:mx-6 mt-4 flex flex-wrap items-center gap-2 rounded-[12px] border border-[var(--amber-line)] bg-[var(--amber-soft)] px-3 py-2 text-sm text-[var(--amber)]" role="alert">
+          <span>{secondaryErrors.join(" ")}</span>
+          <button type="button" onClick={() => void loadSecondary()} className="font-bold underline">تلاش دوباره</button>
+        </div>
+      )}
       {outcomeMsg && <div className="mx-4 sm:mx-6 mt-4 rounded-[12px] bg-[var(--sea-soft)] px-3 py-2 text-sm text-[var(--sea)]">{outcomeMsg}</div>}
 
       {outcome && (
@@ -623,10 +666,15 @@ export default function CustomerDetailPage() {
             <h3 className="font-semibold mb-4">ویرایش اطلاعات</h3>
             <div className="grid gap-4 md:grid-cols-2">
               <div><Label htmlFor="f-name">نام و نام خانوادگی</Label><Input id="f-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1" /></div>
-              <div><Label htmlFor="f-phone">شماره تماس</Label><PhoneInput id="f-phone" value={form.phone} onChange={(e) => { setForm({ ...form, phone: e.target.value }); setDup(null); }} className="mt-1" />
+              <div><Label htmlFor="f-phone">شماره تماس</Label><PhoneInput id="f-phone" value={form.phone} onChange={(e) => { setForm({ ...form, phone: e.target.value }); setDup(null); setDupCheckFailed(false); }} className="mt-1" />
                 {dup && (
                   <div className="mt-2 flex items-start gap-1.5 rounded-[12px] border border-[var(--amber-line)] bg-[var(--amber-soft)] px-2.5 py-2 text-[12px] text-[var(--amber)]">
                     <AlertTriangle className="h-4 w-4 shrink-0" /> این شماره قبلاً برای «{dup.name}» ثبت شده است.
+                  </div>
+                )}
+                {dupCheckFailed && !dup && (
+                  <div className="mt-2 flex items-start gap-1.5 rounded-[12px] border border-[var(--amber-line)] bg-[var(--amber-soft)] px-2.5 py-2 text-[12px] text-[var(--amber)]" role="alert">
+                    <AlertTriangle className="h-4 w-4 shrink-0" /> بررسی شماره تکراری انجام نشد — ممکن است این شماره تکراری باشد؛ پیش از ذخیره بررسی کنید.
                   </div>
                 )}
               </div>

@@ -72,6 +72,7 @@ export default function NewCustomerPage() {
   const [ownerDismissedFor, setOwnerDismissedFor] = useState("");
   const [areas, setAreas] = useState<string[]>(() => savedDraft?.areas ?? []);
   const [error, setError] = useState("");
+  const [followUpWarning, setFollowUpWarning] = useState(false);
   const [optionsError, setOptionsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const upd = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -165,6 +166,7 @@ export default function NewCustomerPage() {
   // overrides.name: تبدیل دستی مالک — نام از رکورد مالک می‌آید و state فرم هنوز به‌روز نشده است
   async function doSubmit(overrides?: { name?: string }) {
     setError("");
+    setFollowUpWarning(false);
     setLoading(true);
     const dealType = form.preferredDealType;
     const body: Record<string, unknown> = { name: overrides?.name ?? form.name, phone: form.phone, type: form.type, stage: "INITIAL_CONTACT" };
@@ -186,8 +188,15 @@ export default function NewCustomerPage() {
     if (form.description) body.description = form.description;
     if (form.nextFollowUpAt) body.nextFollowUpAt = form.nextFollowUpAt;
     if (role === "OWNER" && form.assignedAgentId) body.assignedAgentId = form.assignedAgentId;
+    let followUpFailed = false;
     try {
-      await apiFetch("/api/customers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const res = await apiFetch("/api/customers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      try {
+        const data = (await res.json()) as { warnings?: unknown };
+        followUpFailed = Array.isArray(data.warnings) && data.warnings.includes("followUpFailed");
+      } catch {
+        // بدنه خوانده نشد — مشتری ساخته شده، ادامه می‌دهیم
+      }
     } catch (e) {
       setError(errorMessage(e));
       setLoading(false);
@@ -197,6 +206,12 @@ export default function NewCustomerPage() {
       localStorage.removeItem(DRAFT_KEY);
     } catch {
       // پاک نشدن پیش نویس مانع رفتن به فهرست نیست
+    }
+    if (followUpFailed) {
+      // مشتری ساخته شد ولی پیگیری ثبت نشد — به‌جای رفتن به فهرست، هشدار را همین‌جا نشان بده
+      setFollowUpWarning(true);
+      setLoading(false);
+      return;
     }
     router.push("/customers");
   }
@@ -210,6 +225,12 @@ export default function NewCustomerPage() {
         <div className="mx-6 mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
           <span className="flex-1">{"گزینه\u200Cهای فرم بارگذاری نشد"}: {optionsError}</span>
           <Button size="sm" variant="outline" onClick={() => void loadOptions()}>تلاش دوباره</Button>
+        </div>
+      )}
+      {followUpWarning && (
+        <div className="mx-6 mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800" role="alert">
+          <span className="flex-1">مشتری ساخته شد، ولی پیگیری بعدی ثبت نشد — از صفحهٔ مشتری پیگیری را دوباره ثبت کنید.</span>
+          <Button size="sm" variant="outline" onClick={() => router.push("/customers")}>رفتن به فهرست مشتری‌ها</Button>
         </div>
       )}
       <form onSubmit={submit} className="p-6 max-w-2xl space-y-4">
