@@ -27,7 +27,7 @@ const FOCUSABLE_SELECTOR =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 const CENTER_PANEL_CLASS =
-  "relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[16px] border border-[var(--line)] bg-white p-5 shadow-xl";
+  "relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[16px] border border-[var(--line)] bg-white p-5 shadow-xl modal-panel";
 
 export function Modal({
   onClose,
@@ -98,7 +98,7 @@ export function Modal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <button type="button" className="absolute inset-0 bg-black/40" onClick={closeOnOverlayClick ? () => onCloseRef.current() : undefined} aria-label="بستن" />
+      <button type="button" className="absolute inset-0 bg-black/40 modal-overlay" onClick={closeOnOverlayClick ? () => onCloseRef.current() : undefined} aria-label="بستن" />
       <div
         ref={panelRef}
         role="dialog"

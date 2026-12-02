@@ -153,7 +153,7 @@ export function JalaliDatePicker({
           layout="popover"
           onClose={() => setOpen(false)}
           ariaLabel="انتخاب تاریخ"
-          panelClassName="absolute z-40 mt-2 w-72 rounded-[16px] border border-[var(--line)] bg-white p-3 shadow-[0_8px_24px_rgba(22,26,36,0.12)] right-0"
+          panelClassName="absolute z-40 mt-2 w-72 rounded-[16px] border border-[var(--line)] bg-white p-3 shadow-[0_8px_24px_rgba(22,26,36,0.12)] dropdown-panel right-0"
           autoFocus={false}
           lockScroll={false}
           trapFocus={false}

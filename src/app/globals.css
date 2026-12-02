@@ -1,5 +1,22 @@
 @import "tailwindcss";
 
+/* Emil Kowalski skills — توکن‌های حرکتی (emil-design-eng) */
+@theme {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* همهٔ transition-* های پیش‌فرض به‌جای ease ضعیف تیلویند از ease-out قوی استفاده می‌کنند */
+  --default-transition-timing-function: var(--ease-out);
+}
+
+/* Press feedback — هر دکمه موقع لمس کمی کوچک می‌شود (apple-design: بازخورد روی pointer-down) */
+@utility pressable {
+  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), box-shadow 150ms var(--ease-out), opacity 150ms var(--ease-out);
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
 :root {
   --paper: #FFFCFB;
   --paper-2: #F6EFE6;
@@ -28,7 +45,7 @@
 
 * { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
 
 body {
   background: var(--paper);
@@ -36,6 +53,7 @@ body {
   font-family: var(--font-vazir), system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Focus */
@@ -50,6 +68,16 @@ body {
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  html { scroll-behavior: auto !important; }
+}
+
+/* mobile-native: لمس سریع و بدون فلش خاکستری؛ متن دکمه با لمس طولانی انتخاب نمی‌شود */
+button, a, [role="button"] { touch-action: manipulation; }
+button { -webkit-user-select: none; user-select: none; }
+
+/* mobile-native: سافاری روی ورودی کوچک‌تر از 16px زوم می‌کند و برنمی‌گردد */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px; }
 }
 
 /* تم تاریک — با data-theme="dark" روی html فعال است */
@@ -195,4 +223,31 @@ body {
 .login-dot-pattern {
   background-image: radial-gradient(circle at 30% 20%, white 1px, transparent 1px);
   background-size: 18px 18px;
+}
+/* ورود مودال — سطح گاه‌به‌گاه: ۲۰۰ms با ease-out، از scale(0.97) + محو (مودال وسط می‌ماند) */
+.modal-panel {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  @starting-style { opacity: 0; transform: scale(0.97); }
+}
+.modal-overlay {
+  transition: opacity 200ms var(--ease-out);
+  @starting-style { opacity: 0; }
+}
+
+/* ورود دراپ‌دان/پاپ‌اور — ۱۵۰ms با ease-out، از تریگر (بالا) */
+.dropdown-panel {
+  transform-origin: top center;
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+  @starting-style { opacity: 0; transform: scale(0.98) translateY(-4px); }
+}
+
+/* محو شدن پس‌زمینهٔ کشوی موبایل */
+.drawer-overlay {
+  transition: opacity 200ms var(--ease-out);
+  @starting-style { opacity: 0; }
+}
+
+/* mobile-native: پوستهٔ اپ ارتفاع دید واقعی (dvh) را دنبال می‌کند، نه بزرگ‌ترین ویوپورت (vh) */
+@supports (min-height: 100dvh) {
+  .min-h-screen { min-height: 100dvh; }
 }

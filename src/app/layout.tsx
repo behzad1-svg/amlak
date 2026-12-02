@@ -28,7 +28,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#145E5E",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#145E5E" },
+    { media: "(prefers-color-scheme: dark)", color: "#151A23" },
+  ],
+  viewportFit: "cover",
 };
 
 // async + headers() یعنی رندر داینامیک برای همهٔ صفحات — برای nonce لازم است:
