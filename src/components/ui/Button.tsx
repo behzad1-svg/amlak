@@ -24,7 +24,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none",
+        "inline-flex items-center justify-center gap-1.5 font-medium pressable disabled:opacity-50 disabled:pointer-events-none",
         variants[variant],
         sizes[size],
         className

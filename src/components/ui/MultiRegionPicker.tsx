@@ -98,7 +98,7 @@ export function MultiRegionPicker({
       </div>
 
       {open && (
-        <div className="absolute z-40 mt-1 w-full rounded-[12px] border border-[var(--line)] bg-white shadow-lg">
+        <div className="absolute z-40 mt-1 w-full rounded-[12px] border border-[var(--line)] bg-white shadow-lg dropdown-panel">
           <div className="border-b border-[var(--line)] p-2">
             <input
               ref={inputRef}

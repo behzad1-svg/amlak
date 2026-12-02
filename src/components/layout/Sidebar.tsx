@@ -34,7 +34,7 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
           </div>
         </div>
         {onClose && (
-          <button onClick={onClose} className="rounded-xl p-1.5 text-[var(--ink-3)] hover:bg-[var(--paper-2)] transition-colors lg:hidden" aria-label="بستن"><X className="h-5 w-5" /></button>
+          <button onClick={onClose} className="rounded-xl p-1.5 text-[var(--ink-3)] hover:bg-[var(--paper-2)] pressable lg:hidden" aria-label="بستن"><X className="h-5 w-5" /></button>
         )}
       </div>
 
