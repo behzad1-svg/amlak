@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { formatDate } from "@/lib/utils";
 import { apiFetch, errorMessage } from "@/lib/api";
+import { Toggle } from "@/components/ui/Toggle";
 
-/** فقط تیک «کارشناسی» — بدون توضیح اضافه */
+/** فقط کلید «کارشناسی» — بدون توضیح اضافه */
 export function AppraisalCheck({
   propertyId,
   isAppraised,
@@ -59,16 +60,10 @@ export function AppraisalCheck({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label className={`flex cursor-pointer select-none items-center gap-2 text-[13px] font-medium ${busy ? "opacity-60" : ""}`}>
-        <input
-          type="checkbox"
-          checked={on}
-          disabled={busy}
-          onChange={toggle}
-          className="h-4 w-4 rounded accent-emerald-600"
-        />
+      <span onClick={() => void toggle()} className={`flex cursor-pointer select-none items-center gap-2 text-[13px] font-medium ${busy ? "opacity-60" : ""}`}>
+        <Toggle checked={on} onChange={() => void toggle()} disabled={busy} label="کارشناسی" />
         کارشناسی
-      </label>
+      </span>
       {on && who?.name && (
         <span className="text-[12px] text-[var(--ink-3)]">
           {who.name}{who.at ? ` · ${formatDate(who.at)}` : ""}

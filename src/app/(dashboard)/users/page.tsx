@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { Toggle } from "@/components/ui/Toggle";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input, PasswordInput, PhoneInput, Select } from "@/components/ui/Input";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
@@ -219,34 +220,34 @@ export default function UsersPage() {
                 </div>
                 <div className="mt-2">
                   <div className="text-[12px] font-bold text-[var(--ink-3)] mb-1">دسترسی‌ها</div>
-                  <div className="flex flex-wrap gap-3">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2">
                     {PERMISSIONS.map((perm) => {
                       const checked = hasPermission({ role: u.role, permissions: u.permissions }, perm.key);
                       return (
-                        <label key={perm.key} className="flex items-center gap-1 text-[13px]">
-                          <input
-                            type="checkbox"
+                        <div key={perm.key} className="flex items-center justify-between gap-2 text-[13px] cursor-pointer" onClick={() => !(userBusy || u.role === "OWNER") && void patchUser(u.id, { permissions: { ...(u.permissions ?? {}), [perm.key]: !checked } }, "دسترسی به‌روز شد")}>
+                          <Toggle
                             checked={checked}
                             disabled={userBusy || u.role === "OWNER"}
-                            onChange={(e) => void patchUser(u.id, { permissions: { ...(u.permissions ?? {}), [perm.key]: e.target.checked } }, "دسترسی به‌روز شد")}
+                            onChange={(v) => void patchUser(u.id, { permissions: { ...(u.permissions ?? {}), [perm.key]: v } }, "دسترسی به‌روز شد")}
+                            label={perm.label}
                           />
-                          {perm.label}
-                        </label>
+                          <span className="min-w-0 flex-1 truncate" title={perm.label}>{perm.label}</span>
+                        </div>
                       );
                     })}
                   </div>
                   {u.role === "OWNER" && <p className="text-[11px] text-zinc-400 mt-1">مدیر همه دسترسی‌ها را دارد.</p>}
                 </div>
                 <div className="mt-2">
-                  <label className="flex items-center gap-1 text-[13px]">
-                    <input
-                      type="checkbox"
+                  <div className="flex items-center gap-2 text-[13px] cursor-pointer" onClick={() => !userBusy && void patchUser(u.id, { isContractManager: !(u.isContractManager ?? false) }, "مدیر قرارداد به‌روز شد")}>
+                    <Toggle
                       checked={u.isContractManager ?? false}
                       disabled={userBusy}
-                      onChange={(e) => void patchUser(u.id, { isContractManager: e.target.checked }, "مدیر قرارداد به‌روز شد")}
+                      onChange={(v) => void patchUser(u.id, { isContractManager: v }, "مدیر قرارداد به‌روز شد")}
+                      label="مدیر قرارداد"
                     />
                     مدیر قرارداد
-                  </label>
+                  </div>
                   <p className="text-[11px] text-zinc-400 mt-1">مدیر قرارداد فقط در کشوی مدیر قرارداد کارت جلسه دیده می‌شود و اعلان کارت جلسه را می‌گیرد؛ دسترسی دیگری نمی‌دهد.</p>
                 </div>
                 {pwFor === u.id && (
