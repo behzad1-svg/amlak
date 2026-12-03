@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/Button";
+import { Toggle } from "@/components/ui/Toggle";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input, Textarea, Select, Label, PhoneInput } from "@/components/ui/Input";
 import { Card } from "@/components/ui/Card";
@@ -747,7 +748,7 @@ export default function CustomerDetailPage() {
               )}
 
               <div><Label htmlFor="f-nextFollowUpAt">پیگیری بعدی (شمسی)</Label><div className="mt-1"><JalaliDatePicker id="f-nextFollowUpAt" value={form.nextFollowUpAt || null} onChange={(v) => setForm({ ...form, nextFollowUpAt: v ?? "" })} /></div></div>
-              <div className="flex items-center gap-2 pt-6"><input id="f-needsManagerReview" type="checkbox" checked={form.needsManagerReview === "true"} onChange={(e) => setForm({ ...form, needsManagerReview: e.target.checked ? "true" : "false" })} /><Label htmlFor="f-needsManagerReview">نیاز به بررسی مدیر</Label></div>
+              <div className="flex items-center gap-2 pt-6 cursor-pointer" onClick={() => setForm({ ...form, needsManagerReview: form.needsManagerReview === "true" ? "false" : "true" })}><Toggle checked={form.needsManagerReview === "true"} onChange={(v) => setForm({ ...form, needsManagerReview: v ? "true" : "false" })} label="نیاز به بررسی مدیر" /><Label>نیاز به بررسی مدیر</Label></div>
               {form.needsManagerReview === "true" && <div className="md:col-span-2"><Label htmlFor="f-managerReviewReason">دلیل بررسی</Label><Textarea id="f-managerReviewReason" value={form.managerReviewReason} onChange={(e) => setForm({ ...form, managerReviewReason: e.target.value })} className="mt-1" /></div>}
               {form.stage === "LOST" && <>
                 <div><Label htmlFor="f-lostReasonCategory">دلیل از دست رفتن</Label><Select id="f-lostReasonCategory" value={form.lostReasonCategory} onChange={(e) => setForm({ ...form, lostReasonCategory: e.target.value })} className="mt-1"><option value="">انتخاب کنید</option><option value="CUSTOMER_WITHDREW">منصرف شد</option><option value="PRICE_REJECTED">قیمت نپذیرفت</option><option value="NO_RESPONSE">پاسخ نمی‌دهد</option><option value="NO_SUITABLE_PROPERTY">فایل مناسب نبود</option><option value="OTHER">سایر</option></Select></div>

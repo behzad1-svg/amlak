@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/Button";
+import { Toggle } from "@/components/ui/Toggle";
 import { Badge } from "@/components/ui/Badge";
 import { DateText } from "@/components/ui/DateText";
 import { Input, Select } from "@/components/ui/Input";
@@ -297,12 +298,12 @@ export default function CustomersPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <label className="flex items-center gap-2 rounded-[12px] border border-[var(--line)] bg-white px-3 py-2 text-[12px]">
-              <input type="checkbox" checked={showLost} onChange={(e) => setShowLost(e.target.checked)} /> بایگانی
-            </label>
-            <label className="flex items-center gap-2 rounded-[12px] border border-[var(--line)] bg-white px-3 py-2 text-[12px]">
-              <input type="checkbox" checked={staleOnly} onChange={(e) => setStaleOnly(e.target.checked)} /> فقط راکدها
-            </label>
+            <div className="flex items-center gap-2 rounded-[12px] border border-[var(--line)] bg-white px-3 py-2 text-[12px] cursor-pointer" onClick={() => setShowLost((v) => !v)}>
+              <Toggle checked={showLost} onChange={setShowLost} label="بایگانی" /> بایگانی
+            </div>
+            <div className="flex items-center gap-2 rounded-[12px] border border-[var(--line)] bg-white px-3 py-2 text-[12px] cursor-pointer" onClick={() => setStaleOnly((v) => !v)}>
+              <Toggle checked={staleOnly} onChange={setStaleOnly} label="فقط راکدها" /> فقط راکدها
+            </div>
             <Link href="/customers/new"><Button><Plus className="h-4 w-4" /> مشتری جدید</Button></Link>
           </div>
         }

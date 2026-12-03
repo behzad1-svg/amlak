@@ -8,6 +8,7 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/Button";
+import { Toggle } from "@/components/ui/Toggle";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Input, Label, PhoneInput, Select, Textarea } from "@/components/ui/Input";
@@ -363,14 +364,14 @@ export default function PhonebookPage() {
               <Textarea id="pb-notes" value={form.notes} onChange={(e) => upd("notes", e.target.value)} rows={3} className="mt-1" />
             </div>
             <div className="flex flex-wrap gap-4 text-[13px]">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={form.isVip} onChange={(e) => upd("isVip", e.target.checked)} />
+              <div className="flex items-center gap-2 cursor-pointer" onClick={() => upd("isVip", !form.isVip)}>
+                <Toggle checked={form.isVip} onChange={(v) => upd("isVip", v)} label="مشتری مهم" />
                 مشتری مهم
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={form.isPinned} onChange={(e) => upd("isPinned", e.target.checked)} />
+              </div>
+              <div className="flex items-center gap-2 cursor-pointer" onClick={() => upd("isPinned", !form.isPinned)}>
+                <Toggle checked={form.isPinned} onChange={(v) => upd("isPinned", v)} label="پین شده" />
                 پین شده
-              </label>
+              </div>
             </div>
             <div className="flex gap-2">
               <Button type="submit" disabled={saving}>

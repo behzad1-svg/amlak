@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { Input, NumberInput, Select, Label, Textarea } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { Toggle } from "@/components/ui/Toggle";
 import { SearchSelect } from "@/components/ui/SearchSelect";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
 import { formatTomanWithWords } from "@/lib/money";
@@ -107,12 +108,12 @@ function CheckRow({
     isNewBuild: "نوساز",
   };
   return (
-    <div className="md:col-span-2 flex flex-wrap gap-x-5 gap-y-2 pt-1">
+    <div className="md:col-span-2 grid grid-cols-2 gap-x-4 gap-y-2 pt-1">
       {keys.map((k) => (
-        <label key={k} className="flex items-center gap-2 text-[13px] cursor-pointer">
-          <input type="checkbox" checked={flags[k]} onChange={(e) => onChange(k, e.target.checked)} />
-          {labels[k]}
-        </label>
+        <div key={k} className="flex items-center justify-between gap-2 text-[13px] cursor-pointer" onClick={() => onChange(k, !flags[k])}>
+          <Toggle checked={flags[k]} onChange={(v) => onChange(k, v)} label={labels[k]} />
+          <span className="min-w-0 flex-1 truncate" title={labels[k]}>{labels[k]}</span>
+        </div>
       ))}
     </div>
   );
@@ -626,14 +627,14 @@ export default function NewPropertyPage() {
               />
             )}
             <div className="md:col-span-2 flex items-center gap-2 pt-1 border-t border-[var(--line)] mt-1">
-              <label className="flex items-center gap-2 text-[13px] cursor-pointer">
-                <input
-                  type="checkbox"
+              <div className="flex items-center gap-2 text-[13px] cursor-pointer" onClick={() => upd("isAppraised", form.isAppraised === "true" ? "false" : "true")}>
+                <Toggle
                   checked={form.isAppraised === "true"}
-                  onChange={(e) => upd("isAppraised", e.target.checked ? "true" : "false")}
+                  onChange={(v) => upd("isAppraised", v ? "true" : "false")}
+                  label="فایل از قبل کارشناسی شده"
                 />
                 فایل از قبل کارشناسی شده (مشاور حضوری دیده)
-              </label>
+              </div>
             </div>
           </div>
         </div>
@@ -641,24 +642,24 @@ export default function NewPropertyPage() {
         <div className="rounded-[14px] border border-[var(--line)] bg-white p-4">
           <h3 className="text-[13px] font-bold mb-1">دسترسی کامل مشاورهای دیگر</h3>
           <p className="text-[12px] text-[var(--ink-3)] mb-3">
-            مشاورهای تیک‌خورده آدرس دقیق، نام و شماره مالک را می‌بینند. بقیه فقط اطلاعات جزئی فایل را می‌بینند.
+            مشاورهایی که کلید دسترسی‌شان روشن است آدرس دقیق، نام و شماره مالک را می‌بینند. بقیه فقط اطلاعات جزئی فایل را می‌بینند.
           </p>
-          <label className="mb-3 flex items-start gap-2 text-[13px] cursor-pointer">
-            <input type="checkbox" checked={isOfficeFile} onChange={(e) => setIsOfficeFile(e.target.checked)} className="mt-0.5" />
+          <div className="mb-3 flex items-start gap-2 text-[13px] cursor-pointer" onClick={() => setIsOfficeFile((v) => !v)}>
+            <Toggle checked={isOfficeFile} onChange={setIsOfficeFile} label="فایل دفتر" className="mt-0.5" />
             <span>
               <span className="font-bold">فایل دفتر</span>
-              <span className="block text-[12px] text-[var(--ink-3)]">همه مشاورها به اطلاعات کامل فایل دسترسی دارند؛ نیازی به تیک زدن تک‌تک مشاورها نیست.</span>
+              <span className="block text-[12px] text-[var(--ink-3)]">همه مشاورها به اطلاعات کامل فایل دسترسی دارند؛ نیازی به روشن کردن کلید تک‌تک مشاورها نیست.</span>
             </span>
-          </label>
+          </div>
           {agents.length === 0 ? (
             <p className="text-[13px] text-[var(--ink-3)]">مشاور دیگری در سیستم نیست.</p>
           ) : (
-            <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
               {agents.map((a) => (
-                <label key={a.id} className="flex items-center gap-2 text-[13px] cursor-pointer">
-                  <input type="checkbox" checked={accessUserIds.includes(a.id)} onChange={() => toggleAccess(a.id)} />
-                  {a.name}
-                </label>
+                <div key={a.id} className="flex items-center justify-between gap-2 text-[13px] cursor-pointer" onClick={() => toggleAccess(a.id)}>
+                  <Toggle checked={accessUserIds.includes(a.id)} onChange={() => toggleAccess(a.id)} label={a.name} />
+                  <span className="min-w-0 flex-1 truncate" title={a.name}>{a.name}</span>
+                </div>
               ))}
             </div>
           )}

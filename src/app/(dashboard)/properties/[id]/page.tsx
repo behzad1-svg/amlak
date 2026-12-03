@@ -12,6 +12,7 @@ import { Input, NumberInput, Select, Label, Textarea } from "@/components/ui/Inp
 import dynamic from "next/dynamic";
 import { SearchSelect } from "@/components/ui/SearchSelect";
 import { AppraisalCheck } from "@/components/properties/AppraisalCheck";
+import { Toggle } from "@/components/ui/Toggle";
 import { AdvertiseButton } from "@/components/properties/AdvertiseButton";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
@@ -640,30 +641,36 @@ export default function PropertyDetailPage() {
                 <div className="md:col-span-2 rounded-[12px] border border-[var(--line)] bg-[var(--paper-2)] p-3">
                   <div className="text-[13px] font-bold mb-1">دسترسی کامل مشاورهای دیگر</div>
                   <p className="text-[12px] text-[var(--ink-3)] mb-2">
-                    مشاورهای تیک‌خورده آدرس دقیق، نام و شماره مالک را می‌بینند. بقیه فقط اطلاعات جزئی فایل را می‌بینند.
+                    مشاورهایی که کلید دسترسی‌شان روشن است آدرس دقیق، نام و شماره مالک را می‌بینند. بقیه فقط اطلاعات جزئی فایل را می‌بینند.
                   </p>
-                  <label className="mb-2 flex items-start gap-2 text-[13px] cursor-pointer">
-                    <input type="checkbox" checked={isOfficeFile} onChange={(e) => setIsOfficeFile(e.target.checked)} className="mt-0.5" />
+                  <div className="mb-2 flex items-start gap-2 text-[13px] cursor-pointer" onClick={() => setIsOfficeFile((v) => !v)}>
+                    <Toggle checked={isOfficeFile} onChange={setIsOfficeFile} label="فایل دفتر" className="mt-0.5" />
                     <span>
                       <span className="font-bold">فایل دفتر</span>
-                      <span className="block text-[12px] text-[var(--ink-3)]">همه مشاورها به اطلاعات کامل فایل دسترسی دارند؛ نیازی به تیک زدن تک‌تک مشاورها نیست.</span>
+                      <span className="block text-[12px] text-[var(--ink-3)]">همه مشاورها به اطلاعات کامل فایل دسترسی دارند؛ نیازی به روشن کردن کلید تک‌تک مشاورها نیست.</span>
                     </span>
-                  </label>
+                  </div>
                   {accessCandidates.length === 0 ? (
                     <p className="text-[13px] text-[var(--ink-3)]">مشاور دیگری در سیستم نیست.</p>
                   ) : (
-                    <div className="flex flex-wrap gap-x-5 gap-y-2">
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-2">
                       {accessCandidates.map((a) => (
-                        <label key={a.id} className="flex items-center gap-2 text-[13px] cursor-pointer">
-                          <input
-                            type="checkbox"
+                        <div
+                          key={a.id}
+                          className="flex items-center justify-between gap-2 text-[13px] cursor-pointer"
+                          onClick={() =>
+                            setAccessUserIds((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))
+                          }
+                        >
+                          <Toggle
                             checked={accessUserIds.includes(a.id)}
                             onChange={() =>
                               setAccessUserIds((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))
                             }
+                            label={a.name}
                           />
-                          {a.name}
-                        </label>
+                          <span className="min-w-0 flex-1 truncate" title={a.name}>{a.name}</span>
+                        </div>
                       ))}
                     </div>
                   )}

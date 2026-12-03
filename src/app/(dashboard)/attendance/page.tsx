@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { Toggle } from "@/components/ui/Toggle";
 import { Input, Label, Select } from "@/components/ui/Input";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { useRole } from "@/hooks/useRole";
@@ -711,14 +712,14 @@ export default function AttendancePage() {
                 <Input id="att-e-end" dir="ltr" value={settingsDraft.eveningEnd} onChange={(e) => setSettingsDraft({ ...settingsDraft, eveningEnd: e.target.value })} placeholder="21:00" />
               </div>
             </div>
-            <label className="flex items-center gap-2 text-[13px]">
-              <input
-                type="checkbox"
+            <div className="flex items-center gap-2 text-[13px] cursor-pointer" onClick={() => setSettingsDraft({ ...settingsDraft, fridayOff: !settingsDraft.fridayOff })}>
+              <Toggle
                 checked={settingsDraft.fridayOff}
-                onChange={(e) => setSettingsDraft({ ...settingsDraft, fridayOff: e.target.checked })}
+                onChange={(v) => setSettingsDraft({ ...settingsDraft, fridayOff: v })}
+                label="جمعه روز غیرکاری است"
               />
               جمعه روز غیرکاری است
-            </label>
+            </div>
             <div className="flex gap-2">
               <Button disabled={saving} onClick={() => void saveSettings()}>{saving ? "در حال ذخیره…" : "ذخیره تنظیمات"}</Button>
               {settings && (
