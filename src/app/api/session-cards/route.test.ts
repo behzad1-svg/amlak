@@ -38,7 +38,7 @@ const prismaMock = vi.hoisted(() => ({
   customer: { findUnique: vi.fn() },
   property: { findUnique: vi.fn() },
   user: { findMany: vi.fn(), findUnique: vi.fn() },
-  sessionCard: { create: vi.fn() },
+  sessionCard: { create: vi.fn(), count: vi.fn() },
   activity: { create: vi.fn() },
   notification: { createMany: vi.fn() },
 }));
@@ -68,6 +68,9 @@ describe("POST /api/session-cards — two SMS: main manager + contract manager",
   beforeEach(() => {
     vi.clearAllMocks();
     setSession();
+    // SEC-05: شمارهٔ مدیر اصلی از env خوانده می‌شود؛ در تست همان شمارهٔ قبلی است.
+    process.env.MAIN_MANAGER_PHONE = ADIM.phone;
+    prismaMock.sessionCard.count.mockResolvedValue(0);
     smsMock.sendSms.mockResolvedValue(undefined);
     prismaMock.customer.findUnique.mockResolvedValue({
       id: "c1", name: "مشتری یک", deletedAt: null, assignedAgentId: OWNER.id,
@@ -295,5 +298,104 @@ describe("POST /api/session-cards — two SMS: main manager + contract manager",
     const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00" }));
     expect(res.status).toBe(401);
     expect(smsMock.sendSms).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/session-cards — daily cap (SEC-02)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setSession();
+    process.env.MAIN_MANAGER_PHONE = ADIM.phone;
+    smsMock.sendSms.mockResolvedValue(undefined);
+    prismaMock.customer.findUnique.mockResolvedValue({
+      id: "c1", name: "مشتری یک", deletedAt: null, assignedAgentId: OWNER.id,
+    });
+    prismaMock.user.findUnique.mockImplementation(async ({ where }: { where?: { id?: string; phone?: string } }) => {
+      if (where?.phone === ADIM.phone) return ADIM;
+      if (where?.id === ADIM.id) return ADIM;
+      if (where?.id === MANAGER.id) return MANAGER;
+      return null;
+    });
+    prismaMock.user.findMany.mockResolvedValue([{ id: OWNER.id }]);
+    prismaMock.sessionCard.create.mockResolvedValue({
+      id: "sc1", customerId: "c1", advisorId: OWNER.id, contractManagerId: MANAGER.id,
+      scheduledAt: new Date("2026-11-25T10:00:00Z"),
+    });
+    prismaMock.activity.create.mockResolvedValue({});
+    prismaMock.notification.createMany.mockResolvedValue({});
+  });
+
+  it("21st card in a Tehran day returns 429 and creates nothing", async () => {
+    prismaMock.sessionCard.count.mockResolvedValue(20);
+    const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00", contractManagerId: MANAGER.id }));
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toContain("۲۰ کارت");
+    expect(prismaMock.sessionCard.create).not.toHaveBeenCalled();
+    expect(prismaMock.customer.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("20th card in a day is still allowed", async () => {
+    prismaMock.sessionCard.count.mockResolvedValue(19);
+    const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00" }));
+    expect(res.status).toBe(201);
+    expect(prismaMock.sessionCard.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts only today's cards by this creator", async () => {
+    prismaMock.sessionCard.count.mockResolvedValue(0);
+    await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00" }));
+    expect(prismaMock.sessionCard.count).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          advisorId: OWNER.id,
+          createdAt: { gte: expect.any(Date) },
+        }),
+      })
+    );
+  });
+});
+
+describe("POST /api/session-cards — main manager phone from env (SEC-05)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setSession();
+    process.env.MAIN_MANAGER_PHONE = ADIM.phone;
+    prismaMock.sessionCard.count.mockResolvedValue(0);
+    smsMock.sendSms.mockResolvedValue(undefined);
+    prismaMock.customer.findUnique.mockResolvedValue({
+      id: "c1", name: "مشتری یک", deletedAt: null, assignedAgentId: OWNER.id,
+    });
+    prismaMock.user.findUnique.mockImplementation(async ({ where }: { where?: { id?: string; phone?: string } }) => {
+      if (where?.phone === ADIM.phone) return ADIM;
+      return null;
+    });
+    prismaMock.user.findMany.mockResolvedValue([{ id: OWNER.id }]);
+    prismaMock.sessionCard.create.mockResolvedValue({
+      id: "sc1", customerId: "c1", advisorId: OWNER.id,
+      scheduledAt: new Date("2026-11-25T10:00:00Z"),
+    });
+    prismaMock.activity.create.mockResolvedValue({});
+    prismaMock.notification.createMany.mockResolvedValue({});
+  });
+
+  it("looks the main manager up by the phone from MAIN_MANAGER_PHONE", async () => {
+    const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00" }));
+    expect(res.status).toBe(201);
+    expect(prismaMock.user.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { phone: ADIM.phone } })
+    );
+    expect(smsMock.sendSms).toHaveBeenCalledWith(ADIM.phone, SMS_TEXT);
+  });
+
+  it("fails loudly when MAIN_MANAGER_PHONE is unset — no silent SMS skip", async () => {
+    delete process.env.MAIN_MANAGER_PHONE;
+    try {
+      await expect(
+        POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00" }))
+      ).rejects.toThrow("MAIN_MANAGER_PHONE");
+    } finally {
+      process.env.MAIN_MANAGER_PHONE = ADIM.phone;
+    }
+    expect(prismaMock.sessionCard.create).not.toHaveBeenCalled();
   });
 });

@@ -169,6 +169,8 @@ model User {
   isContractManager Boolean @default(false)
   permissions  Json     @default("{}")
   tokenVersion Int      @default(1)
+  // SEC-01: آخرین فعالیت سمت سرور — validateSession نشست را بعد از ۲۰ دقیقه بی‌فعالیتی رد می‌کند؛ با throttle پنج‌دقیقه‌ای به‌روز می‌شود تا هر درخواست یک نوشتن در دیتابیس نشود. نیازمند prisma db push در دیپلوی است.
+  lastActivityAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

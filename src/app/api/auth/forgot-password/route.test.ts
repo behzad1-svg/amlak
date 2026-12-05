@@ -103,6 +103,42 @@ describe("POST /api/auth/forgot-password — درخواست کد", () => {
     expect(smsMock.sendVerificationCode).toHaveBeenCalledWith(PHONE, "123456");
   });
 
+  it("second code request preserves failed attempts from the first code (SEC-03)", async () => {
+    prismaMock.passwordResetCode.findUnique.mockResolvedValue(liveRow({ attempts: 3 }));
+    const res = await requestCode(postReq({ phone: PHONE }));
+    expect(res.status).toBe(200);
+    expect(prismaMock.passwordResetCode.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { phone: PHONE },
+        update: expect.objectContaining({ codeHash: "hashed-123456", attempts: 3, verifiedAt: null }),
+      })
+    );
+  });
+
+  it("a fresh code starts at 0 attempts when there is no live previous code (SEC-03)", async () => {
+    prismaMock.passwordResetCode.findUnique.mockResolvedValue(null);
+    const res = await requestCode(postReq({ phone: PHONE }));
+    expect(res.status).toBe(200);
+    expect(prismaMock.passwordResetCode.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({ attempts: 0 }),
+      })
+    );
+  });
+
+  it("an expired previous code does not carry its attempts into the new code (SEC-03)", async () => {
+    prismaMock.passwordResetCode.findUnique.mockResolvedValue(
+      liveRow({ attempts: 4, expiresAt: new Date(Date.now() - 1000) })
+    );
+    const res = await requestCode(postReq({ phone: PHONE }));
+    expect(res.status).toBe(200);
+    expect(prismaMock.passwordResetCode.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({ attempts: 0 }),
+      })
+    );
+  });
+
   it("without a configured SMS.ir template the code is stored but no SMS is attempted", async () => {
     state.templateId = null;
     const res = await requestCode(postReq({ phone: PHONE }));

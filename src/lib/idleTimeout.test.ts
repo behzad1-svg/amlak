@@ -4,6 +4,7 @@ import {
   IDLE_CHECK_INTERVAL_MS,
   IDLE_STORAGE_KEY,
   IDLE_TIMEOUT_MS,
+  SERVER_ACTIVITY_THROTTLE_MS,
   isIdleExpired,
   parseLastActivity,
   shouldRecordActivity,
@@ -17,6 +18,10 @@ describe("idle timeout constants", () => {
   it("check interval and throttle are 30 seconds", () => {
     expect(IDLE_CHECK_INTERVAL_MS).toBe(30 * 1000);
     expect(IDLE_ACTIVITY_THROTTLE_MS).toBe(30 * 1000);
+  });
+
+  it("server activity throttle is 5 minutes (SEC-01)", () => {
+    expect(SERVER_ACTIVITY_THROTTLE_MS).toBe(5 * 60 * 1000);
   });
 
   it("storage key is stable", () => {

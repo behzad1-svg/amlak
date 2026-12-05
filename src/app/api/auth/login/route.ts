@@ -96,6 +96,12 @@ export async function POST(req: NextRequest) {
 
   const token = await signToken({ userId: user.id, role: user.role, tokenVersion: user.tokenVersion });
 
+  // SEC-01: شروع ساعت بی‌فعالیتی سمت سرور از لحظهٔ ورود؛ خرابی‌اش ورود
+  // را خراب نمی‌کند (اولین validateSession هم با lastActivityAt خالی ثبت می‌کند).
+  await prisma.user
+    .update({ where: { id: user.id }, data: { lastActivityAt: new Date() } })
+    .catch(() => {});
+
   // ورود موفق: فقط شمارندهٔ خطاهای همان شماره پاک می‌شود تا چند خطای قدیمی باعث 429 نشوند؛
   // کلید ساده تلفن هم پاک می شود تا سطل های قدیمی (پیش از ترکیب کلید) باقی نمانند،
   // و سطل صرف تلفن هم تا حدس‌های ناموفقِ پیشین شماره را قفل نکند.
