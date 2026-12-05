@@ -3,6 +3,9 @@ import { SignJWT, jwtVerify } from "jose";
 export const COOKIE_NAME = "saj_token";
 export const TOKEN_EXPIRY_SECONDS = 60 * 60 * 24; // 24h
 
+/** حداقل طول JWT_SECRET — رمز کوتاه‌تر با حملهٔ آفلاینِ واژه‌نامه روی HS256 قابل جعل است (SEC-04). */
+export const JWT_SECRET_MIN_LENGTH = 32;
+
 export interface JWTPayload {
   userId: string;
   role: string;
@@ -12,6 +15,8 @@ export interface JWTPayload {
 export function getJwtSecret(): Uint8Array {
   const secret = process.env.JWT_SECRET;
   if (!secret) throw new Error("JWT_SECRET is not set — refusing to start with insecure fallback");
+  if (secret.length < JWT_SECRET_MIN_LENGTH)
+    throw new Error(`JWT_SECRET must be at least ${JWT_SECRET_MIN_LENGTH} characters — refusing to start with a weak secret`);
   return new TextEncoder().encode(secret);
 }
 

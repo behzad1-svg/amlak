@@ -14,10 +14,14 @@ const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS_IP = 20;
 const MAX_ATTEMPTS_PHONE = 5;
 const MAX_ATTEMPTS_PHONE_ONLY = 50;
+// SEC-03: سطل صرف تلفن برای بازیابی رمز سقف جداگانهٔ ۵ دارد — هر درخواست
+// کد یک پیامک هزینه‌دار است، پس سقف ۵۰ لاگین اینجا اعمال نمی‌شود.
+const MAX_FORGOT_PHONE_ONLY = 5;
 
-/** سقف هر کلید: IP بیست تلاش، سطل صرف تلفن پنجاه تلاش، بقیه (شماره تماس، ساده یا ترکیبی با IP) پنج تلاش. */
+/** سقف هر کلید: IP بیست تلاش، سطل صرف تلفن لاگین پنجاه تلاش، سطل صرف تلفن بازیابی رمز پنج تلاش، بقیه (شماره تماس، ساده یا ترکیبی با IP) پنج تلاش. */
 export function rateLimitForKey(key: string): number {
-  if (key.startsWith("login:phone-only:") || key.startsWith("forgot:phone-only:")) return MAX_ATTEMPTS_PHONE_ONLY;
+  if (key.startsWith("login:phone-only:")) return MAX_ATTEMPTS_PHONE_ONLY;
+  if (key.startsWith("forgot:phone-only:")) return MAX_FORGOT_PHONE_ONLY;
   if (key.startsWith("login:ip:") || key.startsWith("forgot:ip:")) return MAX_ATTEMPTS_IP;
   return MAX_ATTEMPTS_PHONE;
 }
@@ -34,7 +38,7 @@ export function forgotPhoneRateLimitKey(phone: string, ip: string | null): strin
 }
 
 /** کلید سطل صرف تلفن برای بازیابی رمز: forgot:phone-only:<phone> — مستقل
- *  از IP، سقف ۵۰؛ تا چرخش IP نتواند سقف ۵ تایی شماره را دور بزند. */
+ *  از IP، سقف ۵ (SEC-03)؛ تا چرخش IP نتواند سقف ۵ تایی شماره را دور بزند. */
 export function forgotPhoneOnlyRateLimitKey(phone: string): string {
   return `forgot:phone-only:${phone}`;
 }

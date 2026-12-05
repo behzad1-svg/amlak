@@ -11,6 +11,7 @@ import { clientIpFromHeaders } from "@/lib/clientIp";
 import { toEnDigits } from "@/lib/utils";
 import {
   FORGOT_RATE_LIMIT_MESSAGE,
+  RESET_CODE_MAX_ATTEMPTS,
   RESET_CODE_TTL_MS,
   checkForgotRateLimit,
   forgotRateLimitKeys,
@@ -44,9 +45,20 @@ export async function POST(req: NextRequest) {
   const code = generateResetCode();
   const codeHash = await hashPassword(code);
   const expiresAt = new Date(Date.now() + RESET_CODE_TTL_MS);
+  // SEC-03: شمارش تلاش‌های ناموفق بین کدهای متوالیِ یک شماره حفظ می‌شود —
+  // صدور کد تازه شمارش را صفر نمی‌کند، وگرنه هر کد ۵ حدس تازه می‌داد.
+  // فقط وقتی ردیف قبلی منقضی شده یا از پیش به سقف رسیده باشد (که در حالت
+  // عادی با بررسی کد حذف شده)، شمارش تازه از صفر شروع می‌شود.
+  const existing = await prisma.passwordResetCode.findUnique({ where: { phone } });
+  const preservedAttempts =
+    existing &&
+    existing.expiresAt.getTime() > Date.now() &&
+    existing.attempts < RESET_CODE_MAX_ATTEMPTS
+      ? existing.attempts
+      : 0;
   await prisma.passwordResetCode.upsert({
     where: { phone },
-    update: { codeHash, expiresAt, attempts: 0, verifiedAt: null },
+    update: { codeHash, expiresAt, attempts: preservedAttempts, verifiedAt: null },
     create: { phone, codeHash, expiresAt },
   });
 

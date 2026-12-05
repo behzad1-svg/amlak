@@ -36,10 +36,15 @@ describe("forgot-password rate limit keys", () => {
     expect(forgotPhoneOnlyRateLimitKey("09170000001")).toBe("forgot:phone-only:09170000001");
   });
 
-  it("caps forgot IP keys at 20, phone keys at 5, phone-only at 50", () => {
+  it("caps forgot IP keys at 20, phone keys at 5, phone-only at 5 (SEC-03)", () => {
     expect(rateLimitForKey("forgot:ip:1.2.3.4")).toBe(20);
     expect(rateLimitForKey("forgot:phone:09170000001:1.2.3.4")).toBe(5);
     expect(rateLimitForKey("forgot:phone:09170000001")).toBe(5);
-    expect(rateLimitForKey("forgot:phone-only:09170000001")).toBe(50);
+    expect(rateLimitForKey("forgot:phone-only:09170000001")).toBe(5);
+  });
+
+  it("login phone-only bucket is still 50 — only the forgot bucket is 5 (SEC-03)", () => {
+    expect(rateLimitForKey("login:phone-only:09170000001")).toBe(50);
+    expect(rateLimitForKey("forgot:phone-only:09170000001")).toBe(5);
   });
 });

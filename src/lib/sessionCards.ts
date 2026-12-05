@@ -1,6 +1,25 @@
 // مشاور همکار (تعاون) در کارت جلسه — حداکثر ۳ نفر
 export const MAX_SESSION_CARD_CO_ADVISORS = 3;
 
+/** سقف ساخت کارت جلسه در روز: ۲۰ کارت برای هر سازنده در هر روز تقویمی تهران (SEC-02) — هر کارت تا ۲ پیامک هزینه‌دار می‌فرستد. */
+export const MAX_SESSION_CARDS_PER_DAY = 20;
+
+/**
+ * شمارهٔ مدیر اصلی (محمد ادیم) — پیامک کارت جلسه همیشه به او هم می‌رود.
+ * از متغیر محیطی MAIN_MANAGER_PHONE خوانده می‌شود (SEC-05)؛ نبودنش
+ * استارت سرور (instrumentation) و ساخت کارت جلسه را با خطای واضح متوقف
+ * می‌کند تا پیامک بی‌صدا قطع نشود.
+ */
+export function getMainManagerPhone(): string {
+  const phone = process.env.MAIN_MANAGER_PHONE?.trim();
+  if (!phone) {
+    throw new Error(
+      "MAIN_MANAGER_PHONE is not set — set the main manager's mobile in .env.local (session-card SMS recipient)",
+    );
+  }
+  return phone;
+}
+
 /// یکتاسازی فهرست مشاورهای همکار: خالی‌ها و سازنده کارت حذف، ترتیب حفظ.
 /// سقف ۳ نفر اینجا اعمال نمی‌شود — بعد از یکتاسازی با
 /// validateSessionCardParticipants چک می‌شود (یافته m-17).

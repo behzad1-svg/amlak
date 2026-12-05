@@ -4,7 +4,8 @@ import { getSessionFromCookies } from "@/lib/auth";
 import { sessionCardCreateSchema, findInvalidQueryParam } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
 import { formatJalaliDateTime } from "@/lib/jalali";
-import { normalizeCoAdvisorIds, validateSessionCardParticipants } from "@/lib/sessionCards";
+import { getMainManagerPhone, MAX_SESSION_CARDS_PER_DAY, normalizeCoAdvisorIds, validateSessionCardParticipants } from "@/lib/sessionCards";
+import { tehranDayBounds } from "@/lib/jalali";
 import { canAccessCustomer, hasRestrictedAccess } from "@/lib/access";
 import { createAuditLog } from "@/lib/audit";
 import { sendSms, sessionCardSmsText } from "@/lib/sms";
@@ -16,10 +17,6 @@ const CARD_INCLUDE = {
   coAdvisors: { select: { user: { select: { id: true, name: true } } }, orderBy: { createdAt: "asc" as const } },
   contractManager: { select: { id: true, name: true } },
 };
-
-/** شمارهٔ مدیر اصلی (محمد ادیم) — پیامک کارت جلسه همیشه به او هم می‌رود.
- *  کاربر با شماره پیدا می‌شود تا شناسه‌اش در کد قفل نشود. */
-const MAIN_MANAGER_PHONE = "09173700135";
 
 export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
@@ -50,12 +47,29 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
+  // SEC-05: شمارهٔ مدیر اصلی از env خوانده می‌شود؛ نبودنش ساخت کارت را
+  // پیش از هر نوشتن در دیتابیس با خطای واضح ۵۰۰ متوقف می‌کند تا پیامک
+  // بی‌صدا قطع نشود (استارت سرور هم در instrumentation همین را چک می‌کند).
+  const mainManagerPhone = getMainManagerPhone();
   const body = await req.json().catch(() => null);
   const parsed = sessionCardCreateSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   const d = parsed.data;
   const scheduledAt = new Date(d.scheduledAt);
   if (isNaN(scheduledAt.getTime())) return NextResponse.json({ error: "تاریخ و ساعت جلسه معتبر نیست" }, { status: 400 });
+
+  // SEC-02: سقف روزانهٔ ساخت کارت جلسه — هر کارت تا ۲ پیامک هزینه‌دار
+  // می‌فرستد؛ روز تقویمی تهران، به‌ازای سازندهٔ کارت.
+  const { start: todayStart } = tehranDayBounds();
+  const createdToday = await prisma.sessionCard.count({
+    where: { advisorId: session.user.id, createdAt: { gte: todayStart } },
+  });
+  if (createdToday >= MAX_SESSION_CARDS_PER_DAY) {
+    return NextResponse.json(
+      { error: "به سقف روزانهٔ ساخت کارت جلسه (۲۰ کارت) رسیده‌اید — فردا دوباره تلاش کنید" },
+      { status: 429 },
+    );
+  }
 
   const customer = await prisma.customer.findUnique({ where: { id: d.customerId } });
   if (!customer || customer.deletedAt) return NextResponse.json({ error: "مشتری یافت نشد" }, { status: 404 });
@@ -172,7 +186,7 @@ export async function POST(req: NextRequest) {
   const smsRecipients = new Set<string>();
   try {
     const mainManager = await prisma.user.findUnique({
-      where: { phone: MAIN_MANAGER_PHONE },
+      where: { phone: mainManagerPhone },
       select: { phone: true, active: true },
     });
     if (mainManager?.active && mainManager.phone) smsRecipients.add(mainManager.phone);
