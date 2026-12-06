@@ -378,6 +378,8 @@ model Attendance {
   lateReason        String?
   /// دلیل خروج از بیرون محدوده — متن آزاد که خود مشاور می‌نویسد؛ هیچ گزینهٔ آماده‌ای نیست
   checkOutReason    String?
+  /// خروج توسط سیستم بسته شده (خروج خودکار پس از مهلت) — نه توسط خود مشاور
+  checkOutBySystem  Boolean           @default(false)
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 

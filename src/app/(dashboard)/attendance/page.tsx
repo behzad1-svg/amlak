@@ -30,6 +30,8 @@ interface SessionView {
   status: SessionStatus;
   checkInAt: string | null;
   checkOutAt: string | null;
+  /** خروج توسط سیستم بسته شده (خروج خودکار پس از مهلت) — نه توسط خود مشاور */
+  checkOutBySystem: boolean;
   /** ورود ثبت شده ولی خروج نه، و مهلت خروج گذشته — «مشاور خروج نزده» */
   checkoutMissed: boolean;
   lateMinutes: number | null;
@@ -162,7 +164,10 @@ function ShiftCell({ s }: { s: SessionView }) {
         ورود {timeHHMM(s.checkInAt)}
         {(s.lateMinutes ?? 0) > 0 ? <span className="font-bold text-[var(--amber)]"> ({toFaDigits(String(s.lateMinutes))} دقیقه دیر)</span> : ""}
         {s.checkOutAt ? (
-          <>{" · "}خروج {timeHHMM(s.checkOutAt)}</>
+          <>
+            {" · "}خروج {timeHHMM(s.checkOutAt)}
+            {s.checkOutBySystem ? <span className="text-[var(--ink-3)]"> (سیستم)</span> : ""}
+          </>
         ) : s.checkoutMissed ? (
           <>{" · "}
             <span className="inline-flex items-center gap-1.5 font-bold text-[var(--pomegranate)]">

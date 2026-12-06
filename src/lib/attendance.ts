@@ -343,6 +343,65 @@ export function isCheckoutMissed(now: Date, session: AttendanceSessionKey, setti
   return hour * 60 + minute > deadline;
 }
 
+/* ------------------------------------------------------------------ */
+/* خروج خودکار — وقتی مشاور خروج را فراموش می‌کند، سیستم پس از پایان   */
+/* مهلت خروج (یک ساعت پس از پایان شیفت) رکورد باز را می‌بندد؛ ساعت     */
+/* خروجِ ثبت‌شده پایان شیفت است، نه لحظهٔ بستن — وگرنه هر شیفت یک      */
+/* ساعت اضافه می‌خورد و آمار غلط می‌شود. تهران DST ندارد؛ اختلاف با    */
+/* UTC ثابت ۳:۳۰+ است (مثل tehranDayStart در /api/cron/reminders).    */
+/* ------------------------------------------------------------------ */
+
+/** اختلاف ثابت تهران با UTC — بدون DST. */
+export const TEHRAN_OFFSET_MS = 3.5 * 60 * 60 * 1000;
+
+/**
+ * ساعت دیواری «HH:MM» تهران در روزی که `dateOnly` نشان می‌دهد (ستون
+ * @db.Date، نیمه‌شب UTC همان روز تقویمی تهران) → لحظهٔ متناظر.
+ * تنظیمات نامعتبر یعنی null.
+ */
+export function tehranWallTimeToDate(dateOnly: Date, hhmm: string): Date | null {
+  const mins = parseHHMM(hhmm);
+  if (mins === null) return null;
+  return new Date(dateOnly.getTime() + mins * 60000 - TEHRAN_OFFSET_MS);
+}
+
+/** لحظهٔ پایان شیفت در روزِ رکورد (صبح ۱۳:۰۰، عصر ۲۱:۰۰ تهران)؛ تنظیمات نامعتبر یعنی null. */
+export function sessionEndInstant(
+  date: Date,
+  session: AttendanceSessionKey,
+  settings: AttendanceSettings
+): Date | null {
+  const end = session === "MORNING" ? settings.morningEnd : settings.eveningEnd;
+  return tehranWallTimeToDate(date, end);
+}
+
+/** لحظهٔ پایان مهلت خروج در روزِ رکورد: پایان شیفت + یک ساعت؛ تنظیمات نامعتبر یعنی null. */
+export function checkoutDeadlineInstant(
+  date: Date,
+  session: AttendanceSessionKey,
+  settings: AttendanceSettings
+): Date | null {
+  const end = sessionEndInstant(date, session, settings);
+  if (end === null) return null;
+  return new Date(end.getTime() + CHECKOUT_DEADLINE_MINUTES * 60000);
+}
+
+/**
+ * آیا مهلت خروج این رکورد گذشته و وقتش است سیستم آن را ببندد؟
+ * مقایسه با لحظهٔ مهلت در روزِ خودِ رکورد است، نه فقط ساعتِ امروز —
+ * رکورد دیروز هم اگر باز مانده باشد سررسید است (جبرانِ اجرا نشدن کرون).
+ */
+export function isAutoCheckoutDue(
+  now: Date,
+  date: Date,
+  session: AttendanceSessionKey,
+  settings: AttendanceSettings
+): boolean {
+  const deadline = checkoutDeadlineInstant(date, session, settings);
+  if (deadline === null) return false;
+  return now.getTime() > deadline.getTime();
+}
+
 /**
  * شیفتی که «الان» وقت خروجش است — برای خروج، نه ورود:
  * از یک ساعت پیش از شروع شیفت تا یک ساعت پس از پایان آن (مهلت خروج).

@@ -3,12 +3,14 @@ import {
   addJalaliDays,
   aggregateWeeklyHours,
   canRequestLeave,
+  checkoutDeadlineInstant,
   checkoutDeadlineMin,
   countMissingCheckouts,
   distanceToOffice,
   findOwnRow,
   getWeekSaturday,
   haversineMeters,
+  isAutoCheckoutDue,
   isCheckoutMissed,
   isCheckoutOpen,
   isLearnedOfficeIp,
@@ -22,6 +24,7 @@ import {
   parseHHMM,
   resolveCheckoutSession,
   resolveSession,
+  sessionEndInstant,
   sessionMinutes,
   sharesOfficeIpPrefix16,
   shouldLearnOfficeIp,
@@ -29,6 +32,7 @@ import {
   sumSessionMinutes,
   tehranDateOnly,
   tehranParts,
+  tehranWallTimeToDate,
   unexpiredLearnedIps,
   type AttendanceSettings,
   type LearnedOfficeIpEntry,
@@ -412,6 +416,44 @@ describe("checkoutDeadlineMin / isCheckoutOpen / isCheckoutMissed", () => {
     expect(isCheckoutMissed(atTehran("2026-11-23T14:01"), "MORNING", SETTINGS)).toBe(true);
     expect(isCheckoutMissed(atTehran("2026-11-23T21:59"), "EVENING", SETTINGS)).toBe(false);
     expect(isCheckoutMissed(atTehran("2026-11-23T22:01"), "EVENING", SETTINGS)).toBe(true);
+  });
+});
+
+describe("خروج خودکار — sessionEndInstant / checkoutDeadlineInstant / isAutoCheckoutDue", () => {
+  // روز رکورد ۲۰۲۶-۱۱-۲۳ (دوشنبه)؛ تاریخ ستون @db.Date نیمه‌شب UTC همان روز است.
+  const day = new Date("2026-11-23T00:00:00.000Z");
+  const yesterday = new Date("2026-11-22T00:00:00.000Z");
+
+  it("tehranWallTimeToDate maps a Tehran wall time on the record date to the right instant", () => {
+    expect(tehranWallTimeToDate(day, "13:00")?.toISOString()).toBe("2026-11-23T09:30:00.000Z");
+    expect(tehranWallTimeToDate(day, "21:00")?.toISOString()).toBe("2026-11-23T17:30:00.000Z");
+    expect(tehranWallTimeToDate(day, "xx")).toBeNull();
+  });
+  it("session end is 13:00 for the morning and 21:00 for the evening (Tehran)", () => {
+    expect(sessionEndInstant(day, "MORNING", SETTINGS)?.toISOString()).toBe("2026-11-23T09:30:00.000Z");
+    expect(sessionEndInstant(day, "EVENING", SETTINGS)?.toISOString()).toBe("2026-11-23T17:30:00.000Z");
+  });
+  it("checkout deadline instant is one hour after session end", () => {
+    expect(checkoutDeadlineInstant(day, "MORNING", SETTINGS)?.toISOString()).toBe("2026-11-23T10:30:00.000Z");
+    expect(checkoutDeadlineInstant(day, "EVENING", SETTINGS)?.toISOString()).toBe("2026-11-23T18:30:00.000Z");
+  });
+  it("not due before or exactly at the deadline — manual check-out is still open then", () => {
+    expect(isAutoCheckoutDue(atTehran("2026-11-23T13:30"), day, "MORNING", SETTINGS)).toBe(false);
+    expect(isAutoCheckoutDue(atTehran("2026-11-23T14:00"), day, "MORNING", SETTINGS)).toBe(false);
+    expect(isAutoCheckoutDue(atTehran("2026-11-23T22:00"), day, "EVENING", SETTINGS)).toBe(false);
+  });
+  it("due one minute after the deadline", () => {
+    expect(isAutoCheckoutDue(atTehran("2026-11-23T14:01"), day, "MORNING", SETTINGS)).toBe(true);
+    expect(isAutoCheckoutDue(atTehran("2026-11-23T22:01"), day, "EVENING", SETTINGS)).toBe(true);
+  });
+  it("yesterday's open record is due this morning (catch-up)", () => {
+    expect(isAutoCheckoutDue(atTehran("2026-11-23T09:00"), yesterday, "MORNING", SETTINGS)).toBe(true);
+    expect(isAutoCheckoutDue(atTehran("2026-11-23T09:00"), yesterday, "EVENING", SETTINGS)).toBe(true);
+  });
+  it("invalid settings never close anything", () => {
+    const bad = { ...SETTINGS, morningEnd: "xx", eveningEnd: "yy" };
+    expect(sessionEndInstant(day, "MORNING", bad)).toBeNull();
+    expect(isAutoCheckoutDue(atTehran("2026-11-23T15:00"), day, "MORNING", bad)).toBe(false);
   });
 });
 

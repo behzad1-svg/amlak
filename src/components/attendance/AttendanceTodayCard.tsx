@@ -34,6 +34,8 @@ interface SessionView {
   status: SessionStatus;
   checkInAt: string | null;
   checkOutAt: string | null;
+  /** خروج توسط سیستم بسته شده (خروج خودکار پس از مهلت) — نه توسط خود مشاور */
+  checkOutBySystem: boolean;
   /** ورود ثبت شده ولی خروج نه، و مهلت خروج گذشته — «مشاور خروج نزده» */
   checkoutMissed: boolean;
   lateMinutes: number | null;
@@ -388,7 +390,7 @@ export function AttendanceTodayCard() {
                   <div className="mt-1 text-[12px] text-[var(--ink-3)]">
                     وضعیت: {STATUS_LABEL[s.status]}
                     {s.checkInAt ? ` · ورود ${timeHHMM(s.checkInAt)}` : ""}
-                    {s.checkOutAt ? ` · خروج ${timeHHMM(s.checkOutAt)}` : ""}
+                    {s.checkOutAt ? ` · خروج ${timeHHMM(s.checkOutAt)}${s.checkOutBySystem ? " (سیستم)" : ""}` : ""}
                     {(s.lateMinutes ?? 0) > 0 ? ` · تاخیر ${toFaDigits(String(s.lateMinutes ?? 0))} دقیقه` : ""}
                     {s.lateReason ? ` · دلیل: ${s.lateReason}` : ""}
                     {s.checkOutReason ? ` · دلیل خروج: ${s.checkOutReason}` : ""}

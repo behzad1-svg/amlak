@@ -84,6 +84,8 @@ export async function GET() {
         status,
         checkInAt: rec?.checkInAt?.toISOString() ?? null,
         checkOutAt: rec?.checkOutAt?.toISOString() ?? null,
+        // خروج توسط سیستم بسته شده (خروج خودکار پس از مهلت) — نه توسط خود مشاور.
+        checkOutBySystem: rec?.checkOutBySystem ?? false,
         // ورود ثبت شده ولی خروج نه، و مهلت خروج (یک ساعت پس از پایان شیفت)
         // گذشته — در جدول «مشاور خروج نزده» نشان داده می‌شود.
         checkoutMissed: !!rec && !rec.checkOutAt && isCheckoutMissed(now, s, settings),
