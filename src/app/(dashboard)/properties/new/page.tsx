@@ -6,6 +6,10 @@ import { Input, NumberInput, Select, Label, Textarea } from "@/components/ui/Inp
 import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
 import { SearchSelect } from "@/components/ui/SearchSelect";
+import Link from "next/link";
+import { ImagePicker } from "@/components/properties/ImagePicker";
+import { uploadPropertyImages } from "@/lib/propertyImagesClient";
+import { MAX_PROPERTY_IMAGES } from "@/lib/propertyImages";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
 import { formatTomanWithWords } from "@/lib/money";
 import { calcPerMetre, calcTotal } from "@/lib/pricePerSqm";
@@ -158,6 +162,9 @@ export default function NewPropertyPage() {
   const [error, setError] = useState("");
   const [optionsError, setOptionsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // عکس‌ها بعد از ثبت فایل آپلود می‌شوند — فایل باید اول وجود داشته باشد
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   // ثبت مالک درون‌خطی — بدون رفتن به صفحه مشتریان
   const [showNewOwner, setShowNewOwner] = useState(false);
   const [newOwner, setNewOwner] = useState({ name: "", phone: "", source: "" });
@@ -409,16 +416,30 @@ export default function NewPropertyPage() {
         if (form.passageWidth) body.passageWidth = parseFloat(form.passageWidth);
       }
 
-      await apiFetch("/api/properties", {
+      const res = await apiFetch("/api/properties", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
+      const created = (await res.json().catch(() => null)) as { id?: string } | null;
       // ثبت موفق — پیشنویس دیگر لازم نیست
       try {
         window.localStorage.removeItem(DRAFT_KEY);
       } catch {
         /* خطا در پاک کردن پیشنویس مهم نیست */
+      }
+      // عکس‌ها بعد از ساخت فایل آپلود می‌شوند (فایل باید اول وجود داشته باشد)
+      if (imageFiles.length > 0 && created?.id) {
+        try {
+          await uploadPropertyImages(created.id, imageFiles);
+          router.push(`/properties/${created.id}`);
+          return;
+        } catch (uploadErr) {
+          // فایل ساخته شد ولی عکس‌ها نرفتند — کاربر از صفحه فایل دوباره تلاش می‌کند
+          setCreatedId(created.id);
+          setError("فایل ثبت شد ولی آپلود عکس ناموفق بود — از صفحه فایل دوباره تلاش کنید.");
+          return;
+        }
       }
       router.push("/properties");
     } catch (err) {
@@ -455,6 +476,11 @@ export default function NewPropertyPage() {
           </div>
         )}
         {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        {createdId && (
+          <div className="rounded-lg bg-[var(--sea-soft)] px-3 py-2 text-sm text-[var(--sea)]">
+            <Link href={`/properties/${createdId}`} className="font-bold hover:underline">مشاهده فایل و آپلود عکس</Link>
+          </div>
+        )}
 
         <div className="rounded-[14px] border border-[var(--line)] bg-white p-4">
           <h3 className="text-[13px] font-bold mb-3">مشخصات اصلی</h3>
@@ -663,6 +689,14 @@ export default function NewPropertyPage() {
               ))}
             </div>
           )}
+        </div>
+
+        <div className="rounded-[14px] border border-[var(--line)] bg-white p-4">
+          <h3 className="text-[13px] font-bold mb-1">عکس‌های فایل</h3>
+          <p className="text-[12px] text-[var(--ink-3)] mb-3">
+            عکس‌ها بعد از ثبت فایل آپلود می‌شوند؛ هر عکس به حداکثر ۱۲۰۰ پیکسل کوچک و فشرده می‌شود.
+          </p>
+          <ImagePicker files={imageFiles} onChange={setImageFiles} maxFiles={MAX_PROPERTY_IMAGES} disabled={loading} />
         </div>
 
         <Button type="submit" disabled={loading}>{loading ? "در حال ثبت..." : "ثبت فایل"}</Button>

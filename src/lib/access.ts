@@ -49,11 +49,13 @@ export function maskPropertyForTeam<T extends Record<string, unknown>>(property:
   const masked = { ...property } as Record<string, unknown>;
   // آدرس دقیق، هویت مالک و توضیحات فایل برای TEAM_VISIBLE دیگران دیده نمی‌شود
   // (توضیحات معمولاً نکته‌های مذاکره با مالک است)
+  // عکس هم دیده نمی‌شود — عکس می‌تواند ساختمان و آدرس را لو بدهد.
   delete masked.address;
   delete masked.accessList;
   delete masked.ownerId;
   delete masked.owner;
   delete masked.description;
+  delete masked.images;
   if (masked.listedBy && typeof masked.listedBy === "object") {
     const lb = { ...(masked.listedBy as Record<string, unknown>) };
     delete lb.phone;

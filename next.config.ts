@@ -16,6 +16,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // sharp ماژول بومی است و در مسیر آپلود عکس سرورساید استفاده می‌شود —
+  // نباید در باندل Turbopack برود.
+  serverExternalPackages: ["sharp"],
   // inlineCss خاموش است تا CSP بتواند style-src را بدون 'unsafe-inline' ببندد
   // (ممیزی امنیتی ۲ آذر): استایل به‌صورت فایل جداگانه می‌آید و در بازدیدهای بعدی
   // از کش خوانده می‌شود؛ هزینه‌اش یک درخواست مسدودکننده رندر در اولین لود است

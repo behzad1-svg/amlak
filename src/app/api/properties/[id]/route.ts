@@ -73,6 +73,14 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     property.listedById === session.user.id ||
     hasGrant;
 
+  // پرچم دیدن عکس — همان شرط ماسک: مدیر، ثبت‌کننده، فایل دفتر، یا دسترسی صریح؛
+  // بیننده TEAM_VISIBLE بدون تیک عکس را نمی‌بیند (عکس می‌تواند آدرس را لو بدهد)
+  (result as Record<string, unknown>).canViewImages =
+    session.user.role === "OWNER" ||
+    property.listedById === session.user.id ||
+    !!property.isOfficeFile ||
+    hasGrant;
+
   // no-store صریح: پاسخ GET فایل نباید در CDN/مرورگر کش شود، وگرنه بعد از
   // ذخیره قیمت صفحه کهنه می‌ماند تا ریلود دستی (F4).
   return NextResponse.json(serializeBigInt(result), {

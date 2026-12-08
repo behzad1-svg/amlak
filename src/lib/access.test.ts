@@ -51,6 +51,14 @@ describe("maskPropertyForTeam — نمای تیمی فایل", () => {
     expect("accessList" in masked).toBe(false);
   });
 
+  it("عکس‌ها حذف می‌شوند — عکس می‌تواند ساختمان و آدرس را لو بدهد", () => {
+    const masked = maskPropertyForTeam({
+      ...teamFile(),
+      images: ["/api/properties/p1/images/abc-123.jpg"],
+    });
+    expect("images" in masked).toBe(false);
+  });
+
   it("نام ثبت‌کننده می‌ماند ولی شماره‌اش حذف می‌شود", () => {
     const masked = maskPropertyForTeam(teamFile());
     expect((masked.listedBy as { name: string }).name).toBe("مدیر ساج");

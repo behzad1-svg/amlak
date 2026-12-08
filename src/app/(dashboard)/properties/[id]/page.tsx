@@ -14,6 +14,7 @@ import { SearchSelect } from "@/components/ui/SearchSelect";
 import { AppraisalCheck } from "@/components/properties/AppraisalCheck";
 import { Toggle } from "@/components/ui/Toggle";
 import { AdvertiseButton } from "@/components/properties/AdvertiseButton";
+import { PropertyImages } from "@/components/properties/PropertyImages";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
 
@@ -74,6 +75,8 @@ type Prop = Record<string, unknown> & {
   isOfficeFile?: boolean;
   isAdvertised?: boolean;
   canAdvertise?: boolean;
+  images?: string[] | null;
+  canViewImages?: boolean;
   listedBy?: { id: string; name: string } | null;
   owner?: { id: string; name: string; phone?: string } | null;
   appraisedBy?: { id: string; name: string } | null;
@@ -560,6 +563,16 @@ export default function PropertyDetailPage() {
             ) : null}
           </dl>
         </Card>
+
+        {/* عکس‌های فایل */}
+        {p.canViewImages !== false && (
+          <PropertyImages
+            propertyId={p.id}
+            images={p.images ?? []}
+            canEdit={canManageAccess}
+            onChanged={(images) => setP((prev) => (prev ? { ...prev, images } : prev))}
+          />
+        )}
 
         {/* تاریخچه قیمت */}
         <Card>
