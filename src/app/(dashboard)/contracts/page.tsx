@@ -99,7 +99,7 @@ function PartyTable({ title, rent = false, onAdd, addLabel, onRemove, removeLabe
       <div className="flex items-center gap-2 text-[11.5px] font-bold leading-4">{title}{onAdd && <button type="button" onClick={onAdd} className="rounded-md border border-neutral-300 px-2 py-0.5 text-[11px] font-bold print:hidden">+ {addLabel}</button>}{onRemove && <button type="button" onClick={onRemove} className="rounded-md border border-red-300 px-2 py-0.5 text-[11px] font-bold text-red-600 print:hidden">− {removeLabel}</button>}{!beMojeb && <button type="button" onClick={() => setBeMojeb(true)} className="rounded-md border border-neutral-300 px-2 py-0.5 text-[11px] font-bold print:hidden">+ به موجب</button>}</div>
       <table className="mt-1 w-full table-fixed border-collapse text-[12px]">
         <colgroup>
-          {["w-[8%]", "w-[9%]", "w-[8%]", "w-[13%]", "w-[8%]", "w-[12%]", "w-[10%]", "w-[12%]", "w-[20%]"].map((c, i) => <col key={i} className={c} />)}
+          {["w-[8%]", "w-[9%]", "w-[8%]", "w-[13%]", "w-[8%]", "w-[12%]", "w-[12%]", "w-[12%]", "w-[18%]"].map((c, i) => <col key={i} className={c} />)}
         </colgroup>
         <thead>
           <tr>
