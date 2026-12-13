@@ -15,6 +15,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // دیپلوی بدون خواب: deploy.sh نسخه جدید را با NEXT_DIST_DIR=.next-new کنار
+  // سرویس در حال اجرا بیلد می‌گیرد و بعد سوییچ می‌کند (specs/zero-downtime-deploy).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   // sharp ماژول بومی است و در مسیر آپلود عکس سرورساید استفاده می‌شود —
   // نباید در باندل Turbopack برود.
