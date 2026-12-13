@@ -10,6 +10,8 @@ export const dynamic = "force-dynamic";
  * GET /api/cron/reminders با هدر x-cron-secret برابر CRON_SECRET
  * - پیگیری‌های سررسیده (گذشته) و امروز مشتریان فعال → FOLLOW_UP_OVERDUE
  * - بازدیدهای ۲ ساعت آینده و بازدیدهای فردا → VIEWING_REMINDER
+ * - اجاره‌نامه‌هایی که پایانشان ۲ ماه / ۱ ماه دیگر است → CONTRACT_RENEWAL
+ *   برای همهٔ مدیرها و مدیرهای قرارداد (هر یادآوری فقط یک بار)
  * هر مورد در هر روز تقویمی (تهران) فقط یک بار اعلان می‌شود؛ اجرای ساعتی امن است.
  */
 
@@ -134,12 +136,71 @@ export async function GET(req: NextRequest) {
     });
   }
 
+
+  // ۳) تمدید اجاره‌نامه‌ها: دو ماه و یک ماه قبل از پایان قرارداد
+  const DAY = 24 * 60 * 60 * 1000;
+  const in60 = new Date(now.getTime() + 60 * DAY);
+  const in30 = new Date(now.getTime() + 30 * DAY);
+  const rentContracts = await prisma.contract.findMany({
+    where: {
+      kind: "RENT",
+      rentEndAt: { gt: now, lte: in60 },
+      OR: [{ reminded2mAt: null }, { reminded1mAt: null }],
+    },
+    select: {
+      id: true, partyAName: true, partyBName: true, rentEndAt: true,
+      reminded2mAt: true, reminded1mAt: true,
+      property: { select: { code: true, title: true } },
+    },
+  });
+  let renewalNotices = 0;
+  if (rentContracts.length > 0) {
+    const managers = await prisma.user.findMany({
+      where: { active: true, OR: [{ role: "OWNER" }, { isContractManager: true }] },
+      select: { id: true },
+    });
+    for (const c of rentContracts) {
+      if (!c.rentEndAt) continue;
+      // داخل بازهٔ یک‌ماهه: یادآوری یک‌ماهه (و دو‌ماهه هم انجام‌شده حساب
+      // می‌شود تا بعداً جدا نیاید)؛ بین یک تا دو ماه: یادآوری دو‌ماهه.
+      const stage = c.rentEndAt <= in30 ? "1m" : "2m";
+      if (stage === "1m" && c.reminded1mAt) continue;
+      if (stage === "2m" && c.reminded2mAt) continue;
+      const parties = [c.partyAName, c.partyBName].filter(Boolean).join(" و ") || "طرفین نامشخص";
+      const prop = c.property ? ` — فایل ${c.property.code ?? ""} ${c.property.title}`.trimEnd() : "";
+      const when = stage === "1m" ? "یک ماه دیگر" : "دو ماه دیگر";
+      const message =
+        `موعد تمدید اجاره‌نامه ${parties}${prop} ${when} است ` +
+        `(پایان قرارداد: ${faDate(c.rentEndAt)}) — برای تمدید پیگیری و تماس بگیرید.`;
+      if (managers.length > 0) {
+        await prisma.notification.createMany({
+          data: managers.map((m) => ({
+            userId: m.id,
+            type: "CONTRACT_RENEWAL" as never,
+            priority: (stage === "1m" ? "HIGH" : "NORMAL") as never,
+            relatedType: "Contract",
+            relatedId: c.id,
+            message,
+          })),
+        });
+        renewalNotices += managers.length;
+      }
+      await prisma.contract.update({
+        where: { id: c.id },
+        data: stage === "1m"
+          ? { reminded1mAt: now, reminded2mAt: c.reminded2mAt ?? now }
+          : { reminded2mAt: now },
+      });
+    }
+  }
+
   const viewingSoon = viewingRows.filter((r) => r.priority === "HIGH").length;
   return NextResponse.json({
     ok: true,
     followUps: followUpRows.length,
     viewingSoon,
     viewingTomorrow: viewingRows.length - viewingSoon,
+    contractRenewals: renewalNotices,
     skipped: dueCustomers.length + viewings.length - created.length,
   });
 }

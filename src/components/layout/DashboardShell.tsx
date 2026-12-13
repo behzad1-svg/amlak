@@ -38,6 +38,7 @@ export function DashboardShell({
   unreadCount,
   unreadMatchCount,
   pendingSessionCardCount,
+  canContracts,
   children,
 }: {
   role?: string;
@@ -45,6 +46,7 @@ export function DashboardShell({
   unreadCount?: number;
   unreadMatchCount?: number;
   pendingSessionCardCount?: number;
+  canContracts?: boolean;
   children: React.ReactNode;
 }) {
   // حالت اولیه "hidden" است تا در اولین رندر موبایل، کشو باز دیده نشود؛
@@ -91,8 +93,8 @@ export function DashboardShell({
     <IdleLogout />
     <div className="flex min-h-screen bg-[var(--paper)]">
       {/* Desktop: inline sidebar — full or mini. sticky is on the aside itself: an overflow-hidden ancestor would break sticky, so the aside carries sticky + h-screen. The aside itself scrolls (overflow-y-auto) so the whole menu stays reachable on short screens; its own overflow does not break its own stickiness. */}
-      <aside className={`hidden lg:flex lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-screen overflow-y-auto border-l border-[var(--line)] bg-white transition-[width] duration-200 ease-out ${sidebarWidthClass}`}>
-        {showMini ? <SidebarMini role={role} userName={userName} unreadCount={unreadCount} unreadMatchCount={unreadMatchCount} pendingSessionCardCount={pendingSessionCardCount} onExpand={toggleDesktop} /> : <Sidebar role={role} userName={userName} unreadCount={unreadCount} unreadMatchCount={unreadMatchCount} pendingSessionCardCount={pendingSessionCardCount} />}
+      <aside className={`print:hidden hidden lg:flex lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-screen overflow-y-auto border-l border-[var(--line)] bg-white transition-[width] duration-200 ease-out ${sidebarWidthClass}`}>
+        {showMini ? <SidebarMini role={role} userName={userName} unreadCount={unreadCount} unreadMatchCount={unreadMatchCount} pendingSessionCardCount={pendingSessionCardCount} canContracts={canContracts} onExpand={toggleDesktop} /> : <Sidebar role={role} userName={userName} unreadCount={unreadCount} unreadMatchCount={unreadMatchCount} pendingSessionCardCount={pendingSessionCardCount} canContracts={canContracts} />}
       </aside>
 
       {/* Mobile: overlay + drawer */}
@@ -102,16 +104,16 @@ export function DashboardShell({
       <div
         inert={!drawerOpen}
         aria-hidden={!drawerOpen}
-        className={`fixed inset-y-0 right-0 z-40 flex w-[272px] flex-col bg-white border-l border-[var(--line)] shadow-xl pb-[env(safe-area-inset-bottom,0px)] transition-transform lg:hidden ${
+        className={`print:hidden fixed inset-y-0 right-0 z-40 flex w-[272px] flex-col bg-white border-l border-[var(--line)] shadow-xl pb-[env(safe-area-inset-bottom,0px)] transition-transform lg:hidden ${
           drawerOpen ? "translate-x-0 duration-[250ms] ease-drawer" : "translate-x-full duration-200 ease-out"
         }`}
       >
-        <Sidebar role={role} userName={userName} unreadCount={unreadCount} unreadMatchCount={unreadMatchCount} pendingSessionCardCount={pendingSessionCardCount} onClose={() => setMode("hidden")} />
+        <Sidebar role={role} userName={userName} unreadCount={unreadCount} unreadMatchCount={unreadMatchCount} pendingSessionCardCount={pendingSessionCardCount} canContracts={canContracts} onClose={() => setMode("hidden")} />
       </div>
 
       {/* Main */}
       <div className="flex flex-1 flex-col min-w-0">
-        <div className="sticky top-0 z-20 flex min-h-[calc(52px+env(safe-area-inset-top,0px))] items-center gap-3 border-b border-[var(--line)] bg-white/85 px-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur">
+        <div className="print:hidden sticky top-0 z-20 flex min-h-[calc(52px+env(safe-area-inset-top,0px))] items-center gap-3 border-b border-[var(--line)] bg-white/85 px-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur">
           <button
             onClick={isDesktop ? toggleDesktop : toggleMobile}
             className="rounded-[12px] border border-[var(--line)] bg-white p-2 hover:bg-[var(--paper-2)] pressable"

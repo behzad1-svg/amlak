@@ -1,0 +1,30 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { CONTRACT_INCLUDE, parseContractPayload, requireContractAccess } from "@/lib/contracts";
+
+export const dynamic = "force-dynamic";
+
+/** لیست قراردادهای ذخیره‌شده — فقط مدیر و مدیر قرارداد. */
+export async function GET() {
+  const { error, status } = await requireContractAccess();
+  if (error) return NextResponse.json({ error }, { status });
+  const contracts = await prisma.contract.findMany({
+    include: CONTRACT_INCLUDE,
+    orderBy: { updatedAt: "desc" },
+    take: 200,
+  });
+  return NextResponse.json({ contracts });
+}
+
+/** ذخیرهٔ قرارداد جدید. */
+export async function POST(req: NextRequest) {
+  const { error, status, session } = await requireContractAccess();
+  if (error || !session) return NextResponse.json({ error }, { status });
+  const parsed = parseContractPayload(await req.json().catch(() => null));
+  if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
+  const contract = await prisma.contract.create({
+    data: { ...parsed.payload, data: parsed.payload.data as never, createdById: session.user.id },
+    include: CONTRACT_INCLUDE,
+  });
+  return NextResponse.json({ contract }, { status: 201 });
+}

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, BookUser, Building2, Bell, GitMerge, CalendarClock, BarChart3, Settings, PanelLeftOpen, UserCog, TrendingUp, Wallet, Clock3 } from "lucide-react";
+import { LayoutDashboard, Users, BookUser, Building2, Bell, GitMerge, CalendarClock, BarChart3, Settings, PanelLeftOpen, UserCog, TrendingUp, Wallet, Clock3, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const nav = [
@@ -13,9 +13,10 @@ const nav = [
   { href: "/session-cards", icon: CalendarClock },
   { href: "/accounting", icon: Wallet },
   { href: "/phonebook", icon: BookUser },
+  { href: "/contracts", icon: FileText },
 ];
 
-export function SidebarMini({ role, userName, unreadCount, unreadMatchCount, pendingSessionCardCount, onExpand }: { role?: string; userName?: string; unreadCount?: number; unreadMatchCount?: number; pendingSessionCardCount?: number; onExpand?: () => void }) {
+export function SidebarMini({ role, userName, unreadCount, unreadMatchCount, pendingSessionCardCount, canContracts, onExpand }: { role?: string; userName?: string; unreadCount?: number; unreadMatchCount?: number; pendingSessionCardCount?: number; canContracts?: boolean; onExpand?: () => void }) {
   const pathname = usePathname();
   return (
     <div className="flex flex-1 flex-col items-center bg-white py-3">
@@ -25,7 +26,7 @@ export function SidebarMini({ role, userName, unreadCount, unreadMatchCount, pen
         <PanelLeftOpen className="h-4 w-4" />
       </button>
       <nav className="mt-4 flex flex-1 flex-col gap-1">
-        {nav.map((item) => {
+        {nav.filter((item) => item.href !== "/contracts" || canContracts).map((item) => {
           const active = pathname?.startsWith(item.href);
           return (
             <Link key={item.href} href={item.href} className={cn("relative flex h-9 w-9 items-center justify-center rounded-[12px] border", active ? "bg-[var(--ink)] text-white border-[var(--ink)]" : "bg-white border-[var(--line)] text-[var(--ink-3)] hover:bg-[var(--paper-2)]")}>

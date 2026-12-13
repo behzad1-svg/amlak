@@ -33,7 +33,7 @@ export async function validateSession(token: string | undefined | null) {
   // فقط فیلدهای لازم برای بررسی جلسه — هرگز passwordHash خوانده نمی‌شود
   const user = await prisma.user.findUnique({
     where: { id: payload.userId },
-    select: { id: true, name: true, role: true, active: true, tokenVersion: true, permissions: true, lastActivityAt: true },
+    select: { id: true, name: true, role: true, active: true, tokenVersion: true, permissions: true, lastActivityAt: true, isContractManager: true },
   });
   if (!user || !user.active) return null;
   if (user.tokenVersion !== payload.tokenVersion) return null;

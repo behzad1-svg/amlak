@@ -25,7 +25,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     role === "OWNER" ? prisma.sessionCard.count({ where: { status: "PENDING" } }) : Promise.resolve(0),
   ]);
   return (
-    <DashboardShell role={role} userName={userName} unreadCount={unreadCount} unreadMatchCount={unreadMatchCount} pendingSessionCardCount={pendingSessionCardCount}>
+    <DashboardShell role={role} userName={userName} canContracts={role === "OWNER" || session.user.isContractManager} unreadCount={unreadCount} unreadMatchCount={unreadMatchCount} pendingSessionCardCount={pendingSessionCardCount}>
       {children}
     </DashboardShell>
   );

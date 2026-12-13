@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Users, BookUser, Building2, Bell, GitMerge, CalendarClock, LogOut, BarChart3, Settings, UserCog, TrendingUp, Wallet, Clock3, X } from "lucide-react";
+import { LayoutDashboard, Users, BookUser, Building2, Bell, GitMerge, CalendarClock, LogOut, BarChart3, Settings, UserCog, TrendingUp, Wallet, Clock3, X, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const nav = [
@@ -13,9 +13,10 @@ const nav = [
   { href: "/session-cards", label: "کارت جلسه", icon: CalendarClock },
   { href: "/accounting", label: "حسابداری", icon: Wallet },
   { href: "/phonebook", label: "دفترچه تلفن", icon: BookUser },
+  { href: "/contracts", label: "قراردادها", icon: FileText },
 ];
 
-export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pendingSessionCardCount, onClose }: { role?: string; userName?: string; unreadCount?: number; unreadMatchCount?: number; pendingSessionCardCount?: number; onClose?: () => void }) {
+export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pendingSessionCardCount, canContracts, onClose }: { role?: string; userName?: string; unreadCount?: number; unreadMatchCount?: number; pendingSessionCardCount?: number; canContracts?: boolean; onClose?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   async function logout() {
@@ -46,7 +47,7 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
       </div>
 
       <nav className="min-h-0 flex-1 space-y-1 p-3 overflow-y-auto">
-        {nav.map((item) => {
+        {nav.filter((item) => item.href !== "/contracts" || canContracts).map((item) => {
           const active = pathname?.startsWith(item.href);
           return (
             <Link

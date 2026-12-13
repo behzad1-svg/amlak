@@ -138,6 +138,7 @@ enum NotificationType {
   CUSTOMER_TRANSFERRED
   SESSION_CARD
   ADVERTISED
+  CONTRACT_RENEWAL
 }
 
 enum ActivityType {
@@ -200,6 +201,7 @@ model User {
   leaves         Leave[]
   learnedOfficeIps LearnedOfficeIp[]
   notes          Note[]
+  contractsCreated Contract[] @relation("ContractCreatedBy")
 }
 
 model Customer {
@@ -251,6 +253,8 @@ model Customer {
   followUps       FollowUp[]
   transfers       CustomerTransfer[] @relation("CustomerTransfers")
   sessionCards    SessionCard[]
+  contractsAsPartyA Contract[] @relation("ContractCustomerA")
+  contractsAsPartyB Contract[] @relation("ContractCustomerB")
 
   @@index([assignedAgentId])
   @@index([stage])
@@ -465,6 +469,7 @@ model Property {
   activities Activity[]
   sessionCards SessionCard[]
   priceHistory PriceHistory[]
+  contracts    Contract[]
 
   @@index([listedById])
   @@index([region])
@@ -873,4 +878,41 @@ model BackupLog {
 
   @@index([createdAt])
   @@index([kind, createdAt])
+}
+
+/// قرارداد ذخیره‌شدهٔ بخش قراردادها (مبایعه‌نامه/اجاره‌نامه).
+/// data مقادیر همهٔ ورودی‌های فرم است (به ترتیب نمایش) تا فرم دقیقاً
+/// همان‌طور که پر شده بود دوباره باز شود. برای اجاره‌نامه rentEndAt
+/// تاریخ پایان اجاره است و کرون reminders دو ماه و یک ماه قبل از آن
+/// برای مدیرها اعلان تمدید می‌فرستد (هر کدام فقط یک بار).
+enum ContractKind {
+  SALE
+  RENT
+}
+
+model Contract {
+  id           String       @id @default(cuid())
+  kind         ContractKind
+  data         Json
+  partyAName   String?
+  partyBName   String?
+  customerAId  String?
+  customerA    Customer?    @relation("ContractCustomerA", fields: [customerAId], references: [id], onDelete: SetNull)
+  customerBId  String?
+  customerB    Customer?    @relation("ContractCustomerB", fields: [customerBId], references: [id], onDelete: SetNull)
+  propertyId   String?
+  property     Property?    @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  rentEndAt    DateTime?
+  reminded2mAt DateTime?
+  reminded1mAt DateTime?
+  createdById  String
+  createdBy    User         @relation("ContractCreatedBy", fields: [createdById], references: [id])
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([kind, createdAt])
+  @@index([kind, rentEndAt])
+  @@index([customerAId])
+  @@index([customerBId])
+  @@index([propertyId])
 }

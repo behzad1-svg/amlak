@@ -4,7 +4,7 @@ import { getSessionFromCookies } from "@/lib/auth";
 import { findInvalidQueryParam } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
 
-const NOTIFICATION_TYPES = ["MATCH_SUGGESTION", "FOLLOW_UP_OVERDUE", "VIEWING_REMINDER", "ACCESS_GRANTED", "CUSTOMER_TRANSFERRED", "SESSION_CARD", "ADVERTISED"] as const;
+const NOTIFICATION_TYPES = ["MATCH_SUGGESTION", "FOLLOW_UP_OVERDUE", "VIEWING_REMINDER", "ACCESS_GRANTED", "CUSTOMER_TRANSFERRED", "SESSION_CARD", "ADVERTISED", "CONTRACT_RENEWAL"] as const;
 type NotificationTypeName = (typeof NOTIFICATION_TYPES)[number];
 
 function invalidType(value: string | null): value is string {

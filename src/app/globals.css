@@ -251,3 +251,21 @@ button { -webkit-user-select: none; user-select: none; }
 @supports (min-height: 100dvh) {
   .min-h-screen { min-height: 100dvh; }
 }
+
+/* عرض فیلدهای فرم قرارداد — کلاس به‌جای inline style (CSP style-src-attr را بسته است) */
+.cfw-15{width:1.5rem}.cfw-22{width:2.2rem}.cfw-24{width:2.4rem}.cfw-28{width:2.8rem}
+.cfw-32{width:3.2rem}.cfw-38{width:3.8rem}.cfw-5{width:5rem}.cfw-6{width:6rem}
+.cfw-65{width:6.5rem}.cfw-7{width:7rem}.cfw-8{width:8rem}.cfw-9{width:9rem}
+.cfw-10{width:10rem}.cfw-11{width:11rem}.cfw-16{width:16rem}.cfw-90p{width:90%}
+
+/* چاپ قراردادها — در globals چون CSP استایل inline را می‌بندد */
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  .contract-print { width: 210mm; margin: 0 auto; }
+  .contract-page { width: 269mm; height: 381mm; min-height: 0 !important; zoom: 0.78; overflow: hidden; page-break-after: always; page-break-inside: avoid; box-shadow: none !important; margin: 0 !important; }
+  .contract-page:last-child { page-break-after: auto; }
+  .contract-field::placeholder { color: transparent; }
+}
+
+.date-d{width:1.05rem}.date-y{width:1.65rem}
