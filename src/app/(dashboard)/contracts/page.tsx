@@ -405,7 +405,17 @@ export default function ContractsPreviewPage() {
       }
     };
     document.addEventListener("input", onInput);
-    return () => document.removeEventListener("input", onInput);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter") return;
+      const el = e.target as HTMLElement;
+      if (el.tagName === "TEXTAREA" || !el.classList?.contains("contract-field")) return;
+      e.preventDefault();
+      const els = Array.from(document.querySelectorAll<HTMLInputElement>(".contract-print input.contract-field, .contract-print input[type=checkbox]")).filter((x) => x.offsetParent !== null);
+      const i = els.indexOf(el as HTMLInputElement);
+      if (i >= 0 && els[i + 1]) { els[i + 1].focus(); els[i + 1].select?.(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("input", onInput); document.removeEventListener("keydown", onKey); };
   }, []);
 
   // بعد از remount فرم (باز کردن قرارداد ذخیره‌شده) مقادیر برگردانده می‌شوند
@@ -626,6 +636,7 @@ export default function ContractsPreviewPage() {
 
       <div className="mb-4 flex gap-2 print:hidden">
         <button type="button" onClick={() => setTab("sale")} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (tab === "sale" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>مبایعه‌نامه</button>
+        <button type="button" onClick={() => { if (window.confirm("همه نوشته‌های فرم پاک شود؟")) { setSellers(1); setBuyers(1); setRentCounts({ landlords: 1, tenants: 1 }); setInitialBeMojeb([]); setCurrentId(null); setCustomerA(null); setCustomerB(null); setProperty(null); setRentEnd({ d: "", m: "", y: "" }); setMsg(""); pendingRestore.current = null; setFormKey((k) => k + 1); } }} className="rounded-xl border border-red-300 bg-white px-5 py-2.5 text-[14px] font-bold text-red-600 pressable">🧹 پاک کردن فرم</button>
         <button type="button" onClick={() => setTab("rent")} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (tab === "rent" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>اجاره‌نامه</button>
       </div>
 
