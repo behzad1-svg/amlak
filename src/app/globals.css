@@ -263,12 +263,52 @@ button { -webkit-user-select: none; user-select: none; }
 .contract-page input, .contract-page textarea, .contract-page button { color: #171717; }
 .contract-page .bg-neutral-900 { background-color: #171717 !important; color: #fff !important; }
 
+/* موبایل: برگه A4 (۲۱۰mm ≈ ۷۹۴px) با zoom کوچک می‌شود تا کل سند داخل عرض گوشی
+   جا شود و با pinch-zoom قابل بزرگ‌کردن باشد؛ وگرنه محتوای برگه (جدول طرفین و
+   فیلدهای با عرض ثابت) از viewport بیرون می‌زند و کل صفحه افقی اسکرول می‌شود.
+   پله‌های ثابت برای مرورگرهایی است که تقسیم طول‌برطول در calc را نمی‌فهمند
+   (مقدار calc در انتها روی همان‌ها بی‌اثر می‌ماند)؛ مرورگرهای جدیدتر با calc
+   دقیقاً به اندازه عرض صفحه جا می‌شوند. فقط screen — چاپ دست نمی‌خورد. */
+@media screen and (max-width: 819.98px) {
+  .contract-page { width: 210mm; zoom: 0.32; }
+  .contract-print { overflow-x: clip; }
+}
+@media screen and (min-width: 320px) and (max-width: 819.98px) { .contract-page { zoom: 0.36; } }
+@media screen and (min-width: 340px) and (max-width: 819.98px) { .contract-page { zoom: 0.38; } }
+@media screen and (min-width: 360px) and (max-width: 819.98px) { .contract-page { zoom: 0.41; } }
+@media screen and (min-width: 380px) and (max-width: 819.98px) { .contract-page { zoom: 0.43; } }
+@media screen and (min-width: 400px) and (max-width: 819.98px) { .contract-page { zoom: 0.46; } }
+@media screen and (min-width: 420px) and (max-width: 819.98px) { .contract-page { zoom: 0.48; } }
+@media screen and (min-width: 440px) and (max-width: 819.98px) { .contract-page { zoom: 0.51; } }
+@media screen and (min-width: 460px) and (max-width: 819.98px) { .contract-page { zoom: 0.53; } }
+@media screen and (min-width: 480px) and (max-width: 819.98px) { .contract-page { zoom: 0.56; } }
+@media screen and (min-width: 500px) and (max-width: 819.98px) { .contract-page { zoom: 0.58; } }
+@media screen and (min-width: 520px) and (max-width: 819.98px) { .contract-page { zoom: 0.61; } }
+@media screen and (min-width: 540px) and (max-width: 819.98px) { .contract-page { zoom: 0.63; } }
+@media screen and (min-width: 560px) and (max-width: 819.98px) { .contract-page { zoom: 0.66; } }
+@media screen and (min-width: 580px) and (max-width: 819.98px) { .contract-page { zoom: 0.68; } }
+@media screen and (min-width: 600px) and (max-width: 819.98px) { .contract-page { zoom: 0.71; } }
+@media screen and (min-width: 620px) and (max-width: 819.98px) { .contract-page { zoom: 0.73; } }
+@media screen and (min-width: 640px) and (max-width: 819.98px) { .contract-page { zoom: 0.74; } }
+@media screen and (min-width: 660px) and (max-width: 819.98px) { .contract-page { zoom: 0.76; } }
+@media screen and (min-width: 680px) and (max-width: 819.98px) { .contract-page { zoom: 0.79; } }
+@media screen and (min-width: 700px) and (max-width: 819.98px) { .contract-page { zoom: 0.81; } }
+@media screen and (min-width: 720px) and (max-width: 819.98px) { .contract-page { zoom: 0.84; } }
+@media screen and (min-width: 740px) and (max-width: 819.98px) { .contract-page { zoom: 0.86; } }
+@media screen and (min-width: 760px) and (max-width: 819.98px) { .contract-page { zoom: 0.89; } }
+@media screen and (min-width: 780px) and (max-width: 819.98px) { .contract-page { zoom: 0.91; } }
+@media screen and (min-width: 800px) and (max-width: 819.98px) { .contract-page { zoom: 0.94; } }
+@media screen and (max-width: 819.98px) {
+  /* ۴۰px = پدینگ افقی main صفحه قراردادها (sm:px-5)؛ روی گوشی px-3 است و کمی حاشیه می‌ماند */
+  .contract-page { zoom: calc((100vw - 40px) / 794px); }
+}
+
 /* چاپ قراردادها — در globals چون CSP استایل inline را می‌بندد */
 @media print {
   @page { size: A4; margin: 0; }
   html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
   .contract-print { width: 210mm; margin: 0 auto; }
-  .contract-page { width: 210mm; max-width: 210mm; height: 297mm; min-height: 0 !important; overflow: hidden; page-break-after: always; page-break-inside: avoid; box-shadow: none !important; margin: 0 auto !important; padding: 4mm !important; }
+  .contract-page { width: 210mm; max-width: 210mm; height: 297mm; min-height: 0 !important; overflow: hidden; page-break-after: always; page-break-inside: avoid; box-shadow: none !important; margin: 0 auto !important; padding: 4mm !important; zoom: 1; }
   .contract-page p { line-height: 17px !important; }
   .contract-page:last-child { page-break-after: auto; }
   .contract-field::placeholder { color: transparent; }

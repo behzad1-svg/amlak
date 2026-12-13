@@ -350,7 +350,7 @@ function SearchPicker<T extends { id: string }>({ label, endpoint, pickKey, rend
         className="w-52 rounded-xl border border-[var(--line)] bg-white px-3 py-2 text-[13px] text-[var(--ink)] outline-none"
       />
       {open && items.length > 0 && (
-        <div className="absolute right-0 top-full z-30 mt-1 max-h-64 w-72 overflow-auto rounded-xl border border-[var(--line)] bg-white shadow-lg">
+        <div className="absolute right-0 top-full z-30 mt-1 max-h-64 w-72 max-w-[calc(100vw-2rem)] overflow-auto rounded-xl border border-[var(--line)] bg-white shadow-lg">
           {items.map((it) => (
             <button key={it.id} type="button"
               onClick={() => { onPick(it); setQ(""); setOpen(false); }}
@@ -611,7 +611,7 @@ export default function ContractsPreviewPage() {
   function printContract() { window.print(); }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-3 py-5 sm:px-5 print:max-w-none print:p-0">
+    <main className="mx-auto w-full max-w-5xl overflow-x-clip px-3 py-5 sm:px-5 print:max-w-none print:overflow-visible print:p-0">
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
@@ -629,7 +629,7 @@ export default function ContractsPreviewPage() {
       </div>
 
 
-      <div className="mb-4 flex gap-2 print:hidden">
+      <div className="mb-4 flex flex-wrap gap-2 print:hidden">
         <button type="button" onClick={() => setView("form")} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (view === "form" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>نوشتن قرارداد</button>
         <button type="button" onClick={() => { setView("list"); loadSaved(); }} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (view === "list" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>قراردادهای ذخیره‌شده</button>
       </div>
@@ -718,7 +718,7 @@ export default function ContractsPreviewPage() {
       )}
 
       {view === "form" && (<>
-      <div className="mb-4 flex gap-2 print:hidden">
+      <div className="mb-4 flex flex-wrap gap-2 print:hidden">
         <button type="button" onClick={() => setTab("sale")} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (tab === "sale" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>مبایعه‌نامه</button>
         <button type="button" onClick={() => setTab("rent")} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (tab === "rent" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>اجاره‌نامه</button>
         <button type="button" onClick={() => { if (window.confirm("همه نوشته‌های فرم پاک شود؟")) { setSellers(1); setBuyers(1); setRentCounts({ landlords: 1, tenants: 1 }); setInitialBeMojeb([]); setCurrentId(null); setCustomerA(null); setCustomerB(null); setProperty(null); setRentEnd({ d: "", m: "", y: "" }); setMsg(""); pendingRestore.current = null; try { localStorage.removeItem("saj-contract-draft-" + tab); } catch { /* ignore */ } setFormKey((k) => k + 1); } }} className="rounded-xl border border-red-300 bg-white px-5 py-2.5 text-[14px] font-bold text-red-600 pressable">🧹 پاک کردن فرم</button>
