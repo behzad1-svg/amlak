@@ -268,8 +268,8 @@ function RentForm({ initialLandlords = 1, initialTenants = 1, initialBeMojeb = [
         <p className={P}>۶-۱۳ مستاجر در تمام مدت اجاره ملزم به رعایت شئونات اخلاقی و اسلامی بوده و حق استفاده از مورد اجاره جهت امور غیر قانونی از جمله دایر کردن شرکت‌های هرمی را ندارد.</p>
         <p className={P}>۶-۱۴ قرارداد اجاره از عقود لازم محسوب می‌شود لذا موجر و مستاجر تا پایان مدت قرارداد ملزم به اجرای تعهدات ناشی از قرارداد بوده و به صورت یکجانبه حق بر هم زدن توافق را ندارند مگر در مواردی که قرارداد پیش از اتمام مدت با توافق طرفین اقاله شده و یا به موجب مقررات مصرح در این قرارداد یا موازین قانونی، از سوی هر یک از طرفین قرارداد فسخ گردد. در این فرض ابطال کد رهگیری با اخذ اقرارنامه متعاملین یا اقاله و انحلال قرارداد صورت خواهد گرفت.</p>
         <p className={P}>۶-۱۵ طرفین پس از احراز هویت یکدیگر، اصل سند و کلیه اوراق مربوطه به رویت و قبولی طرفین قرارداد رسیده و با امضا رونوشت (فتوکپی) اوراق مزبور به این امر اقرار نموده‌اند.</p>
-        <p className={P}>۶-۱۶ شماره شبای موجر: <F w="16rem" /></p>
-        <p className={P}>۶-۱۷ شماره شبای مستاجر: <F w="16rem" /></p>
+        <p className={P}>۶-۱۶ شماره شبای موجر: <F w="14rem" /> شماره کارت موجر: <F w="12rem" /></p>
+        <p className={P}>۶-۱۷ شماره شبای مستاجر: <F w="14rem" /> شماره کارت مستاجر: <F w="12rem" /></p>
         <p className={P}>۶-۱۸ هرگونه توافق فی ما بین طرفین قرارداد که در فوق ذکر نگردیده است باید در قسمت توضیحات با ذکر مورد توافق مکتوب شده و به امضای طرفین و شهود و مشاور املاک برسد.</p>
 
         <div className={H}>ماده ۷: فایل متعاملین</div>
@@ -280,7 +280,7 @@ function RentForm({ initialLandlords = 1, initialTenants = 1, initialBeMojeb = [
         <p className={P}>۷-۵ نحوه استعلام کد رهگیری: ارسال کد ملی و کد رهگیری قرارداد در قالب (کد ملی طرف قرارداد*کد رهگیری قرارداد) به شماره ۱۱۰۲۰۳۰۰۱ می‌باشد. (توجه شود که حتماً عدد اول کد ملی و عدد دوم کد رهگیری قرارداد باشد)</p>
 
         <div className={H}>توضیحات:</div>
-        <textarea rows={7} className="contract-field mt-2 w-full resize-none border border-neutral-700 bg-transparent px-3 py-2 text-[12px] font-semibold leading-6 outline-none" />
+        <textarea rows={8} className="contract-field mt-2 w-full resize-none border border-neutral-700 bg-transparent px-3 py-2 text-[12px] font-semibold leading-6 outline-none" />
         <Sig />
       </PageShell>
     </div>
@@ -434,6 +434,47 @@ export default function ContractsPreviewPage() {
     }, 60);
     return () => clearTimeout(t);
   }, [formKey]);
+
+  // پیش‌نویس خودکار: هر تایپ در مرورگر ذخیره می‌شود تا با رفرش/بستن پاک نشود
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const onInput = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        try {
+          const els = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(".contract-print input, .contract-print textarea");
+          const values = [...els].map((el) => el instanceof HTMLInputElement && el.type === "checkbox" ? { v: "", c: el.checked } : { v: el.value });
+          const tables = [...document.querySelectorAll<HTMLElement>(".contract-print [data-party-table]")];
+          const beMojeb = tables.map((x) => !!x.querySelector("[data-be-mojeb]"));
+          const cA = tab === "sale" ? sellers : rentCounts.landlords;
+          localStorage.setItem("saj-contract-draft-" + tab, JSON.stringify({ values, beMojeb, countA: cA, countB: Math.max(1, tables.length - cA), rentEnd }));
+        } catch { /* ignore */ }
+      }, 400);
+    };
+    document.addEventListener("input", onInput);
+    document.addEventListener("change", onInput);
+    return () => { document.removeEventListener("input", onInput); document.removeEventListener("change", onInput); clearTimeout(t); };
+  }, [tab, sellers, buyers, rentCounts, rentEnd]);
+
+  const draftLoaded = useRef<string>("");
+  useEffect(() => {
+    if (draftLoaded.current === tab) return;
+    draftLoaded.current = tab;
+    try {
+      const raw = localStorage.getItem("saj-contract-draft-" + tab);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (!d?.values?.some((x: { v?: string; c?: boolean }) => x.v || x.c)) return;
+      if (tab === "rent") setRentCounts({ landlords: Math.max(1, d.countA ?? 1), tenants: Math.max(1, d.countB ?? 1) });
+      else { setSellers(Math.max(1, d.countA ?? 1)); setBuyers(Math.max(1, d.countB ?? 1)); }
+      setInitialBeMojeb(d.beMojeb ?? []);
+      if (d.rentEnd) setRentEnd(d.rentEnd);
+      pendingRestore.current = d.values;
+      setFormKey((k) => k + 1);
+      setMsg("پیش‌نویس قبلی برگشت؛ هر چی نوشته بودی سر جاشه.");
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
 
   function partyTables() {
     return [...document.querySelectorAll<HTMLElement>(".contract-print [data-party-table]")];
@@ -636,8 +677,8 @@ export default function ContractsPreviewPage() {
 
       <div className="mb-4 flex gap-2 print:hidden">
         <button type="button" onClick={() => setTab("sale")} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (tab === "sale" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>مبایعه‌نامه</button>
-        <button type="button" onClick={() => { if (window.confirm("همه نوشته‌های فرم پاک شود؟")) { setSellers(1); setBuyers(1); setRentCounts({ landlords: 1, tenants: 1 }); setInitialBeMojeb([]); setCurrentId(null); setCustomerA(null); setCustomerB(null); setProperty(null); setRentEnd({ d: "", m: "", y: "" }); setMsg(""); pendingRestore.current = null; setFormKey((k) => k + 1); } }} className="rounded-xl border border-red-300 bg-white px-5 py-2.5 text-[14px] font-bold text-red-600 pressable">🧹 پاک کردن فرم</button>
         <button type="button" onClick={() => setTab("rent")} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (tab === "rent" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>اجاره‌نامه</button>
+        <button type="button" onClick={() => { if (window.confirm("همه نوشته‌های فرم پاک شود؟")) { setSellers(1); setBuyers(1); setRentCounts({ landlords: 1, tenants: 1 }); setInitialBeMojeb([]); setCurrentId(null); setCustomerA(null); setCustomerB(null); setProperty(null); setRentEnd({ d: "", m: "", y: "" }); setMsg(""); pendingRestore.current = null; try { localStorage.removeItem("saj-contract-draft-" + tab); } catch { /* ignore */ } setFormKey((k) => k + 1); } }} className="rounded-xl border border-red-300 bg-white px-5 py-2.5 text-[14px] font-bold text-red-600 pressable">🧹 پاک کردن فرم</button>
       </div>
 
       {tab === "rent" ? <RentForm key={formKey} initialLandlords={rentCounts.landlords} initialTenants={rentCounts.tenants} initialBeMojeb={initialBeMojeb} onCountsChange={(l, t) => setRentCounts({ landlords: l, tenants: t })} /> : (
@@ -721,10 +762,10 @@ export default function ContractsPreviewPage() {
             ۶-۷ طرفین پس از احراز هویت یکدیگر، اصل و سند و کلیه اوراق مربوطه به رویت و قبولی طرفین قرارداد رسیده و با امضا رونوشت (کپی) اوراق مزبور به این امر اقرار نموده‌اند.
           </p>
           <p className={P}>
-            ۶-۸ شماره شبای فروشنده: <F w="16rem" />
+            ۶-۸ شماره شبای فروشنده: <F w="14rem" /> شماره کارت فروشنده: <F w="12rem" />
           </p>
           <p className={P}>
-            ۶-۹ شماره شبای خریدار: <F w="16rem" />
+            ۶-۹ شماره شبای خریدار: <F w="14rem" /> شماره کارت خریدار: <F w="12rem" />
           </p>
 
           <div className={H}>ماده ۷: فایل متعاملین</div>
