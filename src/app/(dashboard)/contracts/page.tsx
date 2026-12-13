@@ -84,9 +84,9 @@ function DateField({ dv = "", compact = false }: { dv?: string; compact?: boolea
   const w = compact ? ["date-d", "date-d", "date-y"] : [widthClass("2.4rem"), widthClass("2.4rem"), widthClass("3.2rem")];
   return (
     <span className="inline-flex max-w-full items-center whitespace-nowrap" dir="rtl">
-      <input placeholder="روز" defaultValue={parts[2] ?? ""} className={w[0] + " " + cls} />/
-      <input placeholder="ماه" defaultValue={parts[1] ?? ""} className={w[1] + " " + cls} />/
-      <input placeholder="سال" defaultValue={parts[0] ?? ""} className={w[2] + " " + cls} />
+      <input placeholder={compact ? "" : "روز"} defaultValue={parts[2] ?? ""} className={w[0] + " " + cls} />/
+      <input placeholder={compact ? "" : "ماه"} defaultValue={parts[1] ?? ""} className={w[1] + " " + cls} />/
+      <input placeholder={compact ? "" : "سال"} defaultValue={parts[0] ?? ""} className={w[2] + " " + cls} />
     </span>
   );
 }
@@ -97,9 +97,9 @@ function PartyTable({ title, rent = false, onAdd, addLabel, onRemove, removeLabe
   return (
     <div className="mt-1" data-party-table="1">
       <div className="flex items-center gap-2 text-[11.5px] font-bold leading-4">{title}{onAdd && <button type="button" onClick={onAdd} className="rounded-md border border-neutral-300 px-2 py-0.5 text-[11px] font-bold print:hidden">+ {addLabel}</button>}{onRemove && <button type="button" onClick={onRemove} className="rounded-md border border-red-300 px-2 py-0.5 text-[11px] font-bold text-red-600 print:hidden">− {removeLabel}</button>}{!beMojeb && <button type="button" onClick={() => setBeMojeb(true)} className="rounded-md border border-neutral-300 px-2 py-0.5 text-[11px] font-bold print:hidden">+ به موجب</button>}</div>
-      <table className="mt-1 w-full table-fixed border-collapse text-[12px]">
+      <table className="mt-1 w-full table-fixed border-collapse text-[11px]">
         <colgroup>
-          {["w-[8%]", "w-[9%]", "w-[8%]", "w-[13%]", "w-[8%]", "w-[12%]", "w-[12%]", "w-[12%]", "w-[18%]"].map((c, i) => <col key={i} className={c} />)}
+          {["w-[8%]", "w-[9%]", "w-[8%]", "w-[13%]", "w-[8%]", "w-[12%]", "w-[14%]", "w-[12%]", "w-[15%]"].map((c, i) => <col key={i} className={c} />)}
         </colgroup>
         <thead>
           <tr>
@@ -113,7 +113,7 @@ function PartyTable({ title, rent = false, onAdd, addLabel, onRemove, removeLabe
             {cols.map((c) => (
               <td key={c} className="border border-neutral-700 p-0.5 text-center">
                 {c === "متولد" ? <DateField compact /> : (
-                  <input type="text" className="contract-field relative z-10 h-6 w-full min-w-0 cursor-text bg-transparent px-0.5 py-0.5 text-center text-[12px] font-semibold outline-none" />
+                  <input type="text" className="contract-field relative z-10 h-6 w-full min-w-0 cursor-text bg-transparent px-0.5 py-0.5 text-center text-[11px] font-semibold outline-none" />
                 )}
               </td>
             ))}
@@ -240,6 +240,7 @@ function RentForm({ initialLandlords = 1, initialTenants = 1, initialBeMojeb = [
         <p className={P}>
           ۴-۲ مبلغ <MoneyField /> از طرف مستاجر/مستاجرین به عنوان قرض الحسنه نقداً <C /> طی چک به شماره <F w="7rem" /> بانک <F w="7rem" /> شعبه <F w="7rem" /> به تاریخ <D /> به موجر پرداخت خواهد شد. معادل مبلغ پرداختی (قرض الحسنه) با انقضاء مدت اجاره و یا فسخ آن همزمان با تخلیه عین مستاجره به مستاجر مسترد خواهد شد.
         </p>
+        <p className={P}>توضیحات: <F w="32rem" /></p>
         <Sig />
       </PageShell>
 
@@ -280,7 +281,7 @@ function RentForm({ initialLandlords = 1, initialTenants = 1, initialBeMojeb = [
         <p className={P}>۷-۵ نحوه استعلام کد رهگیری: ارسال کد ملی و کد رهگیری قرارداد در قالب (کد ملی طرف قرارداد*کد رهگیری قرارداد) به شماره ۱۱۰۲۰۳۰۰۱ می‌باشد. (توجه شود که حتماً عدد اول کد ملی و عدد دوم کد رهگیری قرارداد باشد)</p>
 
         <div className={H}>توضیحات:</div>
-        <textarea rows={8} className="contract-field mt-2 w-full resize-none border border-neutral-700 bg-transparent px-3 py-2 text-[12px] font-semibold leading-6 outline-none" />
+        <textarea rows={8} className="contract-field mt-2 w-full resize-none border border-neutral-700 bg-transparent px-3 py-2 text-[11px] font-semibold leading-6 outline-none" />
         <Sig />
       </PageShell>
     </div>
@@ -782,7 +783,7 @@ export default function ContractsPreviewPage() {
           <div className={H}>توضیحات:</div>
           <textarea
             rows={10}
-            className="contract-field mt-2 w-full resize-none border border-neutral-700 bg-transparent px-3 py-2 text-[13px] font-semibold leading-7 outline-none"
+            className="contract-field mt-2 w-full resize-none border border-neutral-700 bg-transparent px-3 py-2 text-[11px] font-semibold leading-6 outline-none"
           />
 
           <Signatures aCount={sellers} bCount={buyers} />
