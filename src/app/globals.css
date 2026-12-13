@@ -268,8 +268,8 @@ button { -webkit-user-select: none; user-select: none; }
   @page { size: A4; margin: 0; }
   html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
   .contract-print { width: 210mm; margin: 0 auto; }
-  .contract-page { width: 210mm; max-width: 210mm; height: 297mm; min-height: 0 !important; overflow: hidden; page-break-after: always; page-break-inside: avoid; box-shadow: none !important; margin: 0 auto !important; padding: 6mm !important; }
-  .contract-page p { line-height: 18px !important; }
+  .contract-page { width: 210mm; max-width: 210mm; height: 297mm; min-height: 0 !important; overflow: hidden; page-break-after: always; page-break-inside: avoid; box-shadow: none !important; margin: 0 auto !important; padding: 4mm !important; }
+  .contract-page p { line-height: 17px !important; }
   .contract-page:last-child { page-break-after: auto; }
   .contract-field::placeholder { color: transparent; }
 }

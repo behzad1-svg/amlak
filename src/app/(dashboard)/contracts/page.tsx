@@ -91,12 +91,12 @@ function DateField({ dv = "", compact = false }: { dv?: string; compact?: boolea
   );
 }
 
-function PartyTable({ title, rent = false, onAdd, addLabel, initialBeMojeb = false }: { title: string; rent?: boolean; onAdd?: () => void; addLabel?: string; initialBeMojeb?: boolean }) {
+function PartyTable({ title, rent = false, onAdd, addLabel, onRemove, removeLabel, initialBeMojeb = false }: { title: string; rent?: boolean; onAdd?: () => void; addLabel?: string; onRemove?: () => void; removeLabel?: string; initialBeMojeb?: boolean }) {
   const [beMojeb, setBeMojeb] = useState(initialBeMojeb);
   const cols = rent ? ["نام", "نام خانوادگی", "نام پدر", "ش.شناسنامه/ش.کارت اقامت", "محل صدور", "کد ملی/ش.گذرنامه", "متولد", "تلفن", "آدرس"] : ["نام", "نام خانوادگی", "نام پدر", "ش.شناسنامه", "محل صدور", "کد ملی", "متولد", "تلفن", "آدرس"];
   return (
     <div className="mt-1" data-party-table="1">
-      <div className="flex items-center gap-2 text-[11.5px] font-bold leading-4">{title}{onAdd && <button type="button" onClick={onAdd} className="rounded-md border border-neutral-300 px-2 py-0.5 text-[11px] font-bold print:hidden">+ {addLabel}</button>}{!beMojeb && <button type="button" onClick={() => setBeMojeb(true)} className="rounded-md border border-neutral-300 px-2 py-0.5 text-[11px] font-bold print:hidden">+ به موجب</button>}</div>
+      <div className="flex items-center gap-2 text-[11.5px] font-bold leading-4">{title}{onAdd && <button type="button" onClick={onAdd} className="rounded-md border border-neutral-300 px-2 py-0.5 text-[11px] font-bold print:hidden">+ {addLabel}</button>}{onRemove && <button type="button" onClick={onRemove} className="rounded-md border border-red-300 px-2 py-0.5 text-[11px] font-bold text-red-600 print:hidden">− {removeLabel}</button>}{!beMojeb && <button type="button" onClick={() => setBeMojeb(true)} className="rounded-md border border-neutral-300 px-2 py-0.5 text-[11px] font-bold print:hidden">+ به موجب</button>}</div>
       <table className="mt-1 w-full table-fixed border-collapse text-[12px]">
         <colgroup>
           {["w-[8%]", "w-[9%]", "w-[8%]", "w-[13%]", "w-[8%]", "w-[12%]", "w-[10%]", "w-[12%]", "w-[20%]"].map((c, i) => <col key={i} className={c} />)}
@@ -140,7 +140,7 @@ function todayJalali() {
 function Header({ title = "مبایعه نامه", rent = false }: { title?: string; rent?: boolean }) {
   return (
     <table className="w-full table-fixed border-collapse text-[13px]">
-      <colgroup><col className="w-[16%]" /><col className="w-[40%]" /><col className="w-[44%]" /></colgroup>
+      <colgroup><col className="w-[16%]" /><col className="w-[30%]" /><col className="w-[54%]" /></colgroup>
       <tbody>
         <tr>
           <td className="border border-neutral-700 px-2 py-1 text-center align-middle">
@@ -148,7 +148,7 @@ function Header({ title = "مبایعه نامه", rent = false }: { title?: str
             <img src="/saj-logo.png" alt="املاک ساج" className="mx-auto h-7 w-auto object-contain" />
           </td>
           <td className="border border-neutral-700 px-2 py-1 text-center align-middle">
-            <div className="text-[13px] font-bold leading-5">سیستم ثبت معاملات املاک و مستغلات کشور</div>
+            <div className="text-[13px] font-bold leading-5">ثبت معاملات املاک و مستغلات کشور</div>
             <div className="text-[12px] font-bold leading-5">{title}</div>
           </td>
           <td className="border border-neutral-700 px-2 py-1 align-middle">
@@ -195,9 +195,11 @@ function Signatures({ a = "فروشنده / فروشندگان", b = "خریدا
 function PageShell({ children, page, rent = false }: { children: React.ReactNode; page: string; rent?: boolean }) {
   return (
     <section className="contract-page mx-auto mb-6 flex min-h-[297mm] w-full max-w-[210mm] flex-col bg-white p-[7mm] text-neutral-900 shadow-sm ring-1 ring-neutral-200 print:mb-0 print:shadow-none print:ring-0">
-      <Header title={rent ? "اجاره نامه" : "مبایعه نامه"} rent={rent} />
-      {children}
-      <div className="mt-auto pt-2 text-left text-[11px]">{page}</div>
+      <div className="flex flex-1 flex-col border-2 border-neutral-800 p-[2mm]">
+        <Header title={rent ? "اجاره نامه" : "مبایعه نامه"} rent={rent} />
+        {children}
+        <div className="mt-auto pt-2 text-left text-[11px]">{page}</div>
+      </div>
     </section>
   );
 }
@@ -216,10 +218,10 @@ function RentForm({ initialLandlords = 1, initialTenants = 1, initialBeMojeb = [
       <PageShell page="۱ از ۳" rent>
         <div className={H}>ماده ۱ : طرفین قرارداد</div>
         {Array.from({ length: landlords }).map((_, i) => (
-          <PartyTable key={"l" + i} title="موجر/موجرین" rent initialBeMojeb={!!initialBeMojeb[i]} onAdd={() => { setLandlords(landlords + 1); onCountsChange?.(landlords + 1, tenants); }} addLabel="افزودن موجر" />
+          <PartyTable key={"l" + i} title="موجر/موجرین" rent initialBeMojeb={!!initialBeMojeb[i]} onAdd={() => { setLandlords(landlords + 1); onCountsChange?.(landlords + 1, tenants); }} addLabel="افزودن موجر" onRemove={landlords > 1 && i === landlords - 1 ? () => { setLandlords(landlords - 1); onCountsChange?.(landlords - 1, tenants); } : undefined} removeLabel="حذف موجر" />
         ))}
         {Array.from({ length: tenants }).map((_, i) => (
-          <PartyTable key={"t" + i} title="مستاجر/مستاجرین" rent initialBeMojeb={!!initialBeMojeb[landlords + i]} onAdd={() => { setTenants(tenants + 1); onCountsChange?.(landlords, tenants + 1); }} addLabel="افزودن مستاجر" />
+          <PartyTable key={"t" + i} title="مستاجر/مستاجرین" rent initialBeMojeb={!!initialBeMojeb[landlords + i]} onAdd={() => { setTenants(tenants + 1); onCountsChange?.(landlords, tenants + 1); }} addLabel="افزودن مستاجر" onRemove={tenants > 1 && i === tenants - 1 ? () => { setTenants(tenants - 1); onCountsChange?.(landlords, tenants - 1); } : undefined} removeLabel="حذف مستاجر" />
         ))}
 
         <div className={H}>ماده ۲ : موضوع قرارداد و مشخصات مورد اجاره</div>
@@ -255,18 +257,20 @@ function RentForm({ initialLandlords = 1, initialTenants = 1, initialBeMojeb = [
         <p className={P}>۶-۶ در مورد اماکن تجاری-اداری مبلغ قرض الحسنه پرداختی توسط مستاجر، هیچگونه حقی به عنوان سرقفلی یا حق کسب و پیشه برای مستاجر ایجاد نمی‌کند و مستاجر حق هیچگونه ادعایی نسبت به سرقفلی و حق کسب و پیشه نداشته و متعهد به تخلیه بی‌قید و شرط مورد اجاره در پایان قرارداد می‌باشد.</p>
         <p className={P}>۶-۷ مستاجر مکلف است در زمان تخلیه، مورد اجاره را به همان وضعی که تحویل گرفته به موجر تحویل داده و رسید دریافت نماید و در صورت حدوث خسارت نسبت به مورد اجاره، مستاجر متعهد به جبران خسارات وارده بوده و تهاتر مبلغ خسارات با مبلغ قرض الحسنه توسط موجر بلااشکال است.</p>
         <p className={P}>۶-۸ چنانچه مستاجر مورد اجاره را رأس تاریخ انقضاء این قرارداد تخلیه کامل ننماید و یا به هر دلیل از تسلیم آن خودداری نماید موظف است روزانه مبلغ <MoneyField w="9rem" /> بعنوان اجرت المثل ایام تصرف بعد از انقضاء مدت اجاره به موجر بپردازد و تهاتر این مبلغ با مبلغ قرض الحسنه توسط موجر بلااشکال است. در هر حال پرداخت این مبلغ دلیل و مانعی برای پیگیری قضایی جهت تخلیه مورد اجاره از طرف موجر نمی‌باشد.</p>
+        <p className={P}>۶-۹ موجر مکلف است به محض اتمام مدت اجاره یا فسخ و اقاله عین مورد اجاره را تحویل گرفته و کل مبلغ قرض الحسنه را به مستاجر پرداخت نماید در غیر اینصورت به ازای هر روز تأخیر در پرداخت مبلغ مذکور موظف است روزانه مبلغ <MoneyField w="9rem" /> به عنوان خسارت به مستاجر پرداخت کند ضمناً پرداخت این مبلغ خسارت مانع از اقامه دعوا از سوی مستاجر جهت مطالبه مبلغ کامل قرض الحسنه نمی‌باشد.</p>
+        <p className={P}>۶-۱۰ کلیه خیارات قانونی ولو خیار غبن از طرفین ساقط گردید. خیار تدلیس و سایر خیارات مصرح در قرارداد از شمول این بند استثنا می‌باشد.</p>
         <Sig />
       </PageShell>
 
       <PageShell page="۳ از ۳" rent>
-        <p className={P}>۶-۹ موجر مکلف است به محض اتمام مدت اجاره یا فسخ و اقاله عین مورد اجاره را تحویل گرفته و کل مبلغ قرض الحسنه را به مستاجر پرداخت نماید در غیر اینصورت به ازای هر روز تأخیر در پرداخت مبلغ مذکور موظف است روزانه مبلغ <MoneyField w="9rem" /> به عنوان خسارت به مستاجر پرداخت کند ضمناً پرداخت این مبلغ خسارت مانع از اقامه دعوا از سوی مستاجر جهت مطالبه مبلغ کامل قرض الحسنه نمی‌باشد.</p>
-        <p className={P}>۶-۱۰ کلیه خیارات قانونی ولو خیار غبن از طرفین ساقط گردید. خیار تدلیس و سایر خیارات مصرح در قرارداد از شمول این بند استثنا می‌باشد.</p>
         <p className={P}>۶-۱۱ در موارد سکوت این قرارداد، مقررات قانونی مدنی و قانون روابط موجر و مستاجر ۱۳۷۶ حاکم بر روابط طرفین خواهد بود.</p>
         <p className={P}>۶-۱۲ این قرارداد در صورت فقدان مهر و امضاء مشاور املاک فاقد اعتبار است.</p>
         <p className={P}>۶-۱۳ مستاجر در تمام مدت اجاره ملزم به رعایت شئونات اخلاقی و اسلامی بوده و حق استفاده از مورد اجاره جهت امور غیر قانونی از جمله دایر کردن شرکت‌های هرمی را ندارد.</p>
         <p className={P}>۶-۱۴ قرارداد اجاره از عقود لازم محسوب می‌شود لذا موجر و مستاجر تا پایان مدت قرارداد ملزم به اجرای تعهدات ناشی از قرارداد بوده و به صورت یکجانبه حق بر هم زدن توافق را ندارند مگر در مواردی که قرارداد پیش از اتمام مدت با توافق طرفین اقاله شده و یا به موجب مقررات مصرح در این قرارداد یا موازین قانونی، از سوی هر یک از طرفین قرارداد فسخ گردد. در این فرض ابطال کد رهگیری با اخذ اقرارنامه متعاملین یا اقاله و انحلال قرارداد صورت خواهد گرفت.</p>
         <p className={P}>۶-۱۵ طرفین پس از احراز هویت یکدیگر، اصل سند و کلیه اوراق مربوطه به رویت و قبولی طرفین قرارداد رسیده و با امضا رونوشت (فتوکپی) اوراق مزبور به این امر اقرار نموده‌اند.</p>
-        <p className={P}>۶-۱۶ هرگونه توافق فی ما بین طرفین قرارداد که در فوق ذکر نگردیده است باید در قسمت توضیحات با ذکر مورد توافق مکتوب شده و به امضای طرفین و شهود و مشاور املاک برسد.</p>
+        <p className={P}>۶-۱۶ شماره شبای موجر: <F w="16rem" /></p>
+        <p className={P}>۶-۱۷ شماره شبای مستاجر: <F w="16rem" /></p>
+        <p className={P}>۶-۱۸ هرگونه توافق فی ما بین طرفین قرارداد که در فوق ذکر نگردیده است باید در قسمت توضیحات با ذکر مورد توافق مکتوب شده و به امضای طرفین و شهود و مشاور املاک برسد.</p>
 
         <div className={H}>ماده ۷: فایل متعاملین</div>
         <p className={P}>۷-۱ حق الزحمه مشاور املاک طبق تعرفه کمیسیون نظارت بر شهرستان مربوطه <F w="8rem" /> مبلغ <MoneyField /> است که هر یک از موجر و مستاجر همزمان با امضای قرارداد ملزم به پرداخت آن هستند.</p>
@@ -276,7 +280,7 @@ function RentForm({ initialLandlords = 1, initialTenants = 1, initialBeMojeb = [
         <p className={P}>۷-۵ نحوه استعلام کد رهگیری: ارسال کد ملی و کد رهگیری قرارداد در قالب (کد ملی طرف قرارداد*کد رهگیری قرارداد) به شماره ۱۱۰۲۰۳۰۰۱ می‌باشد. (توجه شود که حتماً عدد اول کد ملی و عدد دوم کد رهگیری قرارداد باشد)</p>
 
         <div className={H}>توضیحات:</div>
-        <textarea rows={4} className="contract-field mt-2 w-full resize-none border border-neutral-700 bg-transparent px-3 py-2 text-[12px] font-semibold leading-6 outline-none" />
+        <textarea rows={7} className="contract-field mt-2 w-full resize-none border border-neutral-700 bg-transparent px-3 py-2 text-[12px] font-semibold leading-6 outline-none" />
         <Sig />
       </PageShell>
     </div>
@@ -387,6 +391,22 @@ export default function ContractsPreviewPage() {
     } catch { /* لیست خالی می‌ماند */ }
   }
   useEffect(() => { loadSaved(); }, []);
+
+  // اعداد تایپ‌شده در فرم قرارداد فارسی شوند
+  useEffect(() => {
+    const fa = "۰۱۲۳۴۵۶۷۸۹";
+    const onInput = (e: Event) => {
+      const el = e.target as HTMLInputElement | HTMLTextAreaElement;
+      if (!el.classList?.contains("contract-field")) return;
+      if (/[0-9]/.test(el.value)) {
+        const pos = el.selectionStart;
+        el.value = el.value.replace(/[0-9]/g, (d) => fa[Number(d)]);
+        if (pos !== null) { try { el.setSelectionRange(pos, pos); } catch { /* ignore */ } }
+      }
+    };
+    document.addEventListener("input", onInput);
+    return () => document.removeEventListener("input", onInput);
+  }, []);
 
   // بعد از remount فرم (باز کردن قرارداد ذخیره‌شده) مقادیر برگردانده می‌شوند
   useEffect(() => {
@@ -615,10 +635,10 @@ export default function ContractsPreviewPage() {
         <PageShell page="۱ از ۳">
           <div className={H}>ماده ۱: طرفین قرارداد</div>
           {Array.from({ length: sellers }).map((_, i) => (
-            <PartyTable key={"s" + i} title="فروشنده / فروشندگان" initialBeMojeb={!!initialBeMojeb[i]} onAdd={() => setSellers(sellers + 1)} addLabel="افزودن فروشنده" />
+            <PartyTable key={"s" + i} title="فروشنده / فروشندگان" initialBeMojeb={!!initialBeMojeb[i]} onAdd={() => setSellers(sellers + 1)} addLabel="افزودن فروشنده" onRemove={sellers > 1 && i === sellers - 1 ? () => setSellers(sellers - 1) : undefined} removeLabel="حذف فروشنده" />
           ))}
           {Array.from({ length: buyers }).map((_, i) => (
-            <PartyTable key={"b" + i} title="خریدار / خریداران" initialBeMojeb={!!initialBeMojeb[sellers + i]} onAdd={() => setBuyers(buyers + 1)} addLabel="افزودن خریدار" />
+            <PartyTable key={"b" + i} title="خریدار / خریداران" initialBeMojeb={!!initialBeMojeb[sellers + i]} onAdd={() => setBuyers(buyers + 1)} addLabel="افزودن خریدار" onRemove={buyers > 1 && i === buyers - 1 ? () => setBuyers(buyers - 1) : undefined} removeLabel="حذف خریدار" />
           ))}
 
           <div className={H}>ماده ۲- موضوع و مشخصات مورد معامله</div>
@@ -689,6 +709,12 @@ export default function ContractsPreviewPage() {
           <p className={P}>
             ۶-۷ طرفین پس از احراز هویت یکدیگر، اصل و سند و کلیه اوراق مربوطه به رویت و قبولی طرفین قرارداد رسیده و با امضا رونوشت (کپی) اوراق مزبور به این امر اقرار نموده‌اند.
           </p>
+          <p className={P}>
+            ۶-۸ شماره شبای فروشنده: <F w="16rem" />
+          </p>
+          <p className={P}>
+            ۶-۹ شماره شبای خریدار: <F w="16rem" />
+          </p>
 
           <div className={H}>ماده ۷: فایل متعاملین</div>
           <p className={P}>
@@ -703,7 +729,7 @@ export default function ContractsPreviewPage() {
 
           <div className={H}>توضیحات:</div>
           <textarea
-            rows={7}
+            rows={10}
             className="contract-field mt-2 w-full resize-none border border-neutral-700 bg-transparent px-3 py-2 text-[13px] font-semibold leading-7 outline-none"
           />
 
