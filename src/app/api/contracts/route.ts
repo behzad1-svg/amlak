@@ -4,11 +4,12 @@ import { CONTRACT_INCLUDE, parseContractPayload, requireContractAccess } from "@
 
 export const dynamic = "force-dynamic";
 
-/** لیست قراردادهای ذخیره‌شده — فقط مدیر و مدیر قرارداد. */
+/** لیست قراردادهای ذخیره‌شده — فقط مدیر و مدیر قرارداد، و هر کس فقط قراردادهای خودش را می‌بیند. */
 export async function GET() {
-  const { error, status } = await requireContractAccess();
-  if (error) return NextResponse.json({ error }, { status });
+  const { error, status, session } = await requireContractAccess();
+  if (error || !session) return NextResponse.json({ error }, { status });
   const contracts = await prisma.contract.findMany({
+    where: { createdById: session.user.id },
     include: CONTRACT_INCLUDE,
     orderBy: { updatedAt: "desc" },
     take: 200,
