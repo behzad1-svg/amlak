@@ -274,4 +274,4 @@ button { -webkit-user-select: none; user-select: none; }
   .contract-field::placeholder { color: transparent; }
 }
 
-.date-d{width:0.85rem}.date-y{width:1.35rem}
+.date-d{width:1.15rem}.date-y{width:1.7rem}

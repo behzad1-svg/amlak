@@ -99,7 +99,7 @@ function PartyTable({ title, rent = false, onAdd, addLabel, onRemove, removeLabe
       <div className="flex items-center gap-2 text-[11.5px] font-bold leading-4">{title}{onAdd && <button type="button" onClick={onAdd} className="rounded-md border border-neutral-300 px-2 py-0.5 text-[11px] font-bold print:hidden">+ {addLabel}</button>}{onRemove && <button type="button" onClick={onRemove} className="rounded-md border border-red-300 px-2 py-0.5 text-[11px] font-bold text-red-600 print:hidden">− {removeLabel}</button>}{!beMojeb && <button type="button" onClick={() => setBeMojeb(true)} className="rounded-md border border-neutral-300 px-2 py-0.5 text-[11px] font-bold print:hidden">+ به موجب</button>}</div>
       <table className="mt-1 w-full table-fixed border-collapse text-[11px]">
         <colgroup>
-          {["w-[8%]", "w-[9%]", "w-[8%]", "w-[13%]", "w-[8%]", "w-[12%]", "w-[14%]", "w-[12%]", "w-[15%]"].map((c, i) => <col key={i} className={c} />)}
+          {["w-[8%]", "w-[9%]", "w-[8%]", "w-[13%]", "w-[8%]", "w-[12%]", "w-[17%]", "w-[12%]", "w-[12%]"].map((c, i) => <col key={i} className={c} />)}
         </colgroup>
         <thead>
           <tr>
@@ -240,7 +240,7 @@ function RentForm({ initialLandlords = 1, initialTenants = 1, initialBeMojeb = [
         <p className={P}>
           ۴-۲ مبلغ <MoneyField /> از طرف مستاجر/مستاجرین به عنوان قرض الحسنه نقداً <C /> طی چک به شماره <F w="7rem" /> بانک <F w="7rem" /> شعبه <F w="7rem" /> به تاریخ <D /> به موجر پرداخت خواهد شد. معادل مبلغ پرداختی (قرض الحسنه) با انقضاء مدت اجاره و یا فسخ آن همزمان با تخلیه عین مستاجره به مستاجر مسترد خواهد شد.
         </p>
-        <p className={P}>توضیحات: <F w="32rem" /></p>
+        <p className={P}>توضیحات: <input type="text" className="contract-field inline-block w-[88%] border-0 border-b border-dotted border-neutral-500 bg-transparent px-1 text-[11.5px] font-semibold leading-6 outline-none focus:border-solid focus:border-neutral-900" /></p>
         <Sig />
       </PageShell>
 
