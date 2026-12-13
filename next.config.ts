@@ -45,4 +45,4 @@ export default withSentryConfig(nextConfig, {
   silent: !process.env.CI,
 });
 
-// zd-test-broken-syntax (
+const zdBrokenSyntax = (
