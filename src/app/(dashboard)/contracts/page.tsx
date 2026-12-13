@@ -371,6 +371,11 @@ export default function ContractsPreviewPage() {
   const [initialBeMojeb, setInitialBeMojeb] = useState<boolean[]>([]);
   const [formKey, setFormKey] = useState(0);
   const [saved, setSaved] = useState<SavedContract[]>([]);
+  const [savedQuery, setSavedQuery] = useState("");
+  const [savedPage, setSavedPage] = useState(1);
+  const [view, setView] = useState<"form" | "list">("form");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [customerA, setCustomerA] = useState<PickedCustomer | null>(null);
   const [customerB, setCustomerB] = useState<PickedCustomer | null>(null);
@@ -622,6 +627,12 @@ export default function ContractsPreviewPage() {
       </div>
 
 
+      <div className="mb-4 flex gap-2 print:hidden">
+        <button type="button" onClick={() => setView("form")} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (view === "form" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>نوشتن قرارداد</button>
+        <button type="button" onClick={() => { setView("list"); loadSaved(); }} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (view === "list" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>قراردادهای ذخیره‌شده</button>
+      </div>
+
+      {view === "form" && (<>
       <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
         <button type="button" onClick={saveContract} disabled={busy}
           className="rounded-xl bg-emerald-700 px-5 py-2.5 text-[14px] font-bold text-white pressable disabled:opacity-50">
@@ -655,11 +666,30 @@ export default function ContractsPreviewPage() {
         </div>
       )}
       {msg && <div className="mb-4 rounded-xl border border-[var(--line)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--ink)] print:hidden">{msg}</div>}
-      {saved.length > 0 && (
+      </>)}
+      {view === "list" && (
         <div className="mb-5 rounded-2xl border border-[var(--line)] bg-white p-4 print:hidden">
-          <div className="mb-2 text-[14px] font-bold text-[var(--ink)]">قراردادهای ذخیره‌شده</div>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span className="text-[14px] font-bold text-[var(--ink)]">قراردادهای ذخیره‌شده ({saved.length.toLocaleString("fa-IR")})</span>
+            <input value={savedQuery} onChange={(e) => { setSavedQuery(e.target.value); setSavedPage(1); }} placeholder="جستجو با اسم طرفین یا ملک…" className="w-56 rounded-lg border border-[var(--line)] px-3 py-1.5 text-[13px] outline-none" />
+            <span className="flex items-center gap-1 text-[13px]">از تاریخ <input value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setSavedPage(1); }} placeholder="۱۴۰۵/۰۹/۰۱" className="w-28 rounded-lg border border-[var(--line)] px-2 py-1.5 text-center text-[13px] outline-none" /></span>
+            <span className="flex items-center gap-1 text-[13px]">تا تاریخ <input value={dateTo} onChange={(e) => { setDateTo(e.target.value); setSavedPage(1); }} placeholder="۱۴۰۵/۰۹/۳۰" className="w-28 rounded-lg border border-[var(--line)] px-2 py-1.5 text-center text-[13px] outline-none" /></span>
+          </div>
+          {(() => {
+            const q = savedQuery.trim();
+            const toNum = (x: string) => Number(x.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/\D/g, ""));
+            const fromN = dateFrom ? toNum(dateFrom) : 0;
+            const toN = dateTo ? toNum(dateTo) : 99999999;
+            const jalaliNum = (iso: string) => { const parts = new Intl.DateTimeFormat("en-u-ca-persian-nu-latn", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(iso)); const g = (t: string) => parts.find((x) => x.type === t)?.value ?? "0"; return Number(g("year")) * 10000 + Number(g("month")) * 100 + Number(g("day")); };
+            const filtered = saved.filter((c) => (!q || [c.partyAName, c.partyBName, c.property?.title, c.property?.code].some((x) => x?.includes(q))) && jalaliNum(c.updatedAt) >= fromN && jalaliNum(c.updatedAt) <= toN);
+            const perPage = 10;
+            const pages = Math.max(1, Math.ceil(filtered.length / perPage));
+            const page = Math.min(savedPage, pages);
+            const rows = filtered.slice((page - 1) * perPage, page * perPage);
+            return (<>
           <div className="divide-y divide-neutral-100">
-            {saved.map((c) => (
+            {rows.length === 0 && <div className="py-3 text-[13px] text-[var(--ink-3)]">قراردادی با این جستجو پیدا نشد.</div>}
+            {rows.map((c) => (
               <div key={c.id} className="flex flex-wrap items-center gap-2 py-2 text-[13px]">
                 <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-bold">{c.kind === "RENT" ? "اجاره‌نامه" : "مبایعه‌نامه"}</span>
                 <span className="font-semibold text-[var(--ink)]">{c.partyAName ?? "—"} ← {c.partyBName ?? "—"}</span>
@@ -667,15 +697,25 @@ export default function ContractsPreviewPage() {
                 {c.kind === "RENT" && c.rentEndAt && <span className="text-amber-700">پایان اجاره: {faDateShort(c.rentEndAt)}</span>}
                 <span className="text-[var(--ink-3)]">{faDateShort(c.updatedAt)}</span>
                 <span className="mr-auto flex gap-2">
-                  <button type="button" onClick={() => openContract(c)} className="rounded-lg border border-[var(--line)] px-3 py-1 font-bold text-[var(--ink-2)]">باز کردن</button>
+                  <button type="button" onClick={() => { openContract(c); setView("form"); }} className="rounded-lg border border-[var(--line)] px-3 py-1 font-bold text-[var(--ink-2)]">باز کردن</button>
                   <button type="button" onClick={() => deleteContract(c)} className="rounded-lg border border-red-200 px-3 py-1 font-bold text-red-600">حذف</button>
                 </span>
               </div>
             ))}
           </div>
+          {pages > 1 && (
+            <div className="mt-3 flex items-center justify-center gap-2 text-[13px] font-bold">
+              <button type="button" disabled={page <= 1} onClick={() => setSavedPage(page - 1)} className="rounded-lg border border-[var(--line)] px-3 py-1 disabled:opacity-40">قبلی</button>
+              <span>صفحه {page.toLocaleString("fa-IR")} از {pages.toLocaleString("fa-IR")}</span>
+              <button type="button" disabled={page >= pages} onClick={() => setSavedPage(page + 1)} className="rounded-lg border border-[var(--line)] px-3 py-1 disabled:opacity-40">بعدی</button>
+            </div>
+          )}
+            </>);
+          })()}
         </div>
       )}
 
+      {view === "form" && (<>
       <div className="mb-4 flex gap-2 print:hidden">
         <button type="button" onClick={() => setTab("sale")} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (tab === "sale" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>مبایعه‌نامه</button>
         <button type="button" onClick={() => setTab("rent")} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (tab === "rent" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>اجاره‌نامه</button>
@@ -790,6 +830,7 @@ export default function ContractsPreviewPage() {
         </PageShell>
       </div>
       )}
+      </>)}
     </main>
   );
 }
