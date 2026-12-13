@@ -37,6 +37,8 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts"
+    "**/*.mts",
+    ".next-new/types/**/*.ts",
+    ".next-new/dev/types/**/*.ts"
   ]
 }
