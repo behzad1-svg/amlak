@@ -275,3 +275,29 @@ button { -webkit-user-select: none; user-select: none; }
 }
 
 .date-d{width:1.15rem}.date-y{width:1.7rem}
+
+/* ریزتعامل‌ها (specs/microinteractions) — همه با کلاس، بدون inline style (CSP) */
+/* گذار نرم حالت خالی لیست‌ها: fade + translate کوتاه */
+@keyframes empty-state-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.empty-state-in { animation: empty-state-in 250ms var(--ease-out); }
+
+/* نوار پیشرفت نگه‌دار-برای-تأیید: پرشدن با transform (نه width)؛
+   مدت نگه‌داشتن در کامپوننت HoldToConfirm با همین کلاس هماهنگ است */
+.hold-progress {
+  transform: scaleX(0);
+  transform-origin: right center;
+}
+.hold-progress.holding {
+  transform: scaleX(1);
+  transition: transform 1200ms linear;
+}
+
+/* تیک شرط‌های زنده فرم: ظاهرشدن کوچک و سریع */
+@keyframes rule-check-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+.rule-check-in { animation: rule-check-in 150ms var(--ease-out); }

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { DateText } from "@/components/ui/DateText";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Input, Select, Textarea, Label } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { SearchSelect, type SearchOption } from "@/components/ui/SearchSelect";
@@ -629,7 +630,7 @@ export default function SessionCardsPage() {
         </div>
 
         {filtered.length === 0 ? (
-          <p className="text-zinc-400">{list.length === 0 ? "هنوز کارت جلسه‌ای ثبت نشده است" : "کارت جلسه‌ای با این فیلترها یافت نشد"}</p>
+          <EmptyState><p className="text-zinc-400">{list.length === 0 ? "هنوز کارت جلسه‌ای ثبت نشده است" : "کارت جلسه‌ای با این فیلترها یافت نشد"}</p></EmptyState>
         ) : (
           filtered.map((c) => {
             const expanded = expandedId === c.id;

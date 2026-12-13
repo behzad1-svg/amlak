@@ -2,9 +2,9 @@
 // قبلاً خطا یا پنهان می‌ماند (صفحه خالی) یا پیام «همه‌چیز خوب است» نشان داده می‌شد.
 "use client";
 import { Button } from "./Button";
-import { PageSkeleton } from "./Skeleton";
+import { ListSkeleton, PageSkeleton } from "./Skeleton";
 
-export { PageSkeleton };
+export { ListSkeleton, PageSkeleton };
 
 export function PageError({
   message,

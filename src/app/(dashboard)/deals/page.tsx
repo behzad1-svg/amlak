@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Input, Select } from "@/components/ui/Input";
 import { MoneyText } from "@/components/ui/MoneyText";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { DEAL_STATUS_LABELS, DEAL_TYPE_LABELS, SESSION_CARD_OUTCOME_BADGE, SESSION_CARD_OUTCOME_LABELS, SESSION_CARD_STATUS_LABELS } from "@/lib/constants";
 import { apiJson, errorMessage } from "@/lib/api";
 import { formatJalaliShort, formatTomanCompact, toFaDigits } from "@/lib/utils";
@@ -284,7 +285,7 @@ export default function DealsPage() {
         {showSkeleton ? (
           <PageSkeleton rows={4} />
         ) : showEmpty ? (
-          <div className="max-w-[560px] rounded-[16px] border border-dashed border-[var(--line-2)] bg-white px-6 py-10 text-center">
+          <EmptyState className="max-w-[560px] rounded-[16px] border border-dashed border-[var(--line-2)] bg-white px-6 py-10 text-center">
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--paper-2)] border border-[var(--line)]">
               <Handshake className="size-5 text-[var(--ink-2)]" aria-hidden />
             </div>
@@ -301,7 +302,7 @@ export default function DealsPage() {
                 </Button>
               </div>
             )}
-          </div>
+          </EmptyState>
         ) : filtered.length > 0 ? (
           <>
             {/* جدول دسکتاپ */}

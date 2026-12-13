@@ -7,6 +7,7 @@ import { Toggle } from "@/components/ui/Toggle";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input, PasswordInput, PhoneInput, Select } from "@/components/ui/Input";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
+import { PasswordRules, passwordRulesOk } from "@/components/ui/PasswordRules";
 import { useRole } from "@/hooks/useRole";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
 import { toEnDigits, toFaDigits } from "@/lib/utils";
@@ -260,10 +261,11 @@ export default function UsersPage() {
                         className="flex-1"
                         autoComplete="new-password"
                       />
-                      <Button disabled={userBusy} onClick={() => void resetUserPassword(u)} className="w-full sm:w-auto">
+                      <Button disabled={userBusy || !passwordRulesOk(pwValue)} onClick={() => void resetUserPassword(u)} className="w-full sm:w-auto">
                         ثبت رمز تازه
                       </Button>
                     </div>
+                    <PasswordRules password={pwValue} />
                     {pwErr && <p className="text-[13px] text-red-700" role="alert">{pwErr}</p>}
                   </div>
                 )}
@@ -299,7 +301,8 @@ export default function UsersPage() {
                 <option value="OWNER">مدیر</option>
               </Select>
             </div>
-            <Button type="submit" disabled={creatingUser}>{creatingUser ? "..." : "ساختن کاربر"}</Button>
+            <PasswordRules password={newUser.password} />
+            <Button type="submit" disabled={creatingUser || !passwordRulesOk(newUser.password)}>{creatingUser ? "..." : "ساختن کاربر"}</Button>
             {err && <p className="text-[13px] text-red-700" role="alert">{err}</p>}
           </form>
           <p className="mt-2 text-[12px] text-[var(--ink-3)]">

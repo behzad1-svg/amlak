@@ -10,7 +10,8 @@ import { Toggle } from "@/components/ui/Toggle";
 import { Badge } from "@/components/ui/Badge";
 import { DateText } from "@/components/ui/DateText";
 import { Input, Select } from "@/components/ui/Input";
-import { PageSkeleton } from "@/components/ui/LoadState";
+import { ListSkeleton } from "@/components/ui/LoadState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useRole } from "@/hooks/useRole";
 import { useApiList } from "@/hooks/useApiList";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
@@ -443,7 +444,7 @@ export default function CustomersPage() {
       )}
 
       {loading && customers.length === 0 ? (
-        <div className="p-4 sm:p-6"><PageSkeleton rows={4} /></div>
+        <div className="p-4 sm:p-6"><ListSkeleton rows={5} /></div>
       ) : failedOnly ? (
         <div className="mx-4 sm:mx-6 mt-3 space-y-2 pb-6">
           {customers.map((c) => (
@@ -455,9 +456,9 @@ export default function CustomersPage() {
             </Link>
           ))}
           {customers.length === 0 && (
-            <div className="rounded-[12px] border border-dashed border-[var(--line-2)] bg-white/60 px-3 py-6 text-center text-[12px] text-[var(--ink-3)]">
+            <EmptyState className="rounded-[12px] border border-dashed border-[var(--line-2)] bg-white/60 px-3 py-6 text-center text-[12px] text-[var(--ink-3)]">
               مشتری ناموفقی نیست
-            </div>
+            </EmptyState>
           )}
         </div>
       ) : (
@@ -571,9 +572,9 @@ export default function CustomersPage() {
                   );
                 })}
                 {list.length === 0 && (totalForColumn ?? 0) === 0 && (
-                  <div className="rounded-[12px] border border-dashed border-[var(--line-2)] bg-white/60 px-3 py-6 text-center text-[12px] text-[var(--ink-3)]">
+                  <EmptyState className="rounded-[12px] border border-dashed border-[var(--line-2)] bg-white/60 px-3 py-6 text-center text-[12px] text-[var(--ink-3)]">
                     خالی
-                  </div>
+                  </EmptyState>
                 )}
               </div>
             </div>

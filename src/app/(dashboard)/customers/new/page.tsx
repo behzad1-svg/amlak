@@ -13,6 +13,7 @@ import { useRole } from "@/hooks/useRole";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
 import Link from "next/link";
 import { CUSTOMER_SOURCE_LABELS, CUSTOMER_SOURCE_OPTIONS } from "@/lib/constants";
+import { Check } from "lucide-react";
 
 // نقد ۹ — انتخابگر تاریخ تنبل بارگذاری می‌شود
 const JalaliDatePicker = dynamic(
@@ -237,7 +238,21 @@ export default function NewCustomerPage() {
         {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
         <div className="grid gap-4 md:grid-cols-2">
           <div><Label htmlFor="f-name">نام و نام خانوادگی *</Label><Input id="f-name" value={form.name} onChange={(e) => upd("name", e.target.value)} required placeholder="مثلا رضا کریمی" className="mt-1" /></div>
-          <div><Label htmlFor="f-phone">شماره تماس *</Label><PhoneInput id="f-phone" value={form.phone} onChange={(e) => { upd("phone", e.target.value); setDupCustomer(null); setOwnerDup(null); }} required placeholder="09171234567" className="mt-1" /></div>
+          <div>
+            <Label htmlFor="f-phone">شماره تماس *</Label>
+            <PhoneInput id="f-phone" value={form.phone} onChange={(e) => { upd("phone", e.target.value); setDupCustomer(null); setOwnerDup(null); }} required placeholder="09171234567" className="mt-1" />
+            {/* بازخورد زنده قالب شماره (specs/microinteractions) — همان قانون فعلی ۱۰ تا ۱۵ رقم؛ بررسی تکراری دست نمی‌خورد */}
+            {form.phone.trim() !== "" && (
+              /^[0-9]{10,15}$/.test(form.phone.trim()) ? (
+                <p className="mt-1 inline-flex items-center gap-1 text-[12px] font-bold text-emerald-700" aria-live="polite">
+                  <Check className="rule-check-in size-3.5" strokeWidth={3} aria-hidden="true" />
+                  قالب شماره درست است
+                </p>
+              ) : (
+                <p className="mt-1 text-[12px] text-[var(--ink-3)]" aria-live="polite">شماره باید ۱۰ تا ۱۵ رقم باشد</p>
+              )
+            )}
+          </div>
           {dupCustomer && (
             <div className="md:col-span-2 rounded-[12px] border border-amber-300 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-800">
               ⚠️ این شماره قبلاً به‌عنوان مشتری ثبت شده است —{" "}

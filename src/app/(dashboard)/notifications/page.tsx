@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
 import { formatDate, toFaDigits } from "@/lib/utils";
 
@@ -167,7 +168,7 @@ export default function NotificationsPage() {
             </Button>
           ))}
         </div>
-        {filtered.length === 0 ? <p className="text-zinc-400">{list.length === 0 ? "هنوز اعلانی ثبت نشده است" : "اعلانی با این فیلترها یافت نشد"}</p> : filtered.map((n) => (
+        {filtered.length === 0 ? <EmptyState><p className="text-zinc-400">{list.length === 0 ? "هنوز اعلانی ثبت نشده است" : "اعلانی با این فیلترها یافت نشد"}</p></EmptyState> : filtered.map((n) => (
           <Card key={n.id} className={n.read ? "bg-[var(--paper-2)]" : "border-amber-200 bg-amber-50/30"}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">

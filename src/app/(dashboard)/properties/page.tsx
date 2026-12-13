@@ -11,7 +11,8 @@ import { PROPERTY_TYPE_LABELS, PROPERTY_TYPE_CARD, PROPERTY_TYPE_BADGE, DEAL_TYP
 import { useApiList } from "@/hooks/useApiList";
 import { MoneyText } from "@/components/ui/MoneyText";
 import { cardPerSqmToman } from "@/lib/pricePerSqm";
-import { PageError, PageSkeleton } from "@/components/ui/LoadState";
+import { ListSkeleton, PageError } from "@/components/ui/LoadState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { apiJson, errorMessage } from "@/lib/api";
 import { toFaDigits } from "@/lib/utils";
 
@@ -493,9 +494,9 @@ export default function PropertiesPage() {
 
         {loadError && <PageError message={loadError} onRetry={retry} />}
         {showSkeleton ? (
-          <PageSkeleton rows={4} />
+          <ListSkeleton rows={5} />
         ) : showEmpty ? (
-          <div className="max-w-[560px] rounded-[16px] border border-dashed border-[var(--line-2)] bg-white px-6 py-10 text-center">
+          <EmptyState className="max-w-[560px] rounded-[16px] border border-dashed border-[var(--line-2)] bg-white px-6 py-10 text-center">
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--paper-2)] border border-[var(--line)]"><Home className="size-5 text-[var(--ink-2)]" aria-hidden /></div>
             <div className="mt-3 text-[14px] font-bold">{hasActiveFilters ? "فایلی با این فیلترها یافت نشد" : "هنوز فایلی ثبت نشده است"}</div>
             <div className="mt-1 text-[13px] leading-6 text-[var(--ink-3)]">
@@ -507,7 +508,7 @@ export default function PropertiesPage() {
               )}
               <Link href="/properties/new"><Button>ساخت فایل</Button></Link>
             </div>
-          </div>
+          </EmptyState>
         ) : list.length > 0 ? (
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {list.map((p) => {

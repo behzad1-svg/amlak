@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { HoldToConfirm } from "@/components/ui/HoldToConfirm";
 
 /**
  * پیش‌نمایش قرارداد مبایعه‌نامه — بازسازی فرم «سیستم ثبت معاملات املاک و
@@ -561,8 +562,9 @@ export default function ContractsPreviewPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  // حذف قرارداد ذخیره‌شده با نگه‌داشتن دکمه تأیید می‌شود (HoldToConfirm)؛
+  // کلیک ساده حذف نمی‌کند و window.confirm دیگر نیست (specs/microinteractions).
   async function deleteContract(c: SavedContract) {
-    if (!window.confirm(`قرارداد ${c.kind === "RENT" ? "اجاره‌نامه" : "مبایعه‌نامه"} ${c.partyAName ?? ""} حذف شود؟`)) return;
     const r = await fetch(`/api/contracts/${c.id}`, { method: "DELETE" });
     if (r.ok) {
       if (currentId === c.id) setCurrentId(null);
@@ -698,7 +700,7 @@ export default function ContractsPreviewPage() {
                 <span className="text-[var(--ink-3)]">{faDateShort(c.updatedAt)}</span>
                 <span className="mr-auto flex gap-2">
                   <button type="button" onClick={() => { openContract(c); setView("form"); }} className="rounded-lg border border-[var(--line)] px-3 py-1 font-bold text-[var(--ink-2)]">باز کردن</button>
-                  <button type="button" onClick={() => deleteContract(c)} className="rounded-lg border border-red-200 px-3 py-1 font-bold text-red-600">حذف</button>
+                  <HoldToConfirm label="حذف" onConfirm={() => deleteContract(c)} ariaLabel={`حذف قرارداد ${c.partyAName ?? ""} — برای تأیید نگه دارید`} className="rounded-lg border border-red-200 px-3 py-1 font-bold text-red-600" />
                 </span>
               </div>
             ))}

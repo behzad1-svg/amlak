@@ -15,6 +15,7 @@ import { Input, Label, PhoneInput, Select, Textarea } from "@/components/ui/Inpu
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useApiList } from "@/hooks/useApiList";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
 import { PHONEBOOK_GROUP_LABELS, PHONEBOOK_GROUP_OPTIONS } from "@/lib/constants";
@@ -244,7 +245,7 @@ export default function PhonebookPage() {
           {loading && total !== null ? " — در حال بارگذاری..." : ""}
         </p>
         {items.length === 0 ? (
-          <p className="text-zinc-400">{hasActiveFilters ? "مخاطبی با این فیلترها یافت نشد" : "هنوز مخاطبی ثبت نشده است"}</p>
+          <EmptyState><p className="text-zinc-400">{hasActiveFilters ? "مخاطبی با این فیلترها یافت نشد" : "هنوز مخاطبی ثبت نشده است"}</p></EmptyState>
         ) : (
           items.map((c) => (
             <Card key={c.id} className={cn(c.isPinned && "border-amber-200 bg-amber-50/30")}>
