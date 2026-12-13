@@ -258,6 +258,11 @@ button { -webkit-user-select: none; user-select: none; }
 .cfw-65{width:6.5rem}.cfw-7{width:7rem}.cfw-8{width:8rem}.cfw-9{width:9rem}
 .cfw-10{width:10rem}.cfw-11{width:11rem}.cfw-16{width:16rem}.cfw-90p{width:90%}
 
+/* برگه قرارداد همیشه کاغذ سفید است، حتی در تم تاریک */
+.contract-page { background: #fff !important; color: #171717 !important; }
+.contract-page input, .contract-page textarea, .contract-page button { color: #171717; }
+.contract-page .bg-neutral-900 { background-color: #171717 !important; color: #fff !important; }
+
 /* چاپ قراردادها — در globals چون CSP استایل inline را می‌بندد */
 @media print {
   @page { size: A4; margin: 0; }
