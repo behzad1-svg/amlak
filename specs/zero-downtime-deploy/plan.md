@@ -2,7 +2,7 @@
 
 **Spec**: `specs/zero-downtime-deploy/spec.md`
 **Created**: 2026-12-13 (۲۲ آذر ۱۴۰۵)
-**Status**: Draft — منتظر تأیید بهزاد برای ساخت
+**Status**: Implemented & verified 2026-12-13 — روش نهایی: NEXT_DIST_DIR=.next-new
 
 ## وضعیت فعلی
 
