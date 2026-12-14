@@ -72,7 +72,6 @@ export function HoldToConfirm({
       }}
       onPointerUp={cancel}
       onPointerCancel={cancel}
-      onPointerLeave={cancel}
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => {
         if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
