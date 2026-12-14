@@ -60,11 +60,11 @@ function teamVisibleFile() {
   };
 }
 
-function postReq() {
+function postReq(body: Record<string, unknown> = {}) {
   return new NextRequest("http://localhost/api/properties/p1/appraise", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({}),
+    body: JSON.stringify(body),
   });
 }
 
@@ -104,6 +104,34 @@ describe("POST /api/properties/[id]/appraise — only lister or OWNER", () => {
     prismaMock.property.findUnique.mockResolvedValue(teamVisibleFile());
     const res = await POST(postReq(), params);
     expect(res.status).toBe(200);
+  });
+
+  // قانون بهزاد ۲۰۲۶-۱۲-۱۴: تیک کارشناسی برای همیشه قفل است — حتی مدیر هم
+  // نمی‌تواند خاموشش کند.
+  it("403 for OWNER turning the appraisal tick off", async () => {
+    setSession(OWNER);
+    prismaMock.property.findUnique.mockResolvedValue({
+      ...teamVisibleFile(),
+      isAppraised: true,
+      appraisedById: AGENT_A.id,
+      appraisedAt: new Date(),
+    });
+    const res = await POST(postReq({ appraised: false }), params);
+    expect(res.status).toBe(403);
+    expect(prismaMock.property.update).not.toHaveBeenCalled();
+  });
+
+  it("403 for the listing AGENT turning the appraisal tick off", async () => {
+    setSession(AGENT_A);
+    prismaMock.property.findUnique.mockResolvedValue({
+      ...teamVisibleFile(),
+      isAppraised: true,
+      appraisedById: AGENT_A.id,
+      appraisedAt: new Date(),
+    });
+    const res = await POST(postReq({ appraised: false }), params);
+    expect(res.status).toBe(403);
+    expect(prismaMock.property.update).not.toHaveBeenCalled();
   });
 
   it("401 without a session", async () => {

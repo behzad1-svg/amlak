@@ -548,7 +548,6 @@ export default function PropertyDetailPage() {
                   isAppraised={!!p.isAppraised}
                   appraisedByName={p.appraisedBy?.name}
                   appraisedAt={(p.appraisedAt as string) || null}
-                  isOwner={isOwner}
                   onChanged={load}
                 />
               </dd>

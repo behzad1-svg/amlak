@@ -30,9 +30,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "دسترسی ندارید" }, { status: 403 });
   }
 
-  // مشاور فقط می‌تواند تیک بزند؛ برداشتن/تغییر فقط مدیر
-  if (!appraised && property.isAppraised && session.user.role !== "OWNER") {
-    return NextResponse.json({ error: "فقط مدیر می‌تواند تیک کارشناسی را بردارد یا تغییر دهد" }, { status: 403 });
+  // تیک کارشناسی برای همیشه قفل است (قانون بهزاد ۲۰۲۶-۱۲-۱۴): وقتی زده شد
+  // هیچ‌کس — حتی مدیر — نمی‌تواند خاموشش کند.
+  if (!appraised && property.isAppraised) {
+    return NextResponse.json({ error: "تیک کارشناسی قابل خاموش‌کردن نیست" }, { status: 403 });
   }
   if (appraised && property.isAppraised && session.user.role !== "OWNER") {
     return NextResponse.json({ error: "این فایل قبلاً کارشناسی شده — فقط مدیر می‌تواند تغییر دهد" }, { status: 403 });

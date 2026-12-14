@@ -4,20 +4,19 @@ import { formatDate } from "@/lib/utils";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { Toggle } from "@/components/ui/Toggle";
 
-/** فقط کلید «کارشناسی» — بدون توضیح اضافه */
+/** فقط کلید «کارشناسی» — بدون توضیح اضافه. وقتی روشن شد برای همیشه قفل است:
+ * هیچ‌کس — حتی مدیر — نمی‌تواند خاموشش کند (قانون بهزاد ۲۰۲۶-۱۲-۱۴). */
 export function AppraisalCheck({
   propertyId,
   isAppraised,
   appraisedByName,
   appraisedAt,
-  isOwner,
   onChanged,
 }: {
   propertyId: string;
   isAppraised: boolean;
   appraisedByName?: string | null;
   appraisedAt?: string | null;
-  isOwner: boolean;
   onChanged?: () => void;
 }) {
   const [on, setOn] = useState(!!isAppraised);
@@ -32,8 +31,8 @@ export function AppraisalCheck({
   async function toggle() {
     if (busy) return;
     const next = !on;
-    if (!next && !isOwner) {
-      setError("فقط مدیر می‌تواند تیک را بردارد");
+    if (!next) {
+      setError("تیک کارشناسی قابل خاموش‌کردن نیست");
       return;
     }
     setBusy(true);
@@ -60,8 +59,8 @@ export function AppraisalCheck({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span onClick={() => void toggle()} className={`flex cursor-pointer select-none items-center gap-2 text-[13px] font-medium ${busy ? "opacity-60" : ""}`}>
-        <Toggle checked={on} onChange={() => void toggle()} disabled={busy} label="کارشناسی" />
+      <span onClick={() => void toggle()} title={on ? "تیک کارشناسی قابل خاموش‌کردن نیست" : undefined} className={`flex select-none items-center gap-2 text-[13px] font-medium ${on ? "cursor-not-allowed" : "cursor-pointer"} ${busy ? "opacity-60" : ""}`}>
+        <Toggle checked={on} onChange={() => void toggle()} disabled={busy || on} label="کارشناسی" />
         کارشناسی
       </span>
       {on && who?.name && (
