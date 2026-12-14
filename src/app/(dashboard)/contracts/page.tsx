@@ -196,7 +196,10 @@ function Signatures({ a = "فروشنده / فروشندگان", b = "خریدا
 function PageShell({ children, page, rent = false }: { children: React.ReactNode; page: string; rent?: boolean }) {
   return (
     <section className="contract-page mx-auto mb-6 flex min-h-[297mm] w-full max-w-[210mm] flex-col bg-white p-[7mm] text-neutral-900 shadow-sm ring-1 ring-neutral-200 print:mb-0 print:shadow-none print:ring-0">
-      <div className="flex flex-1 flex-col border-2 border-neutral-800 p-[2mm]">
+      {/* واترمارک لوگو — مطلق و زیر متن، چیدمان برگه را جابه‌جا نمی‌کند */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/saj-logo.png" alt="" aria-hidden="true" draggable={false} className="contract-watermark" />
+      <div className="relative z-10 flex flex-1 flex-col border-2 border-neutral-800 p-[2mm]">
         <Header title={rent ? "اجاره نامه" : "مبایعه نامه"} rent={rent} />
         {children}
         <div className="mt-auto pt-2 text-left text-[11px]">{page}</div>
