@@ -208,12 +208,14 @@ function PageShell({ children, page, rent = false }: { children: React.ReactNode
 const P = "mt-0.5 text-justify text-[11.5px] leading-[20px]";
 const H = "mt-1.5 border border-neutral-700 bg-neutral-50 px-2 py-0.5 text-[12px] font-bold print:bg-transparent";
 
+/** چک‌باکس فرم اجاره‌نامه — بیرون از فرم تعریف شده تا با هر رندر از نو ساخته نشود و تیکش نپرد. */
+function C() { return <input type="checkbox" className="mx-1 align-middle" />; }
+/** تاریخ فرم اجاره‌نامه — بیرون از فرم تا مقدار تایپ‌شده با تغییر تعداد طرفین پاک نشود. */
+function D() { return <DateField />; }
+
 function RentForm({ initialLandlords = 1, initialTenants = 1, initialBeMojeb = [], onCountsChange }: { initialLandlords?: number; initialTenants?: number; initialBeMojeb?: boolean[]; onCountsChange?: (landlords: number, tenants: number) => void }) {
   const [landlords, setLandlords] = useState(initialLandlords);
   const [tenants, setTenants] = useState(initialTenants);
-  const C = () => <input type="checkbox" className="mx-1 align-middle" />;
-  const D = () => <DateField />;
-  const Sig = () => <Signatures a="موجر/موجرین" b="مستاجر/مستاجرین" aCount={landlords} bCount={tenants} />;
   return (
     <div className="contract-print">
       <PageShell page="۱ از ۳" rent>
@@ -242,7 +244,7 @@ function RentForm({ initialLandlords = 1, initialTenants = 1, initialBeMojeb = [
           ۴-۲ مبلغ <MoneyField /> از طرف مستاجر/مستاجرین به عنوان قرض الحسنه نقداً <C /> طی چک به شماره <F w="7rem" /> بانک <F w="7rem" /> شعبه <F w="7rem" /> به تاریخ <D /> به موجر پرداخت خواهد شد. معادل مبلغ پرداختی (قرض الحسنه) با انقضاء مدت اجاره و یا فسخ آن همزمان با تخلیه عین مستاجره به مستاجر مسترد خواهد شد.
         </p>
         <p className={P}>توضیحات: <input type="text" className="contract-field inline-block w-[88%] border-0 border-b border-dotted border-neutral-500 bg-transparent px-1 text-[11.5px] font-semibold leading-6 outline-none focus:border-solid focus:border-neutral-900" /></p>
-        <Sig />
+        <Signatures a="موجر/موجرین" b="مستاجر/مستاجرین" aCount={landlords} bCount={tenants} />
       </PageShell>
 
       <PageShell page="۲ از ۳" rent>
@@ -261,7 +263,7 @@ function RentForm({ initialLandlords = 1, initialTenants = 1, initialBeMojeb = [
         <p className={P}>۶-۸ چنانچه مستاجر مورد اجاره را رأس تاریخ انقضاء این قرارداد تخلیه کامل ننماید و یا به هر دلیل از تسلیم آن خودداری نماید موظف است روزانه مبلغ <MoneyField w="9rem" /> بعنوان اجرت المثل ایام تصرف بعد از انقضاء مدت اجاره به موجر بپردازد و تهاتر این مبلغ با مبلغ قرض الحسنه توسط موجر بلااشکال است. در هر حال پرداخت این مبلغ دلیل و مانعی برای پیگیری قضایی جهت تخلیه مورد اجاره از طرف موجر نمی‌باشد.</p>
         <p className={P}>۶-۹ موجر مکلف است به محض اتمام مدت اجاره یا فسخ و اقاله عین مورد اجاره را تحویل گرفته و کل مبلغ قرض الحسنه را به مستاجر پرداخت نماید در غیر اینصورت به ازای هر روز تأخیر در پرداخت مبلغ مذکور موظف است روزانه مبلغ <MoneyField w="9rem" /> به عنوان خسارت به مستاجر پرداخت کند ضمناً پرداخت این مبلغ خسارت مانع از اقامه دعوا از سوی مستاجر جهت مطالبه مبلغ کامل قرض الحسنه نمی‌باشد.</p>
         <p className={P}>۶-۱۰ کلیه خیارات قانونی ولو خیار غبن از طرفین ساقط گردید. خیار تدلیس و سایر خیارات مصرح در قرارداد از شمول این بند استثنا می‌باشد.</p>
-        <Sig />
+        <Signatures a="موجر/موجرین" b="مستاجر/مستاجرین" aCount={landlords} bCount={tenants} />
       </PageShell>
 
       <PageShell page="۳ از ۳" rent>
@@ -283,7 +285,7 @@ function RentForm({ initialLandlords = 1, initialTenants = 1, initialBeMojeb = [
 
         <div className={H}>توضیحات:</div>
         <textarea rows={8} className="contract-field mt-2 w-full resize-none border border-neutral-700 bg-transparent px-3 py-2 text-[11px] font-semibold leading-6 outline-none" />
-        <Sig />
+        <Signatures a="موجر/موجرین" b="مستاجر/مستاجرین" aCount={landlords} bCount={tenants} />
       </PageShell>
     </div>
   );
@@ -390,14 +392,22 @@ export default function ContractsPreviewPage() {
   const labelA = tab === "rent" ? "موجر" : "فروشنده";
   const labelB = tab === "rent" ? "مستاجر" : "خریدار";
 
-  async function loadSaved() {
+  async function fetchSaved(): Promise<SavedContract[] | null> {
     try {
       const r = await fetch("/api/contracts");
       const j = await r.json().catch(() => null);
-      if (r.ok && Array.isArray(j?.contracts)) setSaved(j.contracts);
-    } catch { /* لیست خالی می‌ماند */ }
+      return r.ok && Array.isArray(j?.contracts) ? j.contracts : null;
+    } catch { return null; /* لیست خالی می‌ماند */ }
   }
-  useEffect(() => { loadSaved(); }, []);
+  async function loadSaved() {
+    const contracts = await fetchSaved();
+    if (contracts) setSaved(contracts);
+  }
+  useEffect(() => {
+    let cancelled = false;
+    fetchSaved().then((contracts) => { if (!cancelled && contracts) setSaved(contracts); });
+    return () => { cancelled = true; };
+  }, []);
 
   // اعداد تایپ‌شده در فرم قرارداد فارسی شوند
   useEffect(() => {
@@ -472,6 +482,10 @@ export default function ContractsPreviewPage() {
       if (!raw) return;
       const d = JSON.parse(raw);
       if (!d?.values?.some((x: { v?: string; c?: boolean }) => x.v || x.c)) return;
+      // پیش‌نویس از localStorage خوانده می‌شود (سیستم بیرونی) و فقط بعد از
+      // hydration در دسترس است؛ ست‌کردن state همین‌جا لازم است تا فرم با
+      // تعداد طرفین و مقادیر درست remount شود.
+      /* eslint-disable react-hooks/set-state-in-effect */
       if (tab === "rent") setRentCounts({ landlords: Math.max(1, d.countA ?? 1), tenants: Math.max(1, d.countB ?? 1) });
       else { setSellers(Math.max(1, d.countA ?? 1)); setBuyers(Math.max(1, d.countB ?? 1)); }
       setInitialBeMojeb(d.beMojeb ?? []);
@@ -479,8 +493,8 @@ export default function ContractsPreviewPage() {
       pendingRestore.current = d.values;
       setFormKey((k) => k + 1);
       setMsg("پیش‌نویس قبلی برگشت؛ هر چی نوشته بودی سر جاشه.");
+      /* eslint-enable react-hooks/set-state-in-effect */
     } catch { /* ignore */ }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
   function partyTables() {

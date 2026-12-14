@@ -434,7 +434,7 @@ export default function NewPropertyPage() {
           await uploadPropertyImages(created.id, imageFiles);
           router.push(`/properties/${created.id}`);
           return;
-        } catch (uploadErr) {
+        } catch {
           // فایل ساخته شد ولی عکس‌ها نرفتند — کاربر از صفحه فایل دوباره تلاش می‌کند
           setCreatedId(created.id);
           setError("فایل ثبت شد ولی آپلود عکس ناموفق بود — از صفحه فایل دوباره تلاش کنید.");

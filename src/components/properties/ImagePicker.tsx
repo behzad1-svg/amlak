@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
@@ -17,15 +17,16 @@ export function ImagePicker({
   disabled?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [previews, setPreviews] = useState<{ file: File; url: string }[]>([]);
+  const previews = useMemo(
+    () => files.map((file) => ({ file, url: URL.createObjectURL(file) })),
+    [files],
+  );
 
   useEffect(() => {
-    const next = files.map((file) => ({ file, url: URL.createObjectURL(file) }));
-    setPreviews(next);
     return () => {
-      for (const p of next) URL.revokeObjectURL(p.url);
+      for (const p of previews) URL.revokeObjectURL(p.url);
     };
-  }, [files]);
+  }, [previews]);
 
   function onSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const picked = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith("image/"));
