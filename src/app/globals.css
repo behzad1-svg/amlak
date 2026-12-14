@@ -125,6 +125,7 @@ button { -webkit-user-select: none; user-select: none; }
 [data-theme="dark"] .bg-green-100 { background-color: #173327; }
 [data-theme="dark"] .hover\:bg-emerald-100:hover { background-color: #173327; }
 [data-theme="dark"] .bg-amber-50 { background-color: #2A2110; }
+[data-theme="dark"] .bg-amber-50\/30 { background-color: rgb(42 33 16 / 0.55); }
 [data-theme="dark"] .bg-amber-100 { background-color: #372B13; }
 [data-theme="dark"] .hover\:bg-amber-50:hover { background-color: #2A2110; }
 [data-theme="dark"] .bg-violet-100 { background-color: #241D33; }
