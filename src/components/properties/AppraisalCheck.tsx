@@ -3,6 +3,7 @@ import { useState } from "react";
 import { formatDate } from "@/lib/utils";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { Toggle } from "@/components/ui/Toggle";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 /** فقط کلید «کارشناسی» — بدون توضیح اضافه. وقتی روشن شد برای همیشه قفل است:
  * هیچ‌کس — حتی مدیر — نمی‌تواند خاموشش کند (قانون بهزاد ۲۰۲۶-۱۲-۱۴). */
@@ -27,14 +28,22 @@ export function AppraisalCheck({
       : null
   );
   const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState(false);
 
-  async function toggle() {
+  function toggle() {
     if (busy) return;
-    const next = !on;
-    if (!next) {
+    if (on) {
       setError("تیک کارشناسی قابل خاموش‌کردن نیست");
       return;
     }
+    // روشن‌کردن برگشت‌ناپذیر است؛ اول تأیید بگیر تا کلیک اشتباهی قفل نشود.
+    setError("");
+    setConfirming(true);
+  }
+
+  async function confirmOn() {
+    setConfirming(false);
+    const next = true;
     setBusy(true);
     setError("");
     try {
@@ -69,6 +78,16 @@ export function AppraisalCheck({
         </span>
       )}
       {error && <span className="text-[12px] text-red-600">{error}</span>}
+      {confirming && (
+        <ConfirmDialog
+          title="تیک کارشناسی زده شود؟"
+          message="بعد از زدن تیک، هیچ‌کس — حتی مدیر — نمی‌تواند خاموشش کند."
+          confirmLabel="بله، کارشناسی شد"
+          busy={busy}
+          onConfirm={() => void confirmOn()}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
     </div>
   );
 }
