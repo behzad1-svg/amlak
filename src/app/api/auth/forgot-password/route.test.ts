@@ -24,6 +24,24 @@ vi.mock("@/lib/passwordReset", () => ({
   forgotRateLimitKeys: () => ({ ipKey: null, phoneKey: "k1", phoneOnlyKey: "k2" }),
   checkForgotRateLimit: async () => !state.rateLimited,
   recordForgotAttempt: async () => state.recordReturnsLimited,
+  claimResetCodeAttempt: async (
+    db: { passwordResetCode: { updateMany: (a: unknown) => Promise<{ count: number }> } },
+    phone: string,
+    codeHash: string,
+    opts: { requireVerified?: boolean } = {}
+  ) => {
+    const { count } = await db.passwordResetCode.updateMany({
+      where: {
+        phone,
+        codeHash,
+        attempts: { lt: 5 },
+        expiresAt: { gt: new Date() },
+        ...(opts.requireVerified ? { verifiedAt: { not: null } } : {}),
+      },
+      data: { attempts: { increment: 1 } },
+    });
+    return count === 1;
+  },
   FORGOT_RATE_LIMIT_MESSAGE: "تعداد تلاش بیش از حد مجاز است، لطفاً ۱۵ دقیقهٔ دیگر تلاش کنید",
 }));
 const smsMock = vi.hoisted(() => ({ sendVerificationCode: vi.fn() }));
@@ -35,7 +53,7 @@ vi.mock("@/lib/audit", () => ({ createAuditLog: vi.fn() }));
 
 const prismaMock = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), update: vi.fn() },
-  passwordResetCode: { upsert: vi.fn(), findUnique: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  passwordResetCode: { upsert: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn(), deleteMany: vi.fn() },
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 
@@ -168,6 +186,8 @@ describe("POST /api/auth/forgot-password/verify — بررسی کد", () => {
     state.recordReturnsLimited = false;
     prismaMock.passwordResetCode.findUnique.mockResolvedValue(liveRow());
     prismaMock.passwordResetCode.update.mockResolvedValue({});
+    prismaMock.passwordResetCode.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.passwordResetCode.deleteMany.mockResolvedValue({ count: 1 });
     prismaMock.passwordResetCode.delete.mockResolvedValue({});
   });
 
@@ -184,8 +204,8 @@ describe("POST /api/auth/forgot-password/verify — بررسی کد", () => {
     const res = await verifyCode(postReq({ phone: PHONE, code: "000000" }));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("کد اشتباه");
-    expect(prismaMock.passwordResetCode.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { attempts: 1 } })
+    expect(prismaMock.passwordResetCode.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { attempts: { increment: 1 } } })
     );
   });
 
@@ -193,7 +213,7 @@ describe("POST /api/auth/forgot-password/verify — بررسی کد", () => {
     prismaMock.passwordResetCode.findUnique.mockResolvedValue(liveRow({ attempts: 4 }));
     const res = await verifyCode(postReq({ phone: PHONE, code: "000000" }));
     expect(res.status).toBe(400);
-    expect(prismaMock.passwordResetCode.delete).toHaveBeenCalledWith({ where: { phone: PHONE } });
+    expect(prismaMock.passwordResetCode.deleteMany).toHaveBeenCalled();
   });
 
   it("expired code is deleted and returns the same generic 400", async () => {
@@ -220,6 +240,8 @@ describe("POST /api/auth/forgot-password/reset — تنظیم رمز تازه", 
     state.recordReturnsLimited = false;
     prismaMock.passwordResetCode.findUnique.mockResolvedValue(liveRow({ verifiedAt: new Date() }));
     prismaMock.passwordResetCode.update.mockResolvedValue({});
+    prismaMock.passwordResetCode.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.passwordResetCode.deleteMany.mockResolvedValue({ count: 1 });
     prismaMock.passwordResetCode.delete.mockResolvedValue({});
     prismaMock.user.findUnique.mockResolvedValue(ACTIVE_USER);
     prismaMock.user.update.mockResolvedValue({});

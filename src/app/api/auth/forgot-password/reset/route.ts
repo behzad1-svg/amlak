@@ -12,6 +12,7 @@ import {
   FORGOT_RATE_LIMIT_MESSAGE,
   RESET_CODE_MAX_ATTEMPTS,
   checkForgotRateLimit,
+  claimResetCodeAttempt,
   forgotRateLimitKeys,
   recordForgotAttempt,
 } from "@/lib/passwordReset";
@@ -48,13 +49,15 @@ export async function POST(req: NextRequest) {
     await prisma.passwordResetCode.delete({ where: { phone } }).catch((e) => console.error("[forgot-password] cleanup of max-attempt reset code failed:", e));
     return fail();
   }
+  // ادعای اتمیک تلاش پیش از مقایسه — موج موازی از سقف رد نمی‌شود
+  const claimed = await claimResetCodeAttempt(prisma as never, phone, row.codeHash, { requireVerified: true });
+  if (!claimed) {
+    return fail();
+  }
   const ok = await verifyPassword(code, row.codeHash);
   if (!ok) {
-    const attempts = row.attempts + 1;
-    if (attempts >= RESET_CODE_MAX_ATTEMPTS) {
-      await prisma.passwordResetCode.delete({ where: { phone } }).catch((e) => console.error("[forgot-password] cleanup of max-attempt reset code failed:", e));
-    } else {
-      await prisma.passwordResetCode.update({ where: { phone }, data: { attempts } });
+    if (row.attempts + 1 >= RESET_CODE_MAX_ATTEMPTS) {
+      await prisma.passwordResetCode.deleteMany({ where: { phone, codeHash: row.codeHash, attempts: { gte: RESET_CODE_MAX_ATTEMPTS } } }).catch((e) => console.error("[forgot-password] cleanup of max-attempt reset code failed:", e));
     }
     return fail();
   }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { CONTRACT_INCLUDE, parseContractPayload, requireContractAccess } from "@/lib/contracts";
+import { CONTRACT_INCLUDE, parseContractPayload, requireContractAccess, validateContractReferences } from "@/lib/contracts";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +24,8 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   if (!existing) return NextResponse.json({ error: "قرارداد پیدا نشد" }, { status: 404 });
   const parsed = parseContractPayload(await req.json().catch(() => null));
   if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
+  const refError = await validateContractReferences(prisma as never, session.user, parsed.payload);
+  if (refError) return NextResponse.json({ error: refError }, { status: 403 });
   const rentEndChanged =
     (existing.rentEndAt?.getTime() ?? null) !== (parsed.payload.rentEndAt?.getTime() ?? null);
   const contract = await prisma.contract.update({

@@ -59,3 +59,36 @@ export async function recordForgotAttempt(keys: ForgotRateLimitKeys): Promise<bo
 }
 
 export const FORGOT_RATE_LIMIT_MESSAGE = "تعداد تلاش بیش از حد مجاز است، لطفاً ۱۵ دقیقهٔ دیگر تلاش کنید";
+
+
+type ResetCodeDb = {
+  passwordResetCode: {
+    updateMany: (args: unknown) => Promise<{ count: number }>;
+  };
+};
+
+/**
+ * ادعای اتمیک یک تلاش برای کد بازیابی — پیش از مقایسه کد.
+ * یک updateMany شرطی در دیتابیس: فقط اگر همان کد (codeHash) هنوز معتبر
+ * است و تلاش‌ها زیر سقف‌اند، شمارنده یکی زیاد می‌شود. درخواست‌های موازی
+ * هر کدام یا ادعا را می‌برند یا count=0 می‌گیرند، پس موج هم‌زمان از سقف
+ * ۵ تلاش رد نمی‌شود. خروجی true یعنی این درخواست حق مقایسه کد دارد.
+ */
+export async function claimResetCodeAttempt(
+  db: ResetCodeDb,
+  phone: string,
+  codeHash: string,
+  opts: { requireVerified?: boolean } = {}
+): Promise<boolean> {
+  const { count } = await db.passwordResetCode.updateMany({
+    where: {
+      phone,
+      codeHash,
+      attempts: { lt: RESET_CODE_MAX_ATTEMPTS },
+      expiresAt: { gt: new Date() },
+      ...(opts.requireVerified ? { verifiedAt: { not: null } } : {}),
+    },
+    data: { attempts: { increment: 1 } },
+  });
+  return count === 1;
+}

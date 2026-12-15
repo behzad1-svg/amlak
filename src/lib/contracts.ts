@@ -1,4 +1,5 @@
 import { getSessionFromCookies } from "./auth";
+import { canAccessCustomer, hasRestrictedAccess } from "./access";
 import { isValidJalaliDate, jalaliToGregorian } from "./jalali";
 
 /** بخش قراردادها فقط برای مدیر (OWNER) و مدیر قرارداد است. */
@@ -71,3 +72,61 @@ export const CONTRACT_INCLUDE = {
   property: { select: { id: true, code: true, title: true, region: true, address: true } },
   createdBy: { select: { id: true, name: true } },
 } as const;
+
+
+type ContractRefDb = {
+  customer: {
+    findUnique: (args: unknown) => Promise<{ assignedAgentId: string } | null>;
+  };
+  property: {
+    findUnique: (args: unknown) => Promise<{
+      id: string;
+      listedById: string;
+      visibility: string;
+      isOfficeFile: boolean;
+      deletedAt: Date | null;
+    } | null>;
+  };
+  propertyAccess: {
+    findFirst: (args: unknown) => Promise<unknown>;
+  };
+};
+
+const CONTRACT_REF_ERROR = "مشتری یا ملک انتخاب‌شده در دسترس شما نیست";
+
+/**
+ * چک دسترسی ارجاع‌های قرارداد هنگام ساخت/ویرایش — همان قاعده مسیرهای اصلی:
+ * مشتری فقط مشاور تخصیص‌یافته یا مدیر (canAccessCustomer)؛ ملک فقط کسی که
+ * اطلاعات کاملش را می‌بیند (مدیر، ثبت‌کننده، فایل دفتر، یا دسترسی صریح
+ * تیک‌خورده). ملک TEAM_VISIBLE دیگران ماسک است و ارجاع به آن نباید آدرس
+ * دقیق را از پاسخ قرارداد لو بدهد. خطا برای رکورد ناموجود و بدون دسترسی
+ * یکی است تا وجود رکورد افشا نشود. خروجی: متن خطا یا null.
+ */
+export async function validateContractReferences(
+  db: ContractRefDb,
+  user: { id: string; role: string },
+  refs: { customerAId: string | null; customerBId: string | null; propertyId: string | null }
+): Promise<string | null> {
+  for (const customerId of [refs.customerAId, refs.customerBId]) {
+    if (!customerId) continue;
+    const customer = await db.customer.findUnique({
+      where: { id: customerId },
+      select: { assignedAgentId: true },
+    });
+    if (!customer || !canAccessCustomer(user, customer)) return CONTRACT_REF_ERROR;
+  }
+  if (refs.propertyId) {
+    const property = await db.property.findUnique({
+      where: { id: refs.propertyId },
+      select: { id: true, listedById: true, visibility: true, isOfficeFile: true, deletedAt: true },
+    });
+    if (!property || property.deletedAt) return CONTRACT_REF_ERROR;
+    const fullAccess =
+      user.role === "OWNER" ||
+      property.listedById === user.id ||
+      property.isOfficeFile ||
+      (await hasRestrictedAccess(db as never, property.id, user.id));
+    if (!fullAccess) return CONTRACT_REF_ERROR;
+  }
+  return null;
+}

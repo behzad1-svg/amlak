@@ -127,7 +127,7 @@ describe("PATCH /api/deals/[id] — گارد دسترسی مثل لیست", () =
   // پس 400 یعنی گارد سهم‌دار/منتقل‌شده را پذیرفته است.
   const badBody = { status: "BOGUS" };
 
-  it("سهم‌دار از گارد PATCH عبور می‌کند (۴۰۰ اعتبارسنجی، نه ۴۰۳)", async () => {
+  it("سهم‌دار فقط‌خواندنی است و PATCH او 403 می‌گیرد", async () => {
     setSession(AGENT_B);
     prismaMock.deal.findUnique.mockResolvedValue({
       ...dealRow(),
@@ -142,7 +142,7 @@ describe("PATCH /api/deals/[id] — گارد دسترسی مثل لیست", () =
       }),
       { params: Promise.resolve({ id: "d1" }) }
     );
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(403);
   });
 
   it("مشاورِ مشتریِ منتقل‌شده از گارد PATCH عبور می‌کند", async () => {
@@ -292,5 +292,96 @@ describe("PATCH /api/deals/[id] — M2/m-12/m-13: هویت دریافتی و س�
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("دریافتی با کمیسیون");
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("PATCH /api/deals/[id] — قطعی/لغو/قیمت فقط مدیر و مشاور معامله", () => {
+  function row(over: Record<string, unknown> = {}) {
+    return {
+      ...dealRow(),
+      status: "PENDING",
+      commissionToman: null,
+      commissionPercent: null,
+      sellerCommissionToman: null,
+      sellerCommissionPercent: null,
+      buyerCommissionToman: null,
+      buyerCommissionPercent: null,
+      sellerReceivedToman: null,
+      buyerReceivedToman: null,
+      sellerDiscountToman: null,
+      buyerDiscountToman: null,
+      sellerShiriniToman: null,
+      buyerShiriniToman: null,
+      discountToman: null,
+      taxRatePct: null,
+      dealSalePriceToman: BigInt(10_000_000_000),
+      dealDepositToman: null,
+      dealMonthlyRentToman: null,
+      commissionPaid: false,
+      contractAt: null,
+      notes: null,
+      customer: { id: "c1", name: "مشتری تست", phone: "09170000001", assignedAgentId: "u-someone-else", stage: "NEW" },
+      property: { id: "p1", title: "ویلای تست", dealType: "SALE", region: "تنگک", status: "ACTIVE" },
+      shares: [],
+      ...over,
+    };
+  }
+  function patch(body: Record<string, unknown>) {
+    return PATCH(
+      new NextRequest("http://localhost/api/deals/d1", { method: "PATCH", body: JSON.stringify(body) }),
+      { params: Promise.resolve({ id: "d1" }) }
+    );
+  }
+  beforeEach(() => {
+    vi.clearAllMocks();
+    prismaMock.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
+      fn({
+        deal: {
+          update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ ...row(), ...data })),
+          findFirst: vi.fn(async () => null),
+        },
+        dealShare: { deleteMany: vi.fn(), createMany: vi.fn() },
+        property: { update: vi.fn() },
+        customer: { update: vi.fn() },
+      })
+    );
+    // چک «معامله باز دیگر» در مسیر قطعی‌کردن
+    (prismaMock.deal as Record<string, unknown>).findFirst = vi.fn(async () => null);
+  });
+
+  it("سهم‌دار نمی‌تواند قطعی، لغو یا قیمت را عوض کند و یادداشت هم نمی‌تواند", async () => {
+    setSession(AGENT_B);
+    prismaMock.deal.findUnique.mockResolvedValue(
+      row({ shares: [{ id: "s1", userId: AGENT_B.id, settled: false }] })
+    );
+    for (const body of [{ status: "COMPLETED" }, { status: "CANCELED" }, { dealSalePriceToman: "9000000000" }, { notes: "x" }]) {
+      const res = await patch(body);
+      expect(res.status).toBe(403);
+    }
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("مشاور مشتری منتقل‌شده قطعی و قیمت نمی‌تواند، ولی ویرایش عادی می‌تواند", async () => {
+    setSession(AGENT_B);
+    prismaMock.deal.findUnique.mockResolvedValue(
+      row({ customer: { id: "c1", name: "مشتری تست", phone: "09170000001", assignedAgentId: AGENT_B.id, stage: "NEW" } })
+    );
+    expect((await patch({ status: "COMPLETED" })).status).toBe(403);
+    expect((await patch({ dealSalePriceToman: "9000000000" })).status).toBe(403);
+    expect((await patch({ notes: "پیگیری شد" })).status).toBe(200);
+  });
+
+  it("مشاور معامله می‌تواند قطعی کند و قیمت را عوض کند", async () => {
+    setSession(AGENT_A);
+    prismaMock.deal.findUnique.mockResolvedValue(row());
+    expect((await patch({ dealSalePriceToman: "9000000000" })).status).toBe(200);
+    expect((await patch({ status: "COMPLETED" })).status).toBe(200);
+  });
+
+  it("مدیر می‌تواند لغو کند", async () => {
+    setSession(OWNER);
+    prismaMock.deal.findUnique.mockResolvedValue(row());
+    expect((await patch({ status: "CANCELED" })).status).toBe(200);
   });
 });

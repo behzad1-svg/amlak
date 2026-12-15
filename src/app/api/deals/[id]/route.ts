@@ -75,12 +75,34 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "دسترسی ندارید" }, { status: 403 });
   }
 
+  const isDealAgent = existing.agentId === session.user.id;
+  const isShareholderOnly =
+    session.user.role !== "OWNER" &&
+    !isDealAgent &&
+    existing.customer.assignedAgentId !== session.user.id &&
+    existing.shares.some((s) => s.userId === session.user.id);
+  if (isShareholderOnly) {
+    return NextResponse.json({ error: "سهم‌دار فقط می‌تواند معامله را ببیند" }, { status: 403 });
+  }
   const body = await req.json().catch(() => null);
   const parsed = dealUpdateSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
   const d = parsed.data;
+  // قطعی‌کردن، لغوکردن و تغییر قیمت فقط مدیر و مشاور معامله؛ سهم‌دار
+  // فقط‌خواندنی است و مشاور مشتری منتقل‌شده فقط ویرایش عادی دارد.
+  const wantsStatusOrPrice =
+    (d.status !== undefined && d.status !== existing.status) ||
+    d.dealSalePriceToman !== undefined ||
+    d.dealDepositToman !== undefined ||
+    d.dealMonthlyRentToman !== undefined;
+  if (wantsStatusOrPrice && session.user.role !== "OWNER" && !isDealAgent) {
+    return NextResponse.json(
+      { error: "قطعی‌کردن، لغوکردن و تغییر قیمت معامله فقط کار مدیر و مشاور معامله است" },
+      { status: 403 }
+    );
+  }
 
   // مقدارهای پولی «موثر» بعد از این ویرایش — فیلد نفرستاده یعنی مقدار فعلی.
   // دوطرفه: اگر دست‌کم یک فیلدِ طرفی (فروشنده/خریدار) در همین درخواست آمده باشد،
