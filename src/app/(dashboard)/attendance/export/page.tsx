@@ -43,10 +43,11 @@ export default function AttendanceExportPage() {
     const params = new URLSearchParams(window.location.search);
     const from = params.get("from") ?? "";
     const to = params.get("to") ?? "";
+    const mode = params.get("mode") === "overall" ? "overall" : "detail";
     void (async () => {
       try {
         const d = await apiJson<AttendanceExport>(
-          `/api/attendance/export?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+          `/api/attendance/export?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&mode=${mode}`
         );
         setData(d);
       } catch (e) {
@@ -83,10 +84,61 @@ export default function AttendanceExportPage() {
             <div className="att-exp-title">گزارش ورود و خروج — مشاور املاک ساج</div>
             <div className="att-exp-range">
               از {jalaliLabel(data.from)} تا {jalaliLabel(data.to)}
+              {data.mode === "overall" ? " — کلی یکجا" : " — به تفکیک هر مشاور"}
             </div>
           </div>
 
-          {data.users.map((u) => (
+          {data.mode === "overall" ? (
+            <div className="att-exp-overall-wrap">
+            <table className="att-exp-table att-exp-overall">
+              <thead>
+                <tr>
+                  <th>نام مشاور</th>
+                  <th>روز حاضر</th>
+                  <th>جمع ساعت حضور</th>
+                  <th>تاخیر</th>
+                  <th>مرخصی (روز)</th>
+                  <th>غیبت (شیفت)</th>
+                  <th>خروج ثبت‌نشده (شیفت)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.overall.rows.map((r) => (
+                  <tr key={r.id}>
+                    <td className="att-exp-overall-name">{r.name}</td>
+                    <td>{toFaDigits(String(r.summary.presentDays))}</td>
+                    <td>{toFaDigits(formatMinutes(r.summary.totalMinutes))}</td>
+                    <td>
+                      {r.summary.lateSessions > 0 ? (
+                        <span className="att-exp-late">
+                          {toFaDigits(String(r.summary.lateSessions))} شیفت ({toFaDigits(String(r.summary.totalLateMinutes))} دقیقه)
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td>{r.summary.leaveDays > 0 ? <span className="att-exp-leave">{toFaDigits(String(r.summary.leaveDays))}</span> : "—"}</td>
+                    <td>{r.summary.absentSessions > 0 ? <span className="att-exp-absent">{toFaDigits(String(r.summary.absentSessions))}</span> : "—"}</td>
+                    <td>{r.summary.missingCheckouts > 0 ? <span className="att-exp-absent">{toFaDigits(String(r.summary.missingCheckouts))}</span> : "—"}</td>
+                  </tr>
+                ))}
+                <tr className="att-exp-summary att-exp-total">
+                  <td>جمع کل ({toFaDigits(String(data.overall.rows.length))} نفر)</td>
+                  <td>{toFaDigits(String(data.overall.total.presentDays))}</td>
+                  <td>{toFaDigits(formatMinutes(data.overall.total.totalMinutes))}</td>
+                  <td>
+                    {toFaDigits(String(data.overall.total.lateSessions))} شیفت ({toFaDigits(String(data.overall.total.totalLateMinutes))} دقیقه)
+                  </td>
+                  <td>{toFaDigits(String(data.overall.total.leaveDays))}</td>
+                  <td>{toFaDigits(String(data.overall.total.absentSessions))}</td>
+                  <td>{toFaDigits(String(data.overall.total.missingCheckouts))}</td>
+                </tr>
+              </tbody>
+            </table>
+            </div>
+          ) : null}
+
+          {data.mode === "detail" ? data.users.map((u) => (
             <section key={u.id} className="att-exp-user">
               <h2 className="att-exp-name">{u.name}</h2>
               <table className="att-exp-table">
@@ -132,7 +184,7 @@ export default function AttendanceExportPage() {
                 </tbody>
               </table>
             </section>
-          ))}
+          )) : null}
 
           <p className="att-exp-note">
             جمع ساعت هر روز مجموع (خروج − ورود) دو شیفت است؛ شیفتی که خروجش ثبت نشده صفر حساب شده و مشخص است. غایب فقط شیفتِ روز

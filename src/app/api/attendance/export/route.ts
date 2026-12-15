@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { getAttendanceSettings } from "@/lib/settings";
 import { getTodayJalali, jalaliToGregorian } from "@/lib/jalali";
-import { buildAttendanceExport, parseJalaliDateParam, validateExportRange } from "@/lib/attendanceExport";
+import { buildAttendanceExport, parseExportMode, parseJalaliDateParam, validateExportRange } from "@/lib/attendanceExport";
 
 function dateOnly(j: { jy: number; jm: number; jd: number }): Date {
   const g = jalaliToGregorian(j.jy, j.jm, j.jd);
@@ -28,6 +28,10 @@ export async function GET(req: NextRequest) {
   }
   const range = validateExportRange(from, to);
   if (!range.ok) return NextResponse.json({ error: range.message }, { status: 400 });
+  const mode = parseExportMode(req.nextUrl.searchParams.get("mode"));
+  if (!mode) {
+    return NextResponse.json({ error: "حالت خروجی معتبر نیست؛ detail (تفکیکی) یا overall (کلی یکجا)." }, { status: 400 });
+  }
 
   const settings = await getAttendanceSettings();
   const users = await prisma.user.findMany({
@@ -65,6 +69,7 @@ export async function GET(req: NextRequest) {
     to,
     settings,
     today: getTodayJalali(),
+    mode,
   });
   return NextResponse.json(data);
 }

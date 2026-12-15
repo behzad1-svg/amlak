@@ -237,6 +237,8 @@ export default function AttendancePage() {
     const t = getTodayJalali();
     return `${t.jy}/${String(t.jm).padStart(2, "0")}/${String(t.jd).padStart(2, "0")}`;
   });
+  /** حالت خروجی: detail = به تفکیک هر مشاور، overall = کلی یکجا. */
+  const [exportMode, setExportMode] = useState<"detail" | "overall">("detail");
 
   const loadToday = useCallback(async () => {
     const d = await apiJson<TodayData>("/api/attendance/today");
@@ -653,7 +655,29 @@ export default function AttendancePage() {
           <h3 className="font-bold text-[14px]">خروجی PDF ورود و خروج</h3>
           <p className="text-[12px] text-[var(--ink-3)]">
             بازهٔ تاریخ شمسی را انتخاب کنید؛ خروجی همهٔ بچه‌ها با نام، روز، ساعت ورود و خروج، تاخیر و مرخصی در صفحهٔ چاپ باز می‌شود و از آنجا PDF می‌گیرید.
+            «به تفکیک هر مشاور» جدول روزبه‌روز هر نفر است؛ «کلی یکجا» همهٔ مشاورها را در یک جدول با ردیف جمع کل می‌آورد.
           </p>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="حالت خروجی">
+            {([
+              { value: "detail", label: "به تفکیک هر مشاور" },
+              { value: "overall", label: "کلی یکجا" },
+            ] as const).map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                role="radio"
+                aria-checked={exportMode === o.value}
+                onClick={() => setExportMode(o.value)}
+                className={
+                  exportMode === o.value
+                    ? "rounded-full border border-[var(--accent)] bg-[var(--accent)] px-3 py-1 text-[12px] font-bold text-white"
+                    : "rounded-full border border-[var(--line)] px-3 py-1 text-[12px] text-[var(--ink-2)]"
+                }
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
           <div className="flex flex-wrap items-end gap-3">
             <div>
               <Label htmlFor="att-export-from">از تاریخ</Label>
@@ -667,7 +691,7 @@ export default function AttendancePage() {
               onClick={() => {
                 const from = exportFrom.trim().replace(/\//g, "-");
                 const to = exportTo.trim().replace(/\//g, "-");
-                window.open(`/attendance/export?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, "_blank");
+                window.open(`/attendance/export?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&mode=${exportMode}`, "_blank");
               }}
             >
               گرفتن خروجی PDF

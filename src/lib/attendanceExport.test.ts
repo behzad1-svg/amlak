@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildAttendanceExport, parseJalaliDateParam, validateExportRange } from "./attendanceExport";
+import {
+  buildAttendanceExport,
+  buildOverallSummary,
+  parseExportMode,
+  parseJalaliDateParam,
+  validateExportRange,
+} from "./attendanceExport";
 import type { AttendanceSettings } from "./attendance";
 
 const settings: AttendanceSettings = {
@@ -149,5 +155,44 @@ describe("buildAttendanceExport", () => {
     });
     expect(out.users[0].summary.absentSessions).toBe(0);
     expect(out.users[0].rows[0].morning.status).toBe("—");
+  });
+});
+
+describe("parseExportMode", () => {
+  it("حالت تفکیکی پیش‌فرض و کلی را می‌خواند و نامعتبر را رد می‌کند", () => {
+    expect(parseExportMode(null)).toBe("detail");
+    expect(parseExportMode("detail")).toBe("detail");
+    expect(parseExportMode("overall")).toBe("overall");
+    expect(parseExportMode("bogus")).toBeNull();
+  });
+});
+
+describe("buildOverallSummary — جدول کلی یکجا", () => {
+  it("هر ردیف دقیقاً جمع‌بندی تفکیکی همان نفر است", () => {
+    const out = build();
+    const overall = buildOverallSummary(out.users);
+    expect(overall.rows.map((r) => r.name)).toEqual(["مشاور یک", "مشاور دو"]);
+    for (const [i, row] of overall.rows.entries()) {
+      expect(row.summary).toEqual(out.users[i].summary);
+    }
+  });
+
+  it("ردیف جمع کل، جمع همهٔ مشاورهاست", () => {
+    const out = build();
+    const overall = buildOverallSummary(out.users);
+    expect(overall.total).toEqual({
+      presentDays: 2,
+      totalMinutes: 225 + 240,
+      totalLateMinutes: 10,
+      lateSessions: 1,
+      leaveDays: 2,
+      absentSessions: 6,
+      missingCheckouts: 1,
+    });
+  });
+
+  it("بدون کاربر، جمع کل صفر است", () => {
+    expect(buildOverallSummary([]).rows).toEqual([]);
+    expect(buildOverallSummary([]).total.totalMinutes).toBe(0);
   });
 });

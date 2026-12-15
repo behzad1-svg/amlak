@@ -110,10 +110,59 @@ export interface ExportUser {
   summary: ExportUserSummary;
 }
 
+export type ExportMode = "detail" | "overall";
+
+/** حالت خروجی: detail = به تفکیک هر مشاور (پیش‌فرض)، overall = کلی یکجا. */
+export function parseExportMode(s: string | null | undefined): ExportMode | null {
+  if (!s || s === "detail") return "detail";
+  if (s === "overall") return "overall";
+  return null;
+}
+
+export interface OverallRow {
+  id: string;
+  name: string;
+  summary: ExportUserSummary;
+}
+
+export interface OverallSummary {
+  rows: OverallRow[];
+  total: ExportUserSummary;
+}
+
+/**
+ * جدول کلی یکجا: هر ردیف دقیقاً جمع‌بندی تفکیکی همان نفر است و
+ * ردیف جمع کل، جمع همهٔ مشاورهاست؛ عدد تازه‌ای ساخته نمی‌شود.
+ */
+export function buildOverallSummary(users: ExportUser[]): OverallSummary {
+  const total: ExportUserSummary = {
+    presentDays: 0,
+    totalMinutes: 0,
+    totalLateMinutes: 0,
+    lateSessions: 0,
+    leaveDays: 0,
+    absentSessions: 0,
+    missingCheckouts: 0,
+  };
+  const rows = users.map((u) => {
+    total.presentDays += u.summary.presentDays;
+    total.totalMinutes += u.summary.totalMinutes;
+    total.totalLateMinutes += u.summary.totalLateMinutes;
+    total.lateSessions += u.summary.lateSessions;
+    total.leaveDays += u.summary.leaveDays;
+    total.absentSessions += u.summary.absentSessions;
+    total.missingCheckouts += u.summary.missingCheckouts;
+    return { id: u.id, name: u.name, summary: u.summary };
+  });
+  return { rows, total };
+}
+
 export interface AttendanceExport {
   from: JalaliDate;
   to: JalaliDate;
+  mode: ExportMode;
   users: ExportUser[];
+  overall: OverallSummary;
 }
 
 function gregorianDateStr(j: JalaliDate): string {
@@ -143,6 +192,7 @@ export function buildAttendanceExport(input: {
   to: JalaliDate;
   settings: AttendanceSettings;
   today: JalaliDate;
+  mode?: ExportMode;
 }): AttendanceExport {
   const { users, records, leaves, from, to, settings, today } = input;
   const dayCount = jalaliRangeDays(from, to);
@@ -234,5 +284,5 @@ export function buildAttendanceExport(input: {
     return { id: u.id, name: u.name, rows, summary };
   });
 
-  return { from, to, users: outUsers };
+  return { from, to, mode: input.mode ?? "detail", users: outUsers, overall: buildOverallSummary(outUsers) };
 }

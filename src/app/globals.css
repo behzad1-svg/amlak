@@ -372,6 +372,11 @@ button { -webkit-user-select: none; user-select: none; }
 .att-exp-leave { color: #2f5d8a; font-weight: 700; }
 .att-exp-late { color: #b45309; font-weight: 700; }
 .att-exp-note { font-size: 10.5px; color: #525252; margin-top: 4mm; line-height: 1.9; }
+.att-exp-overall-wrap { overflow-x: auto; }
+.att-exp-overall td:not(.att-exp-overall-name) { text-align: center; white-space: nowrap; }
+.att-exp-overall th { text-align: center; }
+.att-exp-overall-name { font-weight: 700; white-space: nowrap; }
+.att-exp-total td { border-top: 2px solid #171717; }
 @media print {
   .attendance-export { width: 210mm; max-width: 210mm; margin: 0 auto !important; padding: 8mm !important; box-shadow: none !important; }
   .att-exp-table thead { display: table-header-group; }
