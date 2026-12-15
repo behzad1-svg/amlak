@@ -353,3 +353,27 @@ button { -webkit-user-select: none; user-select: none; }
   to { opacity: 1; transform: scale(1); }
 }
 .rule-check-in { animation: rule-check-in 150ms var(--ease-out); }
+
+/* خروجی PDF ورود و خروج — برگه همیشه کاغذ سفید است، حتی در تم تاریک؛
+   کلاس به‌جای inline style (CSP). سربرگ جدول در هر صفحهٔ چاپ تکرار
+   می‌شود و ردیف وسط صفحه نمی‌شکند. */
+.attendance-export { background: #fff !important; color: #171717 !important; }
+.att-exp-head { text-align: center; border-bottom: 2px solid #171717; padding-bottom: 4mm; margin-bottom: 5mm; }
+.att-exp-title { font-size: 17px; font-weight: 800; }
+.att-exp-range { font-size: 13px; margin-top: 1mm; }
+.att-exp-user { margin-bottom: 7mm; }
+.att-exp-name { font-size: 14px; font-weight: 800; margin-bottom: 2mm; }
+.att-exp-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.att-exp-table th, .att-exp-table td { border: 1px solid #a3a3a3; padding: 1.6mm 2mm; text-align: right; vertical-align: top; }
+.att-exp-table thead th { background: #f5f5f5; font-weight: 700; }
+.att-exp-table tr { break-inside: avoid; page-break-inside: avoid; }
+.att-exp-summary td { background: #f5f5f5; font-weight: 700; }
+.att-exp-absent { color: #b91c1c; font-weight: 700; }
+.att-exp-leave { color: #2f5d8a; font-weight: 700; }
+.att-exp-late { color: #b45309; font-weight: 700; }
+.att-exp-note { font-size: 10.5px; color: #525252; margin-top: 4mm; line-height: 1.9; }
+@media print {
+  .attendance-export { width: 210mm; max-width: 210mm; margin: 0 auto !important; padding: 8mm !important; box-shadow: none !important; }
+  .att-exp-table thead { display: table-header-group; }
+  .att-exp-user { break-inside: auto; }
+}

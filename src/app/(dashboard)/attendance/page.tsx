@@ -228,6 +228,15 @@ export default function AttendancePage() {
   const [locating, setLocating] = useState(false);
   const [registeringIp, setRegisteringIp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  /** بازهٔ خروجی PDF ورود و خروج — پیش‌فرض اول ماه جاری تا امروز (شمسی). */
+  const [exportFrom, setExportFrom] = useState(() => {
+    const t = getTodayJalali();
+    return `${t.jy}/${String(t.jm).padStart(2, "0")}/01`;
+  });
+  const [exportTo, setExportTo] = useState(() => {
+    const t = getTodayJalali();
+    return `${t.jy}/${String(t.jm).padStart(2, "0")}/${String(t.jd).padStart(2, "0")}`;
+  });
 
   const loadToday = useCallback(async () => {
     const d = await apiJson<TodayData>("/api/attendance/today");
@@ -637,6 +646,33 @@ export default function AttendancePage() {
               </p>
             </>
           )}
+        </Card>
+
+        {/* خروجی PDF ورود و خروج — فقط مدیر؛ بازهٔ تاریخ شمسی انتخاب می‌شود */}
+        <Card className="p-4 space-y-3">
+          <h3 className="font-bold text-[14px]">خروجی PDF ورود و خروج</h3>
+          <p className="text-[12px] text-[var(--ink-3)]">
+            بازهٔ تاریخ شمسی را انتخاب کنید؛ خروجی همهٔ بچه‌ها با نام، روز، ساعت ورود و خروج، تاخیر و مرخصی در صفحهٔ چاپ باز می‌شود و از آنجا PDF می‌گیرید.
+          </p>
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <Label htmlFor="att-export-from">از تاریخ</Label>
+              <Input id="att-export-from" value={exportFrom} onChange={(e) => setExportFrom(e.target.value)} placeholder="۱۴۰۵/۰۹/۰۱" className="w-[140px] text-center" />
+            </div>
+            <div>
+              <Label htmlFor="att-export-to">تا تاریخ</Label>
+              <Input id="att-export-to" value={exportTo} onChange={(e) => setExportTo(e.target.value)} placeholder="۱۴۰۵/۰۹/۳۰" className="w-[140px] text-center" />
+            </div>
+            <Button
+              onClick={() => {
+                const from = exportFrom.trim().replace(/\//g, "-");
+                const to = exportTo.trim().replace(/\//g, "-");
+                window.open(`/attendance/export?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, "_blank");
+              }}
+            >
+              گرفتن خروجی PDF
+            </Button>
+          </div>
         </Card>
 
         {/* تنظیمات — جمع‌شونده؛ کم تغییر می‌کند */}
