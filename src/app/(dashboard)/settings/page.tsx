@@ -198,7 +198,7 @@ export default function SettingsPage() {
                   <div className="flex-1">
                     <Label htmlFor="f-renameType">کد جدید برای «{renameFor.label}» (فقط حروف بزرگ انگلیسی و _)</Label>
                     <Input
-                      id="f-renameType"
+                      id="f-renameType" keepLatinDigits
                       dir="ltr"
                       className="mt-1 text-left"
                       value={renameCode}
@@ -220,7 +220,7 @@ export default function SettingsPage() {
               )}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input value={newTypeLabel} onChange={(e) => setNewTypeLabel(e.target.value)} placeholder="نام فارسی (مثلا کلنگی)" className="flex-1" />
-                <Input value={newTypeValue} onChange={(e) => setNewTypeValue(e.target.value.toUpperCase().replace(/[^A-Z_]/g, ""))} placeholder="CODE (مثلا KOLANGI)" dir="ltr" className="flex-1 text-left" />
+                <Input keepLatinDigits value={newTypeValue} onChange={(e) => setNewTypeValue(e.target.value.toUpperCase().replace(/[^A-Z_]/g, ""))} placeholder="CODE (مثلا KOLANGI)" dir="ltr" className="flex-1 text-left" />
                 <Button onClick={() => { if (!newTypeValue.trim() || !newTypeLabel.trim()) return; const n = [...types, { value: newTypeValue.trim(), label: newTypeLabel.trim() }]; setTypes(n); setNewTypeValue(""); setNewTypeLabel(""); save(undefined, n); }} disabled={saving} className="w-full sm:w-auto">افزودن</Button>
               </div>
             </Card>

@@ -41,10 +41,7 @@ export async function GET(req: NextRequest) {
   if (search) {
     pbAnd.push({
       OR: [
-        ...persianSearchOr(["name"], search),
-        { phone: { contains: search } },
-        { phone2: { contains: search } },
-        { email: { contains: search } },
+        ...persianSearchOr(["name", "phone", "phone2", "email"], search),
       ],
     });
   }
@@ -60,7 +57,7 @@ export async function GET(req: NextRequest) {
   if (!isOwner) cuAnd.push({ assignedAgentId: session.user.id });
   if (search) {
     cuAnd.push({
-      OR: [...persianSearchOr(["name"], search), { phone: { contains: search } }],
+      OR: persianSearchOr(["name", "phone"], search),
     });
   }
   if (group === "OWNER") cuAnd.push({ type: { in: ["OWNER", "SELLER"] } });

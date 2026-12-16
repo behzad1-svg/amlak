@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Label, NumberInput } from "@/components/ui/Input";
+import { convertEventDigitsToFa, Label, NumberInput } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Modal } from "@/components/ui/Modal";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
@@ -1467,7 +1467,7 @@ export default function AccountingPage() {
                     <input
                       className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
                       value={entryTitle}
-                      onChange={(e) => setEntryTitle(e.target.value)}
+                      onChange={(e) => setEntryTitle(convertEventDigitsToFa(e.target))}
                       placeholder="مثلاً دریافت کمیسیون معامله…"
                       required
                     />
@@ -1493,7 +1493,7 @@ export default function AccountingPage() {
                   <input
                     className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
                     value={entryNote}
-                    onChange={(e) => setEntryNote(e.target.value)}
+                    onChange={(e) => setEntryNote(convertEventDigitsToFa(e.target))}
                   />
                 </label>
                 <Button type="submit" disabled={savingEntry}>
@@ -1799,7 +1799,7 @@ export default function AccountingPage() {
                                 className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
                                 value={s.name}
                                 onChange={(e) =>
-                                  setEditShares((prev) => prev.map((x) => (x.key === s.key ? { ...x, name: e.target.value } : x)))
+                                  setEditShares((prev) => prev.map((x) => (x.key === s.key ? { ...x, name: convertEventDigitsToFa(e.target) } : x)))
                                 }
                                 placeholder="نام دفتر یا شخص"
                               />

@@ -1,13 +1,62 @@
 "use client";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { cn, toEnDigits, toFaDigits } from "@/lib/utils";
+import { cn, toEnDigits, toFaDigits, toFaDigitsInText } from "@/lib/utils";
 
 const fieldBase =
   "min-w-0 w-full rounded-[12px] border border-[var(--line)] bg-white px-3 py-2.5 text-[13.5px] text-[var(--ink)] placeholder:text-[var(--ink-3)]/60 outline-none transition-colors focus:border-[var(--pomegranate)] focus:ring-2 focus:ring-[var(--pomegranate-soft)]";
 
-export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(fieldBase, className)} {...props} />;
+/** رقم‌های لاتین/عربی مقدار کادر متنی را همان لحظه فارسی می‌کند و
+ * مکان‌نما و انتخاب متن را سر جایش نگه می‌دارد (تبدیل هم‌طول است).
+ * برای ورودی‌های خامِ بیرون از این کامپوننت هم استفاده می‌شود:
+ * در onChange صدا بزن و مقدار برگشتی را به state بده. */
+export function convertEventDigitsToFa<T extends HTMLInputElement | HTMLTextAreaElement>(target: T): string {
+  const fa = toFaDigitsInText(target.value);
+  if (fa !== target.value) {
+    const start = target.selectionStart;
+    const end = target.selectionEnd;
+    target.value = fa;
+    if (start !== null && end !== null) {
+      try {
+        target.setSelectionRange(start, end);
+      } catch {
+        // ورودی هایی که انتخاب متن ندارند
+      }
+    }
+  }
+  return target.value;
+}
+
+// نوع‌هایی که قالب لاتینشان فنی است و نباید فارسی شوند: رمز، ایمیل،
+// ساعت/تاریخ مرورگر، عدد خالص مرورگر و مانند آن‌ها.
+const LATIN_DIGIT_TYPES = new Set([
+  "password", "email", "url", "time", "date", "datetime-local", "month",
+  "week", "number", "hidden", "file", "checkbox", "radio", "color", "range",
+]);
+
+export type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
+  /** فیلد فنی با قالب لاتین (آی‌پی، مختصات، کد نوع، کد تأیید…) —
+   * رقم‌هایش فارسی نمی‌شوند. پیش‌فرض: متن آزاد فارسی می‌شود. */
+  keepLatinDigits?: boolean;
+};
+
+export function Input({ className, keepLatinDigits, type, value, defaultValue, placeholder, onChange, autoComplete, ...props }: InputProps) {
+  const convert = !keepLatinDigits && !LATIN_DIGIT_TYPES.has(type ?? "text") && autoComplete !== "one-time-code";
+  return (
+    <input
+      className={cn(fieldBase, className)}
+      type={type}
+      autoComplete={autoComplete}
+      value={convert && value != null ? toFaDigitsInText(String(value)) : value}
+      defaultValue={convert && defaultValue != null ? toFaDigitsInText(String(defaultValue)) : defaultValue}
+      placeholder={convert && placeholder ? toFaDigitsInText(placeholder) : placeholder}
+      onChange={(e) => {
+        if (convert) convertEventDigitsToFa(e.target);
+        onChange?.(e);
+      }}
+      {...props}
+    />
+  );
 }
 
 /** فیلد رمز با دکمه چشم برای نمایش/پنهان‌کردن رمز */
@@ -33,8 +82,26 @@ export function PasswordInput({ className, ...props }: React.InputHTMLAttributes
     </div>
   );
 }
-export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(fieldBase, "min-h-[88px] resize-y py-3", className)} {...props} />;
+export type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  /** مثل Input: متن فنی لاتین دست نخورد. پیش‌فرض رقم‌ها فارسی می‌شوند. */
+  keepLatinDigits?: boolean;
+};
+
+export function Textarea({ className, keepLatinDigits, value, defaultValue, placeholder, onChange, ...props }: TextareaProps) {
+  const convert = !keepLatinDigits;
+  return (
+    <textarea
+      className={cn(fieldBase, "min-h-[88px] resize-y py-3", className)}
+      value={convert && value != null ? toFaDigitsInText(String(value)) : value}
+      defaultValue={convert && defaultValue != null ? toFaDigitsInText(String(defaultValue)) : defaultValue}
+      placeholder={convert && placeholder ? toFaDigitsInText(placeholder) : placeholder}
+      onChange={(e) => {
+        if (convert) convertEventDigitsToFa(e.target);
+        onChange?.(e);
+      }}
+      {...props}
+    />
+  );
 }
 export function Select({ className, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return <select className={cn(fieldBase, "bg-white", className)} {...props}>{children}</select>;

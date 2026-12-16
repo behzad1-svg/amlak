@@ -10,7 +10,7 @@ import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { PasswordRules, passwordRulesOk } from "@/components/ui/PasswordRules";
 import { useRole } from "@/hooks/useRole";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
-import { toEnDigits, toFaDigits } from "@/lib/utils";
+import { normalizeDigitsForSearch, toEnDigits, toFaDigits } from "@/lib/utils";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 
 type ManagedUser = { id: string; name: string; phone: string; role: string; active: boolean; createdAt: string; permissions?: Record<string, boolean>; isContractManager?: boolean };
@@ -122,7 +122,7 @@ export default function UsersPage() {
   const visibleUsers = q
     ? users.filter(
         (u) =>
-          u.name.toLowerCase().includes(q.toLowerCase()) ||
+          normalizeDigitsForSearch(u.name).includes(normalizeDigitsForSearch(q)) ||
           (qDigits !== "" && toEnDigits(u.phone).replace(/\D/g, "").includes(qDigits))
       )
     : users;

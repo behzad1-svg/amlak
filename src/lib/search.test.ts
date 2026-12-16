@@ -28,6 +28,11 @@ describe("persianSearchVariants", () => {
     expect(persianSearchVariants("۰۹۱۷")).toContain("0917");
   });
 
+  it("name stored with Persian digits is found by Latin query and vice versa", () => {
+    expect(persianSearchVariants("مختاری تا 20")).toContain("مختاری تا ۲۰");
+    expect(persianSearchVariants("مختاری تا ۲۰")).toContain("مختاری تا 20");
+  });
+
   it("returns [] for empty input", () => {
     expect(persianSearchVariants("   ")).toEqual([]);
   });

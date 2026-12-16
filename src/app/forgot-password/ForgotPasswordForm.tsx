@@ -104,7 +104,7 @@ export function ForgotPasswordForm() {
         <form onSubmit={verifyCode} className="mt-6 space-y-4">
           <div>
             <Label htmlFor="fp-code">کد ۶ رقمی</Label>
-            <Input id="fp-code" value={code} onChange={(e) => setCode(toEnDigits(e.target.value).replace(/\D/g, "").slice(0, 6))} placeholder="123456" dir="ltr" className="mt-1.5 text-left tracking-[0.3em]" autoComplete="one-time-code" inputMode="numeric" required />
+            <Input id="fp-code" keepLatinDigits value={code} onChange={(e) => setCode(toEnDigits(e.target.value).replace(/\D/g, "").slice(0, 6))} placeholder="123456" dir="ltr" className="mt-1.5 text-left tracking-[0.3em]" autoComplete="one-time-code" inputMode="numeric" required />
           </div>
           <p className="text-[12px] leading-5 text-[var(--ink-3)]">کد به شماره {toFaDigits(phone)} پیامک شد. اگر کد نیامد، به مرحلهٔ قبل برگردید و دوباره درخواست بدهید.</p>
           <Button type="submit" disabled={loading || code.length !== 6} className="w-full mt-2">{loading ? "در حال بررسی…" : "تایید کد"}</Button>

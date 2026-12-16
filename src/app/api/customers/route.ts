@@ -86,8 +86,7 @@ export async function GET(req: NextRequest) {
     // جستجوی فارسی با نیم‌فاصله برای نام؛ شماره تلفن بدون تغییر
     and.push({
       OR: [
-        ...persianSearchOr(["name"], search),
-        { phone: { contains: search } },
+        ...persianSearchOr(["name", "phone"], search),
       ],
     });
   }

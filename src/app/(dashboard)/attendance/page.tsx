@@ -711,11 +711,11 @@ export default function AttendancePage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="att-lat">عرض جغرافیایی دفتر</Label>
-                <Input id="att-lat" dir="ltr" inputMode="decimal" value={settingsDraft.officeLat} onChange={(e) => setSettingsDraft({ ...settingsDraft, officeLat: Number(e.target.value) || 0 })} />
+                <Input id="att-lat" keepLatinDigits dir="ltr" inputMode="decimal" value={settingsDraft.officeLat} onChange={(e) => setSettingsDraft({ ...settingsDraft, officeLat: Number(e.target.value) || 0 })} />
               </div>
               <div>
                 <Label htmlFor="att-lng">طول جغرافیایی دفتر</Label>
-                <Input id="att-lng" dir="ltr" inputMode="decimal" value={settingsDraft.officeLng} onChange={(e) => setSettingsDraft({ ...settingsDraft, officeLng: Number(e.target.value) || 0 })} />
+                <Input id="att-lng" keepLatinDigits dir="ltr" inputMode="decimal" value={settingsDraft.officeLng} onChange={(e) => setSettingsDraft({ ...settingsDraft, officeLng: Number(e.target.value) || 0 })} />
               </div>
               <div>
                 <Label htmlFor="att-radius">شعاع مجاز (متر)</Label>
@@ -728,7 +728,7 @@ export default function AttendancePage() {
               </div>
               <div>
                 <Label htmlFor="att-ip">آی‌پی استاتیک دفتر</Label>
-                <Input id="att-ip" dir="ltr" inputMode="decimal" value={settingsDraft.officeIp ?? ""} onChange={(e) => setSettingsDraft({ ...settingsDraft, officeIp: e.target.value || null })} placeholder="آی‌پی استاتیک دفتر" />
+                <Input id="att-ip" keepLatinDigits dir="ltr" inputMode="decimal" value={settingsDraft.officeIp ?? ""} onChange={(e) => setSettingsDraft({ ...settingsDraft, officeIp: e.target.value || null })} placeholder="آی‌پی استاتیک دفتر" />
                 <p className="mt-1 text-[11px] text-[var(--ink-3)]">ورود با وای‌فای دفتر بدون GPS؛ خالی یعنی ورود با IP خاموش است.</p>
               </div>
               <div className="flex items-end">

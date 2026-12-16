@@ -124,6 +124,12 @@ describe("filterDeals", () => {
   it("جستجو با نام مشتری", () => {
     expect(filterDeals(list, { ...empty, search: "محمدی" }).map((d) => d.id)).toEqual(["2", "3"]);
   });
+  it("نام ذخیره‌شده با رقم فارسی با جستجوی لاتین و برعکس پیدا می‌شود", () => {
+    const faName = [deal({ id: "9", customer: { id: "c9", name: "خانم مختاری تا ۲۰" } })];
+    expect(filterDeals(faName, { ...empty, search: "مختاری تا 20" }).map((d) => d.id)).toEqual(["9"]);
+    const enName = [deal({ id: "10", customer: { id: "c10", name: "خانم مختاری تا 20" } })];
+    expect(filterDeals(enName, { ...empty, search: "مختاری تا ۲۰" }).map((d) => d.id)).toEqual(["10"]);
+  });
 });
 
 describe("summarizeMonth", () => {

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { HoldToConfirm } from "@/components/ui/HoldToConfirm";
+import { convertEventDigitsToFa } from "@/components/ui/Input";
+import { normalizeDigitsForSearch, toFaDigitsInText } from "@/lib/utils";
 
 /**
  * پیش‌نمایش قرارداد مبایعه‌نامه — بازسازی فرم «سیستم ثبت معاملات املاک و
@@ -17,7 +19,7 @@ function F({ w = "7rem", ph = "", dv = "" }: { w?: string; ph?: string; dv?: str
   return (
     <input
       placeholder={ph}
-      defaultValue={dv}
+      defaultValue={toFaDigitsInText(dv)}
       className={widthClass(w) + " contract-field mx-1 inline-block border-0 border-b border-dotted border-neutral-500 bg-transparent px-1 text-center text-[12px] font-semibold leading-6 outline-none focus:border-solid focus:border-neutral-900 print:border-neutral-400"}
     />
   );
@@ -85,9 +87,9 @@ function DateField({ dv = "", compact = false }: { dv?: string; compact?: boolea
   const w = compact ? ["date-d", "date-d", "date-y"] : [widthClass("2.4rem"), widthClass("2.4rem"), widthClass("3.2rem")];
   return (
     <span className="inline-flex max-w-full items-center whitespace-nowrap" dir="rtl">
-      <input placeholder={compact ? "" : "روز"} defaultValue={parts[2] ?? ""} className={w[0] + " " + cls} />/
-      <input placeholder={compact ? "" : "ماه"} defaultValue={parts[1] ?? ""} className={w[1] + " " + cls} />/
-      <input placeholder={compact ? "" : "سال"} defaultValue={parts[0] ?? ""} className={w[2] + " " + cls} />
+      <input placeholder={compact ? "" : "روز"} defaultValue={toFaDigitsInText(parts[2] ?? "")} className={w[0] + " " + cls} />/
+      <input placeholder={compact ? "" : "ماه"} defaultValue={toFaDigitsInText(parts[1] ?? "")} className={w[1] + " " + cls} />/
+      <input placeholder={compact ? "" : "سال"} defaultValue={toFaDigitsInText(parts[0] ?? "")} className={w[2] + " " + cls} />
     </span>
   );
 }
@@ -351,7 +353,7 @@ function SearchPicker<T extends { id: string }>({ label, endpoint, pickKey, rend
   return (
     <div className="relative">
       <input
-        value={q} onChange={(e) => search(e.target.value)} placeholder={label}
+        value={q} onChange={(e) => search(convertEventDigitsToFa(e.target))} placeholder={label}
         className="w-52 rounded-xl border border-[var(--line)] bg-white px-3 py-2 text-[13px] text-[var(--ink)] outline-none"
       />
       {open && items.length > 0 && (
@@ -414,14 +416,14 @@ export default function ContractsPreviewPage() {
 
   // اعداد تایپ‌شده در فرم قرارداد فارسی شوند
   useEffect(() => {
-    const fa = "۰۱۲۳۴۵۶۷۸۹";
     const onInput = (e: Event) => {
       const el = e.target as HTMLInputElement | HTMLTextAreaElement;
       if (!el.classList?.contains("contract-field")) return;
-      if (/[0-9]/.test(el.value)) {
-        const pos = el.selectionStart;
-        el.value = el.value.replace(/[0-9]/g, (d) => fa[Number(d)]);
-        if (pos !== null) { try { el.setSelectionRange(pos, pos); } catch { /* ignore */ } }
+      if (/[0-9٠-٩]/.test(el.value)) {
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        el.value = toFaDigitsInText(el.value);
+        if (start !== null && end !== null) { try { el.setSelectionRange(start, end); } catch { /* ignore */ } }
       }
     };
     document.addEventListener("input", onInput);
@@ -449,7 +451,7 @@ export default function ContractsPreviewPage() {
         const item = values[i];
         if (!item) return;
         if (el instanceof HTMLInputElement && el.type === "checkbox") el.checked = !!item.c;
-        else setInputValue(el, item.v ?? "");
+        else setInputValue(el, toFaDigitsInText(item.v ?? ""));
       });
     }, 60);
     return () => clearTimeout(t);
@@ -609,8 +611,8 @@ export default function ContractsPreviewPage() {
     const first = cells[0]?.querySelector("input");
     const last = cells[1]?.querySelector("input");
     const phone = cells[7]?.querySelector("input");
-    if (first) setInputValue(first, parts[0] ?? "");
-    if (last) setInputValue(last, parts.slice(1).join(" "));
+    if (first) setInputValue(first, toFaDigitsInText(parts[0] ?? ""));
+    if (last) setInputValue(last, toFaDigitsInText(parts.slice(1).join(" ")));
     if (phone) setInputValue(phone, faDigits(customer.phone ?? ""));
   }
   function pickCustomer(side: "A" | "B", customer: PickedCustomer) {
@@ -622,7 +624,7 @@ export default function ContractsPreviewPage() {
     // مبایعه‌نامه: نشانی ملک در ماده ۲ (تنها فیلد ۱۶ رمی) اگر خالی است پر می‌شود
     if (tab === "sale" && (p.address || p.region)) {
       const addr = document.querySelector<HTMLInputElement>(".contract-print .cfw-16");
-      if (addr && !addr.value) setInputValue(addr, p.address ?? p.region);
+      if (addr && !addr.value) setInputValue(addr, toFaDigitsInText(p.address ?? p.region));
     }
   }
   function printContract() { window.print(); }
@@ -690,9 +692,9 @@ export default function ContractsPreviewPage() {
         <div className="mb-5 rounded-2xl border border-[var(--line)] bg-white p-4 print:hidden">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="text-[14px] font-bold text-[var(--ink)]">قراردادهای ذخیره‌شده ({saved.length.toLocaleString("fa-IR")})</span>
-            <input value={savedQuery} onChange={(e) => { setSavedQuery(e.target.value); setSavedPage(1); }} placeholder="جستجو با اسم طرفین یا ملک…" className="w-56 rounded-lg border border-[var(--line)] px-3 py-1.5 text-[13px] outline-none" />
-            <span className="flex items-center gap-1 text-[13px]">از تاریخ <input value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setSavedPage(1); }} placeholder="۱۴۰۵/۰۹/۰۱" className="w-28 rounded-lg border border-[var(--line)] px-2 py-1.5 text-center text-[13px] outline-none" /></span>
-            <span className="flex items-center gap-1 text-[13px]">تا تاریخ <input value={dateTo} onChange={(e) => { setDateTo(e.target.value); setSavedPage(1); }} placeholder="۱۴۰۵/۰۹/۳۰" className="w-28 rounded-lg border border-[var(--line)] px-2 py-1.5 text-center text-[13px] outline-none" /></span>
+            <input value={savedQuery} onChange={(e) => { setSavedQuery(convertEventDigitsToFa(e.target)); setSavedPage(1); }} placeholder="جستجو با اسم طرفین یا ملک…" className="w-56 rounded-lg border border-[var(--line)] px-3 py-1.5 text-[13px] outline-none" />
+            <span className="flex items-center gap-1 text-[13px]">از تاریخ <input value={dateFrom} onChange={(e) => { setDateFrom(convertEventDigitsToFa(e.target)); setSavedPage(1); }} placeholder="۱۴۰۵/۰۹/۰۱" className="w-28 rounded-lg border border-[var(--line)] px-2 py-1.5 text-center text-[13px] outline-none" /></span>
+            <span className="flex items-center gap-1 text-[13px]">تا تاریخ <input value={dateTo} onChange={(e) => { setDateTo(convertEventDigitsToFa(e.target)); setSavedPage(1); }} placeholder="۱۴۰۵/۰۹/۳۰" className="w-28 rounded-lg border border-[var(--line)] px-2 py-1.5 text-center text-[13px] outline-none" /></span>
           </div>
           {(() => {
             const q = savedQuery.trim();
@@ -700,8 +702,8 @@ export default function ContractsPreviewPage() {
             const fromN = dateFrom ? toNum(dateFrom) : 0;
             const toN = dateTo ? toNum(dateTo) : 99999999;
             const jalaliNum = (iso: string) => { const parts = new Intl.DateTimeFormat("en-u-ca-persian-nu-latn", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(iso)); const g = (t: string) => parts.find((x) => x.type === t)?.value ?? "0"; return Number(g("year")) * 10000 + Number(g("month")) * 100 + Number(g("day")); };
-            const qEn = q.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
-            const filtered = saved.filter((c) => (!q || [c.partyAName, c.partyBName, c.property?.title, c.property?.code].some((x) => x?.includes(q) || x?.includes(qEn))) && jalaliNum(c.updatedAt) >= fromN && jalaliNum(c.updatedAt) <= toN);
+            const qNorm = normalizeDigitsForSearch(q);
+            const filtered = saved.filter((c) => (!q || [c.partyAName, c.partyBName, c.property?.title, c.property?.code].some((x) => x != null && normalizeDigitsForSearch(x).includes(qNorm))) && jalaliNum(c.updatedAt) >= fromN && jalaliNum(c.updatedAt) <= toN);
             const perPage = 10;
             const pages = Math.max(1, Math.ceil(filtered.length / perPage));
             const page = Math.min(savedPage, pages);

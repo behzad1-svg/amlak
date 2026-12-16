@@ -2,6 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { filterSearchOptions } from "@/lib/optionSearch";
 import { toFaDigits } from "@/lib/utils";
+import { convertEventDigitsToFa } from "./Input";
 
 export type SearchOption = { id: string; label: string; sub?: string };
 
@@ -129,7 +130,7 @@ export function SearchSelect({
               ref={inputRef}
               value={q}
               onChange={(e) => {
-                setQ(e.target.value);
+                setQ(convertEventDigitsToFa(e.target));
                 setHighlight(0);
                 onSearchChange?.(e.target.value);
               }}
