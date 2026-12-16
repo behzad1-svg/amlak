@@ -119,6 +119,7 @@ describe("filterDeals", () => {
   });
   it("جستجو با کد فایل", () => {
     expect(filterDeals(list, { ...empty, search: "F-0019" }).map((d) => d.id)).toEqual(["2"]);
+    expect(filterDeals(list, { ...empty, search: "F-۰۰۱۹" }).map((d) => d.id)).toEqual(["2"]);
   });
   it("جستجو با نام مشتری", () => {
     expect(filterDeals(list, { ...empty, search: "محمدی" }).map((d) => d.id)).toEqual(["2", "3"]);

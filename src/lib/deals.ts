@@ -5,6 +5,7 @@
 
 import { getTodayJalali, jalaliToGregorian, MONTH_NAMES, toPersianDigits } from "./jalali";
 import { dealTotalCommission } from "./shares";
+import { toEnDigits } from "./utils";
 
 export type DealListItem = {
   id: string;
@@ -86,7 +87,7 @@ export type DealFilters = {
 
 /** فیلتر سمت کاربر روی معامله‌های دیده‌شده: جستجو با کد فایل یا نام مشتری. */
 export function filterDeals(deals: DealListItem[], filters: DealFilters): DealListItem[] {
-  const q = filters.search.trim().toLowerCase();
+  const q = toEnDigits(filters.search.trim()).toLowerCase();
   return deals.filter((d) => {
     if (filters.status && d.status !== filters.status) return false;
     if (filters.dealType && d.property?.dealType !== filters.dealType) return false;

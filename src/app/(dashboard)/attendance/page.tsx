@@ -681,11 +681,11 @@ export default function AttendancePage() {
           <div className="flex flex-wrap items-end gap-3">
             <div>
               <Label htmlFor="att-export-from">از تاریخ</Label>
-              <Input id="att-export-from" value={exportFrom} onChange={(e) => setExportFrom(e.target.value)} placeholder="۱۴۰۵/۰۹/۰۱" className="w-[140px] text-center" />
+              <Input id="att-export-from" value={toFaDigits(exportFrom)} onChange={(e) => setExportFrom(toEnDigits(e.target.value))} placeholder="۱۴۰۵/۰۹/۰۱" className="w-[140px] text-center" />
             </div>
             <div>
               <Label htmlFor="att-export-to">تا تاریخ</Label>
-              <Input id="att-export-to" value={exportTo} onChange={(e) => setExportTo(e.target.value)} placeholder="۱۴۰۵/۰۹/۳۰" className="w-[140px] text-center" />
+              <Input id="att-export-to" value={toFaDigits(exportTo)} onChange={(e) => setExportTo(toEnDigits(e.target.value))} placeholder="۱۴۰۵/۰۹/۳۰" className="w-[140px] text-center" />
             </div>
             <Button
               onClick={() => {

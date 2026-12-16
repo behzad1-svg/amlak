@@ -326,7 +326,7 @@ export default function DealsPage() {
                     {filtered.map((d) => (
                       <tr key={d.id} className="border-b border-[var(--line)] last:border-0">
                         <td className="px-3 py-2.5 font-bold whitespace-nowrap" dir="ltr">
-                          {d.property?.code ?? "—"}
+                          {d.property?.code ? toFaDigits(d.property.code) : "—"}
                         </td>
                         <td className="px-3 py-2.5">
                           {d.property ? (

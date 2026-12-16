@@ -9,7 +9,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { apiJson, errorMessage } from "@/lib/api";
-import { formatBytes, formatDateTime } from "@/lib/utils";
+import { formatBytes, formatDateTime, toFaDigits } from "@/lib/utils";
 import { formatJalaliShort } from "@/lib/jalali";
 import { ACTIVITY_TYPE_LABELS } from "@/lib/constants";
 
@@ -190,14 +190,14 @@ export default function AdminPage() {
                       {s.name} {s.role === "OWNER" ? "(مدیر)" : ""}
                     </td>
                     <td className="text-center">
-                      <span className={s.overdue > 0 ? "text-red-600 font-bold" : ""}>{s.overdue}</span>
+                      <span className={s.overdue > 0 ? "text-red-600 font-bold" : ""}>{toFaDigits(String(s.overdue))}</span>
                     </td>
-                    <td className="text-center">{s.weeklyActivity}</td>
-                    <td className="text-center">{s.monthlyActivity}</td>
-                    <td className="text-center font-bold text-[var(--sea)]">{s.appraisals}</td>
-                    <td className="text-center">{s.listedFiles}</td>
-                    <td className="text-center">{s.viewings}</td>
-                    <td className="text-center font-bold">{s.deals}</td>
+                    <td className="text-center">{toFaDigits(String(s.weeklyActivity))}</td>
+                    <td className="text-center">{toFaDigits(String(s.monthlyActivity))}</td>
+                    <td className="text-center font-bold text-[var(--sea)]">{toFaDigits(String(s.appraisals))}</td>
+                    <td className="text-center">{toFaDigits(String(s.listedFiles))}</td>
+                    <td className="text-center">{toFaDigits(String(s.viewings))}</td>
+                    <td className="text-center font-bold">{toFaDigits(String(s.deals))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -226,7 +226,7 @@ export default function AdminPage() {
               ] as const).map(([label, n]) => (
                 <div key={label} className="rounded-[12px] border border-[var(--line)] bg-[var(--paper-2)] px-3 py-2">
                   <div className="text-[11px] text-[var(--ink-3)]">{label}</div>
-                  <div className="text-[18px] font-extrabold">{n}</div>
+                  <div className="text-[18px] font-extrabold">{toFaDigits(String(n))}</div>
                 </div>
               ))}
             </div>

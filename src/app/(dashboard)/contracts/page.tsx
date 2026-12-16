@@ -611,7 +611,7 @@ export default function ContractsPreviewPage() {
     const phone = cells[7]?.querySelector("input");
     if (first) setInputValue(first, parts[0] ?? "");
     if (last) setInputValue(last, parts.slice(1).join(" "));
-    if (phone) setInputValue(phone, customer.phone ?? "");
+    if (phone) setInputValue(phone, faDigits(customer.phone ?? ""));
   }
   function pickCustomer(side: "A" | "B", customer: PickedCustomer) {
     if (side === "A") { setCustomerA(customer); fillParty(0, customer); }
@@ -672,7 +672,7 @@ export default function ContractsPreviewPage() {
         <div className="mb-4 flex flex-wrap gap-2 text-[12px] print:hidden">
           {customerA && <span className="rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-800">{labelA}: {customerA.name} ({faDigits(customerA.phone)})<button type="button" onClick={() => setCustomerA(null)} className="mr-2 text-emerald-600">✕</button></span>}
           {customerB && <span className="rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-800">{labelB}: {customerB.name} ({faDigits(customerB.phone)})<button type="button" onClick={() => setCustomerB(null)} className="mr-2 text-emerald-600">✕</button></span>}
-          {property && <span className="rounded-full bg-sky-50 px-3 py-1 font-bold text-sky-800">ملک: {property.code ?? ""} {property.title} — {property.region}<button type="button" onClick={() => setProperty(null)} className="mr-2 text-sky-600">✕</button></span>}
+          {property && <span className="rounded-full bg-sky-50 px-3 py-1 font-bold text-sky-800">ملک: {faDigits(property.code ?? "")} {property.title} — {property.region}<button type="button" onClick={() => setProperty(null)} className="mr-2 text-sky-600">✕</button></span>}
         </div>
       )}
       {tab === "rent" && (
@@ -700,7 +700,8 @@ export default function ContractsPreviewPage() {
             const fromN = dateFrom ? toNum(dateFrom) : 0;
             const toN = dateTo ? toNum(dateTo) : 99999999;
             const jalaliNum = (iso: string) => { const parts = new Intl.DateTimeFormat("en-u-ca-persian-nu-latn", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(iso)); const g = (t: string) => parts.find((x) => x.type === t)?.value ?? "0"; return Number(g("year")) * 10000 + Number(g("month")) * 100 + Number(g("day")); };
-            const filtered = saved.filter((c) => (!q || [c.partyAName, c.partyBName, c.property?.title, c.property?.code].some((x) => x?.includes(q))) && jalaliNum(c.updatedAt) >= fromN && jalaliNum(c.updatedAt) <= toN);
+            const qEn = q.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+            const filtered = saved.filter((c) => (!q || [c.partyAName, c.partyBName, c.property?.title, c.property?.code].some((x) => x?.includes(q) || x?.includes(qEn))) && jalaliNum(c.updatedAt) >= fromN && jalaliNum(c.updatedAt) <= toN);
             const perPage = 10;
             const pages = Math.max(1, Math.ceil(filtered.length / perPage));
             const page = Math.min(savedPage, pages);
@@ -712,7 +713,7 @@ export default function ContractsPreviewPage() {
               <div key={c.id} className="flex flex-wrap items-center gap-2 py-2 text-[13px]">
                 <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-bold">{c.kind === "RENT" ? "اجاره‌نامه" : "مبایعه‌نامه"}</span>
                 <span className="font-semibold text-[var(--ink)]">{c.partyAName ?? "—"} ← {c.partyBName ?? "—"}</span>
-                {c.property && <span className="text-[var(--ink-3)]">ملک: {c.property.code ?? ""} {c.property.title}</span>}
+                {c.property && <span className="text-[var(--ink-3)]">ملک: {faDigits(c.property.code ?? "")} {c.property.title}</span>}
                 {c.kind === "RENT" && c.rentEndAt && <span className="text-amber-700">پایان اجاره: {faDateShort(c.rentEndAt)}</span>}
                 <span className="text-[var(--ink-3)]">{faDateShort(c.updatedAt)}</span>
                 <span className="mr-auto flex gap-2">

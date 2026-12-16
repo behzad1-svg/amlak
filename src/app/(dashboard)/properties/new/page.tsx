@@ -129,18 +129,20 @@ function Num({
   value,
   onChange,
   placeholder,
+  decimal,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  decimal?: boolean;
 }) {
   // نقد ۱۰ — برچسب با htmlFor به ورودی وصل است
   const fieldId = useId();
   return (
     <div>
       <Label htmlFor={fieldId}>{label}</Label>
-      <NumberInput id={fieldId} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="mt-1" />
+      <NumberInput id={fieldId} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="mt-1" allowDecimal={decimal} />
     </div>
   );
 }
@@ -600,7 +602,7 @@ export default function NewPropertyPage() {
             {isApartment ? " — آپارتمان" : isVillaLike ? " — ویلایی / کلنگی / زمین" : isCommercialLike ? " — مغازه / اداری / تجاری" : ""}
           </h3>
           <div className="grid gap-4 md:grid-cols-2">
-            <Num label={sizeLabel} value={form.sizeSqm} onChange={(v) => upd("sizeSqm", v)} placeholder="۸۵.۵" />
+            <Num label={sizeLabel} value={form.sizeSqm} onChange={(v) => upd("sizeSqm", v)} decimal placeholder="۸۵.۵" />
             {(isApartment || isCommercialLike) && (
               <Num label="سال ساخت (شمسی)" value={form.builtYear} onChange={(v) => upd("builtYear", v)} placeholder="۱۳۹۸" />
             )}
@@ -617,9 +619,9 @@ export default function NewPropertyPage() {
 
             {isVillaLike && (
               <>
-                <Num label="متراژ زمین (متر)" value={form.landSizeSqm} onChange={(v) => upd("landSizeSqm", v)} placeholder="۲۵۰" />
-                <Num label="عرض گذر (متر)" value={form.passageWidth} onChange={(v) => upd("passageWidth", v)} placeholder="۱۲" />
-                <Num label="برِ ملک (متر)" value={form.buildingFrontage} onChange={(v) => upd("buildingFrontage", v)} placeholder="۱۰" />
+                <Num label="متراژ زمین (متر)" value={form.landSizeSqm} onChange={(v) => upd("landSizeSqm", v)} decimal placeholder="۲۵۰" />
+                <Num label="عرض گذر (متر)" value={form.passageWidth} onChange={(v) => upd("passageWidth", v)} decimal placeholder="۱۲" />
+                <Num label="برِ ملک (متر)" value={form.buildingFrontage} onChange={(v) => upd("buildingFrontage", v)} decimal placeholder="۱۰" />
                 <Num label="تعداد طبقات بنا" value={form.buildingFloors} onChange={(v) => upd("buildingFloors", v)} placeholder="۲" />
                 {t !== "LAND" && <Num label="تعداد خواب" value={form.beds} onChange={(v) => upd("beds", v)} placeholder="۳" />}
               </>
@@ -628,7 +630,7 @@ export default function NewPropertyPage() {
             {isCommercialLike && (
               <>
                 <Num label="تعداد اتاق" value={form.beds} onChange={(v) => upd("beds", v)} placeholder="—" />
-                <Num label="عرض گذر (متر)" value={form.passageWidth} onChange={(v) => upd("passageWidth", v)} placeholder="۱۰" />
+                <Num label="عرض گذر (متر)" value={form.passageWidth} onChange={(v) => upd("passageWidth", v)} decimal placeholder="۱۰" />
               </>
             )}
 
