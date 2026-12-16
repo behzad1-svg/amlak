@@ -62,8 +62,10 @@ body {
   outline-offset: 2px;
 }
 
-/* Selection */
-::selection { background: var(--pomegranate-soft); }
+/* Selection — آبی واضح مثل ویندوز تا معلوم باشد متن سلکت شده؛
+   رنگ ثابت است تا در تم روشن و تیره هر دو خوانا بماند */
+::selection { background: #2563EB; color: #FFFFFF; }
+::-moz-selection { background: #2563EB; color: #FFFFFF; }
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
