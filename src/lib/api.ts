@@ -1,3 +1,4 @@
+import { toFaDigits } from "./utils";
 // نقد ۱ — کمک‌کنندهٔ مرکزی برای همهٔ فراخوانی‌های fetch سمت کلاینت.
 // - 401 → هدایت به صفحهٔ ورود (نشست منقضی شده)
 // - خطای شبکه یا خطای API → پرتاب ApiError با پیام سرور
@@ -39,7 +40,7 @@ export async function apiFetch(input: string, init?: RequestInit): Promise<Respo
     throw new ApiError(401, "نشست شما منقضی شده است — دوباره وارد شوید.");
   }
   if (!res.ok) {
-    let message = `خطای سرور (${res.status})`;
+    let message = `خطای سرور (${toFaDigits(String(res.status))})`;
     let body: Record<string, unknown> | undefined;
     try {
       const data = await res.clone().json();

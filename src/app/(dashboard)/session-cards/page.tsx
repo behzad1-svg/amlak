@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/Badge";
 import { DateText } from "@/components/ui/DateText";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Input, Select, Textarea, Label } from "@/components/ui/Input";
+import { Input, Select, Textarea, Label, NumberInput } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { SearchSelect, type SearchOption } from "@/components/ui/SearchSelect";
 import { MultiOptionPicker } from "@/components/ui/MultiOptionPicker";
@@ -169,7 +169,7 @@ export default function SessionCardsPage() {
     try {
       const d = await apiJson<{ customers?: { id: string; name: string; phone?: string }[] } | { id: string; name: string; phone?: string }[]>(`/api/customers?${params.toString()}`);
       const list = (Array.isArray(d) ? d : d.customers ?? []) as { id: string; name: string; phone?: string }[];
-      const opts = list.map((x) => ({ id: x.id, label: x.name, sub: x.phone }));
+      const opts = list.map((x) => ({ id: x.id, label: x.name, sub: x.phone ? toFaDigits(x.phone) : x.phone }));
       // مشتری انتخاب‌شده را نگه دار — حتی اگر با فیلتر تازه در لیست نباشد، برچسبش ناپدید نشود
       setCustomerOptions((prev) => {
         const selId = customerIdRef.current;
@@ -197,7 +197,7 @@ export default function SessionCardsPage() {
       const d = await apiJson<{ properties?: { id: string; title: string; code?: string | null }[]; total?: number } | { id: string; title: string; code?: string | null }[]>(`/api/properties?${params.toString()}`);
       const list = (Array.isArray(d) ? d : d.properties ?? []) as { id: string; title: string; code?: string | null }[];
       setPropertyTotal(Array.isArray(d) ? list.length : d.total ?? list.length);
-      const opts = list.map((x) => ({ id: x.id, label: x.code ? `${x.code} — ${x.title}` : x.title }));
+      const opts = list.map((x) => ({ id: x.id, label: x.code ? `${toFaDigits(x.code)} — ${x.title}` : x.title }));
       // فایل انتخاب‌شده را نگه دار — حتی اگر با فیلتر تازه در لیست نباشد، برچسبش ناپدید نشود
       setPropertyOptions((prev) => {
         const selId = propertyIdRef.current;
@@ -284,12 +284,12 @@ export default function SessionCardsPage() {
     setCustomerOptions((prev) =>
       prev.some((o) => o.id === card.customer.id)
         ? prev
-        : [...prev, { id: card.customer.id, label: card.customer.name, sub: card.customer.phone }]
+        : [...prev, { id: card.customer.id, label: card.customer.name, sub: toFaDigits(card.customer.phone) }]
     );
     if (card.property) {
       const opt = {
         id: card.property.id,
-        label: card.property.code ? `${card.property.code} — ${card.property.title}` : card.property.title,
+        label: card.property.code ? `${toFaDigits(card.property.code)} — ${card.property.title}` : card.property.title,
       };
       setPropertyOptions((prev) => (prev.some((o) => o.id === opt.id) ? prev : [...prev, opt]));
     }
@@ -473,38 +473,30 @@ export default function SessionCardsPage() {
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="flex items-center gap-1.5">
-                  <Input
-                    inputMode="numeric"
-                    dir="ltr"
+                  <NumberInput
                     placeholder={propDealType === "RENT" ? "ودیعه از" : propDealType === "SALE" ? "قیمت از" : "قیمت/ودیعه از"}
                     value={propPriceMin}
-                    onChange={(e) => setPropPriceMin(e.target.value.replace(/[^0-9]/g, ""))}
+                    onChange={(e) => setPropPriceMin(e.target.value)}
                   />
                   <span className="text-[var(--ink-3)]">تا</span>
-                  <Input
-                    inputMode="numeric"
-                    dir="ltr"
+                  <NumberInput
                     placeholder={propDealType === "RENT" ? "ودیعه تا" : propDealType === "SALE" ? "قیمت تا" : "قیمت/ودیعه تا"}
                     value={propPriceMax}
-                    onChange={(e) => setPropPriceMax(e.target.value.replace(/[^0-9]/g, ""))}
+                    onChange={(e) => setPropPriceMax(e.target.value)}
                   />
                 </div>
                 {propDealType === "RENT" && (
                   <div className="flex items-center gap-1.5">
-                    <Input
-                      inputMode="numeric"
-                      dir="ltr"
+                    <NumberInput
                       placeholder="اجاره ماهانه از"
                       value={propRentMin}
-                      onChange={(e) => setPropRentMin(e.target.value.replace(/[^0-9]/g, ""))}
+                      onChange={(e) => setPropRentMin(e.target.value)}
                     />
                     <span className="text-[var(--ink-3)]">تا</span>
-                    <Input
-                      inputMode="numeric"
-                      dir="ltr"
+                    <NumberInput
                       placeholder="اجاره ماهانه تا"
                       value={propRentMax}
-                      onChange={(e) => setPropRentMax(e.target.value.replace(/[^0-9]/g, ""))}
+                      onChange={(e) => setPropRentMax(e.target.value)}
                     />
                   </div>
                 )}
@@ -648,9 +640,9 @@ export default function SessionCardsPage() {
                         )}
                         {c.intent && <Badge>{c.intent}</Badge>}
                       </div>
-                      <p className="text-sm font-bold">{c.customer.name} <span className="font-normal text-zinc-400" dir="ltr">{c.customer.phone}</span></p>
+                      <p className="text-sm font-bold">{c.customer.name} <span className="font-normal text-zinc-400" dir="ltr">{toFaDigits(c.customer.phone)}</span></p>
                       <p className="text-[13px] text-[var(--ink-2)] mt-0.5">
-                        {c.property ? `${c.property.code ? `${c.property.code} — ` : ""}${c.property.title}` : "بدون فایل"}
+                        {c.property ? `${c.property.code ? `${toFaDigits(c.property.code)} — ` : ""}${c.property.title}` : "بدون فایل"}
                         {c.property?.owner ? ` · مالک: ${c.property.owner.name}` : ""}
                       </p>
                       <p className="text-xs text-zinc-400 mt-1">

@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Label, PasswordInput, PhoneInput } from "@/components/ui/Input";
+import { Input, Label, PasswordInput, PhoneInput } from "@/components/ui/Input";
+import { toEnDigits, toFaDigits } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 
 /** فرم بازیابی رمز با پیامک — سه مرحله: شماره، کد ۶ رقمی، رمز تازه. */
@@ -92,7 +93,7 @@ export function ForgotPasswordForm() {
         <form onSubmit={requestCode} className="mt-6 space-y-4">
           <div>
             <Label htmlFor="fp-phone">شماره تماس</Label>
-            <PhoneInput id="fp-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0917..." dir="ltr" className="mt-1.5 text-left" autoComplete="username" inputMode="tel" required />
+            <PhoneInput id="fp-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="۰۹۱۷..." dir="ltr" className="mt-1.5 text-left" autoComplete="username" inputMode="tel" required />
           </div>
           <p className="text-[12px] leading-5 text-[var(--ink-3)]">کد ۶ رقمی بازیابی به همین شماره پیامک می‌شود؛ کد ۱۰ دقیقه اعتبار دارد.</p>
           <Button type="submit" disabled={loading} className="w-full mt-2">{loading ? "در حال ارسال…" : "ارسال کد بازیابی"}</Button>
@@ -103,9 +104,9 @@ export function ForgotPasswordForm() {
         <form onSubmit={verifyCode} className="mt-6 space-y-4">
           <div>
             <Label htmlFor="fp-code">کد ۶ رقمی</Label>
-            <PhoneInput id="fp-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="۱۲۳۴۵۶" dir="ltr" className="mt-1.5 text-left tracking-[0.3em]" autoComplete="one-time-code" inputMode="numeric" required />
+            <Input id="fp-code" value={code} onChange={(e) => setCode(toEnDigits(e.target.value).replace(/\D/g, "").slice(0, 6))} placeholder="123456" dir="ltr" className="mt-1.5 text-left tracking-[0.3em]" autoComplete="one-time-code" inputMode="numeric" required />
           </div>
-          <p className="text-[12px] leading-5 text-[var(--ink-3)]">کد به شماره {phone} پیامک شد. اگر کد نیامد، به مرحلهٔ قبل برگردید و دوباره درخواست بدهید.</p>
+          <p className="text-[12px] leading-5 text-[var(--ink-3)]">کد به شماره {toFaDigits(phone)} پیامک شد. اگر کد نیامد، به مرحلهٔ قبل برگردید و دوباره درخواست بدهید.</p>
           <Button type="submit" disabled={loading || code.length !== 6} className="w-full mt-2">{loading ? "در حال بررسی…" : "تایید کد"}</Button>
           <button type="button" className="w-full text-center text-[12px] text-[var(--ink-3)] hover:underline" onClick={() => { setStep(1); setError(""); }}>
             تغییر شماره

@@ -15,6 +15,7 @@ import {
   type LeaveScope,
 } from "./attendance";
 import { compareJalali, isValidJalaliDate, jalaliToGregorian, type JalaliDate } from "./jalali";
+import { toFaDigits } from "./utils";
 
 export const EXPORT_MAX_DAYS = 93;
 
@@ -49,7 +50,7 @@ export function validateExportRange(
     return { ok: false, message: "تاریخ شروع بازه بعد از تاریخ پایان است." };
   }
   if (jalaliRangeDays(from, to) > EXPORT_MAX_DAYS) {
-    return { ok: false, message: `بازهٔ خروجی حداکثر ${EXPORT_MAX_DAYS} روز است؛ بازه را کوتاه‌تر کنید.` };
+    return { ok: false, message: `بازهٔ خروجی حداکثر ${toFaDigits(String(EXPORT_MAX_DAYS))} روز است؛ بازه را کوتاه‌تر کنید.` };
   }
   return { ok: true };
 }

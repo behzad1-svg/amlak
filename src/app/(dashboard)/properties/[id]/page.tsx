@@ -432,7 +432,7 @@ export default function PropertyDetailPage() {
     <div>
       <Header
         title={p.title}
-        subtitle={`${p.code ? `${p.code} · ` : ""}${p.region} · ${typeLabel}`}
+        subtitle={`${p.code ? `${toFaDigits(p.code)} · ` : ""}${p.region} · ${typeLabel}`}
         action={
           <div className="flex gap-2">
             {canManageAccess && (
@@ -454,7 +454,7 @@ export default function PropertyDetailPage() {
         {/* مشخصات کامل */}
         <Card>
           <div className="flex flex-wrap items-center gap-2 mb-3">
-            {p.code && <Badge className="bg-[var(--ink)] text-white border-[var(--ink)]" dir="ltr">{p.code}</Badge>}
+            {p.code && <Badge className="bg-[var(--ink)] text-white border-[var(--ink)]" dir="ltr">{toFaDigits(p.code)}</Badge>}
             <Badge>{typeLabel}</Badge>
             <Badge>{DEAL_TYPE_LABELS[p.dealType] ?? p.dealType}</Badge>
             <Badge>{PROPERTY_STATUS_LABELS[p.status] ?? p.status}</Badge>
@@ -488,7 +488,7 @@ export default function PropertyDetailPage() {
                   <span className="text-end">
                     <span>{String(p.owner.name || "").trim() || "—"}</span>
                     {p.owner.phone ? (
-                      <span dir="ltr" className="block text-[12px] text-[var(--ink-3)]">{p.owner.phone}</span>
+                      <span dir="ltr" className="block text-[12px] text-[var(--ink-3)]">{toFaDigits(p.owner.phone)}</span>
                     ) : null}
                   </span>
                 ) : "—"
@@ -643,8 +643,8 @@ export default function PropertyDetailPage() {
                   ) : null}
                 </div>
               )}
-              <div><Label htmlFor="f-depositToman">ودیعه</Label><Input id="f-depositToman" className="mt-1" dir="ltr" value={form.depositToman} onChange={(e) => setForm({ ...form, depositToman: e.target.value })} /></div>
-              <div><Label htmlFor="f-monthlyRentToman">اجاره ماهانه</Label><Input id="f-monthlyRentToman" className="mt-1" dir="ltr" value={form.monthlyRentToman} onChange={(e) => setForm({ ...form, monthlyRentToman: e.target.value })} /></div>
+              <div><Label htmlFor="f-depositToman">ودیعه</Label><NumberInput id="f-depositToman" className="mt-1" value={form.depositToman} onChange={(e) => setForm({ ...form, depositToman: e.target.value })} /></div>
+              <div><Label htmlFor="f-monthlyRentToman">اجاره ماهانه</Label><NumberInput id="f-monthlyRentToman" className="mt-1" value={form.monthlyRentToman} onChange={(e) => setForm({ ...form, monthlyRentToman: e.target.value })} /></div>
               <div className="md:col-span-2">
                 <Label htmlFor="f-description">توضیحات فایل</Label>
                 <Textarea id="f-description" className="mt-1" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="نکات فایل: مالک عجله دارد، قیمت قابل مذاکره است..." />
@@ -703,7 +703,7 @@ export default function PropertyDetailPage() {
                 required
                 value={visCustomer}
                 onChange={setVisCustomer}
-                options={customers.map((c) => ({ id: c.id, label: c.name, sub: c.phone }))}
+                options={customers.map((c) => ({ id: c.id, label: c.name, sub: c.phone ? toFaDigits(c.phone) : c.phone }))}
                 placeholder="جستجوی مشتری (نام یا شماره)..."
               />
             </div>
@@ -809,7 +809,7 @@ export default function PropertyDetailPage() {
                 label="ارجاع به مشتری"
                 value={noteCustomer}
                 onChange={setNoteCustomer}
-                options={customers.map((c) => ({ id: c.id, label: c.name, sub: c.phone }))}
+                options={customers.map((c) => ({ id: c.id, label: c.name, sub: c.phone ? toFaDigits(c.phone) : c.phone }))}
                 placeholder="بدون ارجاع"
               />
             </div>

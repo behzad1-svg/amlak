@@ -4,7 +4,7 @@ export function formatTomanWithWords(value: string | number | bigint | null | un
   if (value == null || value === "") return { formatted: "—", words: "" };
   const str = String(value).replace(/[^0-9]/g, "");
   if (!str || str === "0") return { formatted: "۰ تومان", words: "" };
-  const formatted = toPersianDigits(str.replace(/\B(?=(\d{3})+(?!\d))/g, ",")) + " تومان";
+  const formatted = toPersianDigits(str.replace(/\B(?=(\d{3})+(?!\d))/g, "٬")) + " تومان";
   const num = BigInt(str);
   const billion = num / BigInt(1_000_000_000);
   const remainderMillion = (num % BigInt(1_000_000_000)) / BigInt(1_000_000);

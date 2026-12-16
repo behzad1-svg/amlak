@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout/Header";
-import { PhoneInput, Select, Label, Textarea } from "@/components/ui/Input";
+import { PhoneInput, Select, Label, Textarea, NumberInput } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { classifyPhoneHits } from "@/lib/customerDup";
 import { MultiRegionPicker } from "@/components/ui/MultiRegionPicker";
@@ -240,7 +240,7 @@ export default function NewCustomerPage() {
           <div><Label htmlFor="f-name">نام و نام خانوادگی *</Label><Input id="f-name" value={form.name} onChange={(e) => upd("name", e.target.value)} required placeholder="مثلا رضا کریمی" className="mt-1" /></div>
           <div>
             <Label htmlFor="f-phone">شماره تماس *</Label>
-            <PhoneInput id="f-phone" value={form.phone} onChange={(e) => { upd("phone", e.target.value); setDupCustomer(null); setOwnerDup(null); }} required placeholder="09171234567" className="mt-1" />
+            <PhoneInput id="f-phone" value={form.phone} onChange={(e) => { upd("phone", e.target.value); setDupCustomer(null); setOwnerDup(null); }} required placeholder="۰۹۱۷۱۲۳۴۵۶۷" className="mt-1" />
             {/* بازخورد زنده قالب شماره (specs/microinteractions) — همان قانون فعلی ۱۰ تا ۱۵ رقم؛ بررسی تکراری دست نمی‌خورد */}
             {form.phone.trim() !== "" && (
               /^[0-9]{10,15}$/.test(form.phone.trim()) ? (
@@ -325,8 +325,8 @@ export default function NewCustomerPage() {
             </Select>
           </div>
           <div><Label htmlFor="f-preferredType">نوع ملک</Label><Select id="f-preferredType" value={form.preferredType} onChange={(e) => upd("preferredType", e.target.value)} className="mt-1"><option value="">—</option>{propertyTypes.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</Select></div>
-          <div><Label htmlFor="f-preferredSizeMin">متراژ از</Label><Input id="f-preferredSizeMin" inputMode="numeric" dir="ltr" value={form.preferredSizeMin} onChange={(e) => upd("preferredSizeMin", e.target.value.replace(/[^0-9]/g, ""))} placeholder="مثلا 80" className="mt-1" /></div>
-          <div><Label htmlFor="f-preferredSizeMax">متراژ تا</Label><Input id="f-preferredSizeMax" inputMode="numeric" dir="ltr" value={form.preferredSizeMax} onChange={(e) => upd("preferredSizeMax", e.target.value.replace(/[^0-9]/g, ""))} placeholder="مثلا 120" className="mt-1" /></div>
+          <div><Label htmlFor="f-preferredSizeMin">متراژ از</Label><NumberInput id="f-preferredSizeMin" value={form.preferredSizeMin} onChange={(e) => upd("preferredSizeMin", e.target.value)} placeholder="مثلا ۸۰" className="mt-1" /></div>
+          <div><Label htmlFor="f-preferredSizeMax">متراژ تا</Label><NumberInput id="f-preferredSizeMax" value={form.preferredSizeMax} onChange={(e) => upd("preferredSizeMax", e.target.value)} placeholder="مثلا ۱۲۰" className="mt-1" /></div>
 
           {/* بودجه — جدا بر اساس نوع معامله */}
           {dealType === "SALE" && (
@@ -336,7 +336,7 @@ export default function NewCustomerPage() {
                 label="سقف قیمت خرید (تومان)"
                 value={form.budgetMax}
                 onChange={(v) => upd("budgetMax", v)}
-                placeholder="مثلا 3500000000"
+                placeholder="مثلا ۳۵۰۰۰۰۰۰۰۰"
                 hint="مبلغ را عددی بنویسید — زیر فیلد خوانده می‌شود"
               />
             </div>
@@ -349,14 +349,14 @@ export default function NewCustomerPage() {
                   label="سقف ودیعه / رهن (تومان)"
                   value={form.budgetMax}
                   onChange={(v) => upd("budgetMax", v)}
-                  placeholder="مثلا 500000000"
+                  placeholder="مثلا ۵۰۰۰۰۰۰۰۰"
                   hint="ودیعه"
                 />
                 <MoneyInput
                   label="سقف اجاره ماهانه (تومان)"
                   value={form.budgetMaxMonthly}
                   onChange={(v) => upd("budgetMaxMonthly", v)}
-                  placeholder="مثلا 15000000"
+                  placeholder="مثلا ۱۵۰۰۰۰۰۰"
                   hint="اجاره ماه"
                 />
               </div>

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { toFaDigits } from "@/lib/utils";
 
 // انتخاب عکس از گوشی/کامپیوتر با پیش‌نمایش؛ فایل‌ها فقط در state نگه داشته
 // می‌شوند و آپلود را والد انجام می‌دهد.
@@ -71,7 +72,7 @@ export function ImagePicker({
         {files.length > 0 ? "افزودن عکس دیگر" : "انتخاب عکس"}
       </Button>
       <span className="ms-2 text-[12px] text-[var(--ink-3)]">
-        حداکثر {maxFiles} عکس؛ هر عکس تا ۱۰ مگابایت
+        حداکثر {toFaDigits(String(maxFiles))} عکس؛ هر عکس تا ۱۰ مگابایت
       </span>
     </div>
   );

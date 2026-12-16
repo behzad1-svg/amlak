@@ -305,7 +305,7 @@ export default function ReportsPage() {
                                     <DateText value={it.date} withTime={expanded.metric === "overdue"} />
                                     {it.href ? (
                                       <Link href={it.href} className="font-medium text-[var(--sea)] hover:underline">
-                                        {it.code ? `${it.code} — ${it.title ?? "بدون عنوان"}` : (it.title ?? "بدون عنوان")}
+                                        {it.code ? `${toFaDigits(it.code)} — ${it.title ?? "بدون عنوان"}` : (it.title ?? "بدون عنوان")}
                                       </Link>
                                     ) : (
                                       <span>{it.title ?? "بدون عنوان"}</span>

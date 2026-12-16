@@ -7,11 +7,11 @@ import { Header } from "@/components/layout/Header";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
-import { Input, Label, Select } from "@/components/ui/Input";
+import { Input, Label, Select, NumberInput } from "@/components/ui/Input";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { useRole } from "@/hooks/useRole";
 import { apiJson, errorMessage } from "@/lib/api";
-import { toFaDigits } from "@/lib/utils";
+import { toEnDigits, toFaDigits } from "@/lib/utils";
 import { formatJalali, formatJalaliDayMonth, formatTehranTime, getTodayJalali, MONTH_NAMES } from "@/lib/jalali";
 import {
   addJalaliDays,
@@ -719,7 +719,7 @@ export default function AttendancePage() {
               </div>
               <div>
                 <Label htmlFor="att-radius">شعاع مجاز (متر)</Label>
-                <Input id="att-radius" dir="ltr" inputMode="numeric" value={settingsDraft.radiusM} onChange={(e) => setSettingsDraft({ ...settingsDraft, radiusM: Number(e.target.value) || 0 })} />
+                <NumberInput id="att-radius" value={settingsDraft.radiusM} onChange={(e) => setSettingsDraft({ ...settingsDraft, radiusM: Number(e.target.value) || 0 })} />
               </div>
               <div className="flex items-end">
                 <Button variant="outline" disabled={locating} onClick={() => void captureOfficeLocation()}>
@@ -728,7 +728,7 @@ export default function AttendancePage() {
               </div>
               <div>
                 <Label htmlFor="att-ip">آی‌پی استاتیک دفتر</Label>
-                <Input id="att-ip" dir="ltr" inputMode="decimal" value={settingsDraft.officeIp ?? ""} onChange={(e) => setSettingsDraft({ ...settingsDraft, officeIp: e.target.value || null })} placeholder="مثلا 2.183.32.111" />
+                <Input id="att-ip" dir="ltr" inputMode="decimal" value={settingsDraft.officeIp ?? ""} onChange={(e) => setSettingsDraft({ ...settingsDraft, officeIp: e.target.value || null })} placeholder="آی‌پی استاتیک دفتر" />
                 <p className="mt-1 text-[11px] text-[var(--ink-3)]">ورود با وای‌فای دفتر بدون GPS؛ خالی یعنی ورود با IP خاموش است.</p>
               </div>
               <div className="flex items-end">
@@ -762,19 +762,19 @@ export default function AttendancePage() {
               </div>
               <div>
                 <Label htmlFor="att-m-start">شروع شیفت صبح</Label>
-                <Input id="att-m-start" dir="ltr" value={settingsDraft.morningStart} onChange={(e) => setSettingsDraft({ ...settingsDraft, morningStart: e.target.value })} placeholder="09:00" />
+                <Input id="att-m-start" dir="ltr" value={toFaDigits(settingsDraft.morningStart)} onChange={(e) => setSettingsDraft({ ...settingsDraft, morningStart: toEnDigits(e.target.value) })} placeholder="۰۹:۰۰" />
               </div>
               <div>
                 <Label htmlFor="att-m-end">پایان شیفت صبح</Label>
-                <Input id="att-m-end" dir="ltr" value={settingsDraft.morningEnd} onChange={(e) => setSettingsDraft({ ...settingsDraft, morningEnd: e.target.value })} placeholder="13:00" />
+                <Input id="att-m-end" dir="ltr" value={toFaDigits(settingsDraft.morningEnd)} onChange={(e) => setSettingsDraft({ ...settingsDraft, morningEnd: toEnDigits(e.target.value) })} placeholder="۱۳:۰۰" />
               </div>
               <div>
                 <Label htmlFor="att-e-start">شروع شیفت عصر</Label>
-                <Input id="att-e-start" dir="ltr" value={settingsDraft.eveningStart} onChange={(e) => setSettingsDraft({ ...settingsDraft, eveningStart: e.target.value })} placeholder="17:00" />
+                <Input id="att-e-start" dir="ltr" value={toFaDigits(settingsDraft.eveningStart)} onChange={(e) => setSettingsDraft({ ...settingsDraft, eveningStart: toEnDigits(e.target.value) })} placeholder="۱۷:۰۰" />
               </div>
               <div>
                 <Label htmlFor="att-e-end">پایان شیفت عصر</Label>
-                <Input id="att-e-end" dir="ltr" value={settingsDraft.eveningEnd} onChange={(e) => setSettingsDraft({ ...settingsDraft, eveningEnd: e.target.value })} placeholder="21:00" />
+                <Input id="att-e-end" dir="ltr" value={toFaDigits(settingsDraft.eveningEnd)} onChange={(e) => setSettingsDraft({ ...settingsDraft, eveningEnd: toEnDigits(e.target.value) })} placeholder="۲۱:۰۰" />
               </div>
             </div>
             <div className="flex items-center gap-2 text-[13px] cursor-pointer" onClick={() => setSettingsDraft({ ...settingsDraft, fridayOff: !settingsDraft.fridayOff })}>

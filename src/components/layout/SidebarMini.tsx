@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Users, BookUser, Building2, Bell, GitMerge, CalendarClock, BarChart3, Settings, PanelLeftOpen, UserCog, TrendingUp, Wallet, Clock3, FileText } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, toFaDigits } from "@/lib/utils";
 
 const nav = [
   { href: "/dashboard", icon: LayoutDashboard },
@@ -31,9 +31,9 @@ export function SidebarMini({ role, userName, unreadCount, unreadMatchCount, pen
           return (
             <Link key={item.href} href={item.href} className={cn("relative flex h-9 w-9 items-center justify-center rounded-[12px] border", active ? "bg-[var(--ink)] text-white border-[var(--ink)]" : "bg-white border-[var(--line)] text-[var(--ink-3)] hover:bg-[var(--paper-2)]")}>
               <item.icon className="h-[18px] w-[18px]" />
-              {item.href === "/notifications" && unreadCount ? <span className="absolute -top-1 -left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pomegranate)] px-1 text-[10px] font-bold text-white">{unreadCount > 9 ? "9+" : unreadCount}</span> : null}
-              {item.href === "/matching" && unreadMatchCount ? <span className="absolute -top-1 -left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pomegranate)] px-1 text-[10px] font-bold text-white">{unreadMatchCount > 9 ? "9+" : unreadMatchCount}</span> : null}
-              {item.href === "/session-cards" && pendingSessionCardCount ? <span className="absolute -top-1 -left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pomegranate)] px-1 text-[10px] font-bold text-white">{pendingSessionCardCount > 9 ? "9+" : pendingSessionCardCount}</span> : null}
+              {item.href === "/notifications" && unreadCount ? <span className="absolute -top-1 -left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pomegranate)] px-1 text-[10px] font-bold text-white">{toFaDigits(unreadCount > 9 ? "9+" : String(unreadCount))}</span> : null}
+              {item.href === "/matching" && unreadMatchCount ? <span className="absolute -top-1 -left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pomegranate)] px-1 text-[10px] font-bold text-white">{toFaDigits(unreadMatchCount > 9 ? "9+" : String(unreadMatchCount))}</span> : null}
+              {item.href === "/session-cards" && pendingSessionCardCount ? <span className="absolute -top-1 -left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pomegranate)] px-1 text-[10px] font-bold text-white">{toFaDigits(pendingSessionCardCount > 9 ? "9+" : String(pendingSessionCardCount))}</span> : null}
             </Link>
           );
         })}

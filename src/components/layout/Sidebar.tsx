@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, Users, BookUser, Building2, Bell, GitMerge, CalendarClock, LogOut, BarChart3, Settings, UserCog, TrendingUp, Wallet, Clock3, X, FileText } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, toFaDigits } from "@/lib/utils";
 
 const nav = [
   { href: "/dashboard", label: "داشبورد", icon: LayoutDashboard },
@@ -64,11 +64,11 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
               <item.icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-white" : "text-[var(--ink-3)]")} />
               {item.label}
               {item.href === "/notifications" && unreadCount ? (
-                <span className={cn("ms-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{unreadCount}</span>
+                <span className={cn("ms-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{toFaDigits(String(unreadCount))}</span>
               ) : item.href === "/matching" && unreadMatchCount ? (
-                <span className={cn("ms-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{unreadMatchCount}</span>
+                <span className={cn("ms-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{toFaDigits(String(unreadMatchCount))}</span>
               ) : item.href === "/session-cards" && pendingSessionCardCount ? (
-                <span className={cn("ms-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{pendingSessionCardCount}</span>
+                <span className={cn("ms-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{toFaDigits(String(pendingSessionCardCount))}</span>
               ) : null}
             </Link>
           );

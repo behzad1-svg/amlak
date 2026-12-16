@@ -662,25 +662,25 @@ export default function ContractsPreviewPage() {
           قرارداد جدید
         </button>
         <SearchPicker<PickedCustomer> label={`انتخاب ${labelA} از مشتری‌ها…`} endpoint="/api/customers" pickKey="customers"
-          render={(c) => `${c.name} — ${c.phone}`} onPick={(c) => pickCustomer("A", c)} />
+          render={(c) => `${c.name} — ${faDigits(c.phone)}`} onPick={(c) => pickCustomer("A", c)} />
         <SearchPicker<PickedCustomer> label={`انتخاب ${labelB} از مشتری‌ها…`} endpoint="/api/customers" pickKey="customers"
-          render={(c) => `${c.name} — ${c.phone}`} onPick={(c) => pickCustomer("B", c)} />
+          render={(c) => `${c.name} — ${faDigits(c.phone)}`} onPick={(c) => pickCustomer("B", c)} />
         <SearchPicker<PickedProperty> label="انتخاب ملک از فایل‌ها…" endpoint="/api/properties" pickKey="properties"
-          render={(pr) => `${pr.code ?? ""} ${pr.title} — ${pr.region}`} onPick={pickProperty} />
+          render={(pr) => `${faDigits(pr.code ?? "")} ${pr.title} — ${pr.region}`} onPick={pickProperty} />
       </div>
       {(customerA || customerB || property) && (
         <div className="mb-4 flex flex-wrap gap-2 text-[12px] print:hidden">
-          {customerA && <span className="rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-800">{labelA}: {customerA.name} ({customerA.phone})<button type="button" onClick={() => setCustomerA(null)} className="mr-2 text-emerald-600">✕</button></span>}
-          {customerB && <span className="rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-800">{labelB}: {customerB.name} ({customerB.phone})<button type="button" onClick={() => setCustomerB(null)} className="mr-2 text-emerald-600">✕</button></span>}
+          {customerA && <span className="rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-800">{labelA}: {customerA.name} ({faDigits(customerA.phone)})<button type="button" onClick={() => setCustomerA(null)} className="mr-2 text-emerald-600">✕</button></span>}
+          {customerB && <span className="rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-800">{labelB}: {customerB.name} ({faDigits(customerB.phone)})<button type="button" onClick={() => setCustomerB(null)} className="mr-2 text-emerald-600">✕</button></span>}
           {property && <span className="rounded-full bg-sky-50 px-3 py-1 font-bold text-sky-800">ملک: {property.code ?? ""} {property.title} — {property.region}<button type="button" onClick={() => setProperty(null)} className="mr-2 text-sky-600">✕</button></span>}
         </div>
       )}
       {tab === "rent" && (
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] print:hidden">
           <span className="font-bold text-amber-900">تاریخ پایان اجاره (برای اعلان تمدید):</span>
-          <input value={rentEnd.d} onChange={(e) => setRentEnd({ ...rentEnd, d: e.target.value })} placeholder="روز" inputMode="numeric" className="w-16 rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-center outline-none" />/
-          <input value={rentEnd.m} onChange={(e) => setRentEnd({ ...rentEnd, m: e.target.value })} placeholder="ماه" inputMode="numeric" className="w-16 rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-center outline-none" />/
-          <input value={rentEnd.y} onChange={(e) => setRentEnd({ ...rentEnd, y: e.target.value })} placeholder="سال" inputMode="numeric" className="w-20 rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-center outline-none" />
+          <input value={faDigits(rentEnd.d)} onChange={(e) => setRentEnd({ ...rentEnd, d: onlyDigits(e.target.value) })} placeholder="روز" inputMode="numeric" className="w-16 rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-center outline-none" />/
+          <input value={faDigits(rentEnd.m)} onChange={(e) => setRentEnd({ ...rentEnd, m: onlyDigits(e.target.value) })} placeholder="ماه" inputMode="numeric" className="w-16 rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-center outline-none" />/
+          <input value={faDigits(rentEnd.y)} onChange={(e) => setRentEnd({ ...rentEnd, y: onlyDigits(e.target.value) })} placeholder="سال" inputMode="numeric" className="w-20 rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-center outline-none" />
           <span className="text-amber-800">دو ماه و یک ماه قبل از پایان، برای مدیرها اعلان تمدید می‌رود.</span>
         </div>
       )}

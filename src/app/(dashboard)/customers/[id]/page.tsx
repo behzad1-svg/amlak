@@ -6,7 +6,7 @@ import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Input, Textarea, Select, Label, PhoneInput } from "@/components/ui/Input";
+import { Input, Textarea, Select, Label, PhoneInput, NumberInput } from "@/components/ui/Input";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { DateText } from "@/components/ui/DateText";
@@ -263,7 +263,7 @@ export default function CustomerDetailPage() {
       const d = await apiJson<{ properties?: { id: string; title: string; code?: string | null }[]; total?: number } | { id: string; title: string; code?: string | null }[]>(`/api/properties?${params.toString()}`);
       const list = (Array.isArray(d) ? d : d.properties ?? []) as { id: string; title: string; code?: string | null }[];
       setVisPropertyTotal(Array.isArray(d) ? list.length : d.total ?? list.length);
-      const opts = list.map((x) => ({ id: x.id, label: x.code ? `${x.code} — ${x.title}` : x.title }));
+      const opts = list.map((x) => ({ id: x.id, label: x.code ? `${toFaDigits(x.code)} — ${x.title}` : x.title }));
       // فایل انتخابی را نگه دار — حتی اگر با فیلتر تازه در لیست نباشد، برچسبش ناپدید نشود
       setVisPropertyOptions((prev) => {
         const selId = visPropertyIdRef.current;
@@ -719,16 +719,16 @@ export default function CustomerDetailPage() {
               </div>
               <div><Label htmlFor="f-preferredType">نوع ملک موردنظر</Label><Select id="f-preferredType" value={form.preferredType} onChange={(e) => setForm({ ...form, preferredType: e.target.value })} className="mt-1"><option value="">—</option>{propertyTypes.map((pt) => <option key={pt.value} value={pt.value}>{pt.label}</option>)}</Select></div>
               <div className="md:col-span-2"><Label htmlFor="f-addRegion">مناطق موردنظر (چندتایی)</Label><div className="mt-1"><MultiRegionPicker id="f-addRegion" regions={regions} value={form.preferredAreas} onChange={(v) => setForm({ ...form, preferredAreas: v })} /></div></div>
-              <div><Label htmlFor="f-preferredBeds">تعداد خواب</Label><Input id="f-preferredBeds" inputMode="numeric" dir="ltr" value={form.preferredBeds} onChange={(e) => setForm({ ...form, preferredBeds: e.target.value.replace(/[^0-9]/g, "") })} placeholder="مثلا ۲" className="mt-1" /></div>
-              <div><Label htmlFor="f-preferredSizeMin">متراژ از</Label><Input id="f-preferredSizeMin" inputMode="numeric" dir="ltr" value={form.preferredSizeMin} onChange={(e) => setForm({ ...form, preferredSizeMin: e.target.value.replace(/[^0-9]/g, "") })} placeholder="80" className="mt-1" /></div>
-              <div><Label htmlFor="f-preferredSizeMax">متراژ تا</Label><Input id="f-preferredSizeMax" inputMode="numeric" dir="ltr" value={form.preferredSizeMax} onChange={(e) => setForm({ ...form, preferredSizeMax: e.target.value.replace(/[^0-9]/g, "") })} placeholder="120" className="mt-1" /></div>
+              <div><Label htmlFor="f-preferredBeds">تعداد خواب</Label><NumberInput id="f-preferredBeds" value={form.preferredBeds} onChange={(e) => setForm({ ...form, preferredBeds: e.target.value })} placeholder="مثلا ۲" className="mt-1" /></div>
+              <div><Label htmlFor="f-preferredSizeMin">متراژ از</Label><NumberInput id="f-preferredSizeMin" value={form.preferredSizeMin} onChange={(e) => setForm({ ...form, preferredSizeMin: e.target.value })} placeholder="۸۰" className="mt-1" /></div>
+              <div><Label htmlFor="f-preferredSizeMax">متراژ تا</Label><NumberInput id="f-preferredSizeMax" value={form.preferredSizeMax} onChange={(e) => setForm({ ...form, preferredSizeMax: e.target.value })} placeholder="۱۲۰" className="mt-1" /></div>
 
               {form.preferredDealType === "SALE" && (
                 <div className="md:col-span-2 rounded-[12px] border border-[var(--line)] bg-[var(--paper-2)] p-3">
                   <div className="mb-2 text-[12px] font-bold text-[var(--ink-2)]">بودجه خرید</div>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <MoneyInput label="بودجه از (تومان)" value={form.budgetMin} onChange={(v) => setForm({ ...form, budgetMin: v })} placeholder="مثلا 2000000000" />
-                    <MoneyInput label="سقف قیمت خرید (تومان)" value={form.budgetMax} onChange={(v) => setForm({ ...form, budgetMax: v })} placeholder="مثلا 3500000000" />
+                    <MoneyInput label="بودجه از (تومان)" value={form.budgetMin} onChange={(v) => setForm({ ...form, budgetMin: v })} placeholder="مثلا ۲۰۰۰۰۰۰۰۰۰" />
+                    <MoneyInput label="سقف قیمت خرید (تومان)" value={form.budgetMax} onChange={(v) => setForm({ ...form, budgetMax: v })} placeholder="مثلا ۳۵۰۰۰۰۰۰۰۰" />
                   </div>
                 </div>
               )}
@@ -736,8 +736,8 @@ export default function CustomerDetailPage() {
                 <div className="md:col-span-2 rounded-[12px] border border-[var(--line)] bg-[var(--paper-2)] p-3">
                   <div className="mb-2 text-[12px] font-bold text-[var(--ink-2)]">بودجه رهن و اجاره</div>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <MoneyInput label="سقف ودیعه / رهن (تومان)" value={form.budgetMax} onChange={(v) => setForm({ ...form, budgetMax: v })} placeholder="مثلا 500000000" />
-                    <MoneyInput label="سقف اجاره ماهانه (تومان)" value={form.budgetMaxMonthly} onChange={(v) => setForm({ ...form, budgetMaxMonthly: v })} placeholder="مثلا 15000000" />
+                    <MoneyInput label="سقف ودیعه / رهن (تومان)" value={form.budgetMax} onChange={(v) => setForm({ ...form, budgetMax: v })} placeholder="مثلا ۵۰۰۰۰۰۰۰۰" />
+                    <MoneyInput label="سقف اجاره ماهانه (تومان)" value={form.budgetMaxMonthly} onChange={(v) => setForm({ ...form, budgetMaxMonthly: v })} placeholder="مثلا ۱۵۰۰۰۰۰۰" />
                   </div>
                 </div>
               )}
@@ -772,7 +772,7 @@ export default function CustomerDetailPage() {
               <div className="flex-1 min-w-0">
                 <h2 className="text-lg font-bold leading-tight truncate">{c.name}</h2>
                 <a href={`tel:${c.phone}`} dir="ltr" className="mt-1 flex items-center gap-1.5 text-sm text-zinc-600 hover:text-[var(--pomegranate)]">
-                  <Phone className="h-4 w-4 shrink-0" /> {c.phone}
+                  <Phone className="h-4 w-4 shrink-0" /> {toFaDigits(c.phone)}
                 </a>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   <Badge className={stageColor}>{CUSTOMER_STAGE_LABELS[c.stage] ?? c.stage}</Badge>
@@ -1179,38 +1179,30 @@ export default function CustomerDetailPage() {
               </div>
               <div className="md:col-span-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="flex items-center gap-1.5">
-                  <Input
-                    inputMode="numeric"
-                    dir="ltr"
+                  <NumberInput
                     placeholder={visPropDealType === "RENT" ? "ودیعه از" : visPropDealType === "SALE" ? "قیمت از" : "قیمت/ودیعه از"}
                     value={visPropPriceMin}
-                    onChange={(e) => setVisPropPriceMin(e.target.value.replace(/[^0-9]/g, ""))}
+                    onChange={(e) => setVisPropPriceMin(e.target.value)}
                   />
                   <span className="text-[var(--ink-3)]">تا</span>
-                  <Input
-                    inputMode="numeric"
-                    dir="ltr"
+                  <NumberInput
                     placeholder={visPropDealType === "RENT" ? "ودیعه تا" : visPropDealType === "SALE" ? "قیمت تا" : "قیمت/ودیعه تا"}
                     value={visPropPriceMax}
-                    onChange={(e) => setVisPropPriceMax(e.target.value.replace(/[^0-9]/g, ""))}
+                    onChange={(e) => setVisPropPriceMax(e.target.value)}
                   />
                 </div>
                 {visPropDealType === "RENT" && (
                   <div className="flex items-center gap-1.5">
-                    <Input
-                      inputMode="numeric"
-                      dir="ltr"
+                    <NumberInput
                       placeholder="اجاره ماهانه از"
                       value={visPropRentMin}
-                      onChange={(e) => setVisPropRentMin(e.target.value.replace(/[^0-9]/g, ""))}
+                      onChange={(e) => setVisPropRentMin(e.target.value)}
                     />
                     <span className="text-[var(--ink-3)]">تا</span>
-                    <Input
-                      inputMode="numeric"
-                      dir="ltr"
+                    <NumberInput
                       placeholder="اجاره ماهانه تا"
                       value={visPropRentMax}
-                      onChange={(e) => setVisPropRentMax(e.target.value.replace(/[^0-9]/g, ""))}
+                      onChange={(e) => setVisPropRentMax(e.target.value)}
                     />
                   </div>
                 )}
@@ -1284,7 +1276,7 @@ export default function CustomerDetailPage() {
                       <DateText value={v.startAt} className="font-bold" />
                       {v.property && (
                         <Link href={`/properties/${v.property.id}`} className="text-[var(--ink-2)] hover:underline">
-                          {v.property.code ? `${v.property.code} — ` : ""}{v.property.title}
+                          {v.property.code ? `${toFaDigits(v.property.code)} — ` : ""}{v.property.title}
                         </Link>
                       )}
                       <span className="text-[12px] text-[var(--ink-3)]">مشاور: {v.agent?.name ?? "—"}</span>

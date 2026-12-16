@@ -21,6 +21,8 @@ import {
   jalaliWeekDays,
   LEARNED_OFFICE_IP_TTL_MS,
   leaveCoversSession,
+  needsCheckoutConfirm,
+  CHECKOUT_CONFIRM_WINDOW_MINUTES,
   parseHHMM,
   resolveCheckoutSession,
   resolveSession,
@@ -398,7 +400,7 @@ describe("checkoutDeadlineMin / isCheckoutOpen / isCheckoutMissed", () => {
   it("check-out at 14:01 for the morning session is closed", () => {
     const r = isCheckoutOpen(atTehran("2026-11-23T14:01"), "MORNING", SETTINGS);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.message).toContain("14:00");
+    if (!r.ok) expect(r.message).toContain("۱۴:۰۰");
   });
   it("check-out at 22:00 for the evening session is still open", () => {
     expect(isCheckoutOpen(atTehran("2026-11-23T22:00"), "EVENING", SETTINGS).ok).toBe(true);
@@ -406,7 +408,7 @@ describe("checkoutDeadlineMin / isCheckoutOpen / isCheckoutMissed", () => {
   it("check-out at 22:01 for the evening session is closed", () => {
     const r = isCheckoutOpen(atTehran("2026-11-23T22:01"), "EVENING", SETTINGS);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.message).toContain("22:00");
+    if (!r.ok) expect(r.message).toContain("۲۲:۰۰");
   });
   it("the morning deadline does not close the evening check-out", () => {
     expect(isCheckoutOpen(atTehran("2026-11-23T18:00"), "EVENING", SETTINGS).ok).toBe(true);
@@ -833,5 +835,39 @@ describe("findOwnRow", () => {
 
   it("an empty list returns null", () => {
     expect(findOwnRow([], "manager")).toBeNull();
+  });
+});
+
+// قانون بهزاد ۲۵ آذر ۱۴۰۵: خروج در ۱۵ دقیقه اول بعد از ورود تأیید
+// می‌خواهد تا دست اشتباهی خروج نزند؛ بعد از آن مستقیم ثبت می‌شود.
+describe("needsCheckoutConfirm", () => {
+  const checkIn = new Date("2026-12-16T06:00:00.000Z");
+  const at = (min: number, sec = 0) => new Date(checkIn.getTime() + min * 60_000 + sec * 1000);
+
+  it("window is 15 minutes", () => {
+    expect(CHECKOUT_CONFIRM_WINDOW_MINUTES).toBe(15);
+  });
+
+  it("inside the window needs confirmation", () => {
+    expect(needsCheckoutConfirm(checkIn, at(0))).toBe(true);
+    expect(needsCheckoutConfirm(checkIn, at(1))).toBe(true);
+    expect(needsCheckoutConfirm(checkIn, at(14, 59))).toBe(true);
+  });
+
+  it("at exactly 15 minutes and after, no confirmation", () => {
+    expect(needsCheckoutConfirm(checkIn, at(15))).toBe(false);
+    expect(needsCheckoutConfirm(checkIn, at(16))).toBe(false);
+    expect(needsCheckoutConfirm(checkIn, at(240))).toBe(false);
+  });
+
+  it("accepts ISO strings (checkInAt from the API)", () => {
+    expect(needsCheckoutConfirm(checkIn.toISOString(), at(5))).toBe(true);
+    expect(needsCheckoutConfirm(checkIn.toISOString(), at(20))).toBe(false);
+  });
+
+  it("missing or invalid check-in never blocks checkout", () => {
+    expect(needsCheckoutConfirm(null, at(1))).toBe(false);
+    expect(needsCheckoutConfirm(undefined, at(1))).toBe(false);
+    expect(needsCheckoutConfirm("not-a-date", at(1))).toBe(false);
   });
 });

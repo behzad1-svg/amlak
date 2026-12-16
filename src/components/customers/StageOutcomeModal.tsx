@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Input, Label, Select, Textarea } from "@/components/ui/Input";
+import { Label, Select, Textarea, NumberInput } from "@/components/ui/Input";
 import { SearchSelect } from "@/components/ui/SearchSelect";
 import { LOST_REASON_LABELS, PROPERTY_TYPE_LABELS, DEAL_TYPE_LABELS } from "@/lib/constants";
 import { formatTomanCompact, toFaDigits } from "@/lib/utils";
@@ -181,38 +181,30 @@ export function StageOutcomeModal({
                 )}
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div className="flex items-center gap-1.5">
-                    <Input
-                      inputMode="numeric"
-                      dir="ltr"
+                    <NumberInput
                       placeholder={dealTypeFilter === "RENT" ? "ودیعه از" : dealTypeFilter === "SALE" ? "قیمت از" : "قیمت/ودیعه از"}
                       value={priceMin}
-                      onChange={(e) => setPriceMin(e.target.value.replace(/[^0-9]/g, ""))}
+                      onChange={(e) => setPriceMin(e.target.value)}
                     />
                     <span className="text-[var(--ink-3)]">تا</span>
-                    <Input
-                      inputMode="numeric"
-                      dir="ltr"
+                    <NumberInput
                       placeholder={dealTypeFilter === "RENT" ? "ودیعه تا" : dealTypeFilter === "SALE" ? "قیمت تا" : "قیمت/ودیعه تا"}
                       value={priceMax}
-                      onChange={(e) => setPriceMax(e.target.value.replace(/[^0-9]/g, ""))}
+                      onChange={(e) => setPriceMax(e.target.value)}
                     />
                   </div>
                   {dealTypeFilter === "RENT" && (
                     <div className="flex items-center gap-1.5">
-                      <Input
-                        inputMode="numeric"
-                        dir="ltr"
+                      <NumberInput
                         placeholder="اجاره ماهانه از"
                         value={rentMin}
-                        onChange={(e) => setRentMin(e.target.value.replace(/[^0-9]/g, ""))}
+                        onChange={(e) => setRentMin(e.target.value)}
                       />
                       <span className="text-[var(--ink-3)]">تا</span>
-                      <Input
-                        inputMode="numeric"
-                        dir="ltr"
+                      <NumberInput
                         placeholder="اجاره ماهانه تا"
                         value={rentMax}
-                        onChange={(e) => setRentMax(e.target.value.replace(/[^0-9]/g, ""))}
+                        onChange={(e) => setRentMax(e.target.value)}
                       />
                     </div>
                   )}
@@ -224,7 +216,7 @@ export function StageOutcomeModal({
                   onChange={setPropertyId}
                   options={properties.map((p) => ({
                     id: p.id,
-                    label: `${p.code ? `${p.code} — ` : ""}${p.title}`,
+                    label: `${p.code ? `${toFaDigits(p.code)} — ` : ""}${p.title}`,
                     sub: [
                       PROPERTY_TYPE_LABELS[p.type] ?? p.type,
                       DEAL_TYPE_LABELS[p.dealType] ?? p.dealType,

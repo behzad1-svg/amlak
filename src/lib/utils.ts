@@ -17,7 +17,7 @@ export function serializeBigInt<T>(data: T): T {
 export function formatToman(value: bigint | string | number | null | undefined): string {
   if (value == null) return "—";
   const str = value.toString();
-  return toFaDigits(str.replace(/\B(?=(\d{3})+(?!\d))/g, ",")) + " تومان";
+  return toFaDigits(str.replace(/\B(?=(\d{3})+(?!\d))/g, "٬")) + " تومان";
 }
 
 const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
@@ -77,7 +77,7 @@ export function formatBytes(value: bigint | string | number | null | undefined):
     v /= 1024;
     i++;
   }
-  return `${toFaDigits(v.toFixed(1))} ${units[i]}`;
+  return `${toFaDigits(v.toFixed(1).replace(".", "٫"))} ${units[i]}`;
 }
 
 export { formatJalali, formatJalaliShort, formatJalaliDateTime } from "./jalali";

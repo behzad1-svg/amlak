@@ -1,7 +1,7 @@
 // حضور و غیاب — منطق خالص (بدون دیتابیس): فاصلهٔ هاورسین، ساعت تهران،
 // تشخیص شیفت جاری و تاخیر. همهٔ زمان‌ها به وقت تهران حساب می‌شوند و
 // وابسته به منطقهٔ زمانی سرور نیستند (Intl با timeZone صریح).
-import { jalaliToGregorian, toJalali, type JalaliDate } from "./jalali";
+import { jalaliToGregorian, toJalali, toPersianDigits, type JalaliDate } from "./jalali";
 import { isFriday as isJalaliFriday, isThursday as isJalaliThursday } from "./holidays";
 
 export type AttendanceSessionKey = "MORNING" | "EVENING";
@@ -33,6 +33,24 @@ export const LATE_GRACE_MINUTES = 20;
 
 /** مهلت ثبت خروج: یک ساعت پس از پایان شیفت — صبح تا ۱۴:۰۰، عصر تا ۲۲:۰۰. */
 export const CHECKOUT_DEADLINE_MINUTES = 60;
+
+/** خروج در این چند دقیقهٔ اول پس از ورود تأیید می‌خواهد (قانون بهزاد
+ *  ۲۵ آذر ۱۴۰۵) تا دست اشتباهی بلافاصله بعد از ورود، خروج نزند. */
+export const CHECKOUT_CONFIRM_WINDOW_MINUTES = 15;
+
+/** آیا خروج در این لحظه تأیید می‌خواهد؟ فقط وقتی از ورود کمتر از
+ *  CHECKOUT_CONFIRM_WINDOW_MINUTES گذشته باشد. ورود نامعلوم یا نامعتبر
+ *  هرگز خروج را قفل نمی‌کند. */
+export function needsCheckoutConfirm(
+  checkInAt: Date | string | null | undefined,
+  now: Date = new Date()
+): boolean {
+  if (!checkInAt) return false;
+  const t = checkInAt instanceof Date ? checkInAt.getTime() : Date.parse(checkInAt);
+  if (!Number.isFinite(t)) return false;
+  const elapsedMs = now.getTime() - t;
+  return elapsedMs >= 0 && elapsedMs < CHECKOUT_CONFIRM_WINDOW_MINUTES * 60_000;
+}
 
 /** مرخصی — صبح، عصر یا روز کامل؛ بدون تایید مدیر (قانون بهزاد). */
 export type LeaveScope = "MORNING" | "EVENING" | "FULL_DAY";
@@ -275,7 +293,7 @@ export function parseHHMM(s: string): number | null {
 export function formatMinutes(min: number): string {
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  return toPersianDigits(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
 }
 
 export type SessionResolution =
@@ -305,10 +323,10 @@ export function resolveSession(now: Date, settings: AttendanceSettings): Session
     return { session: "EVENING", lateMinutes: Math.max(0, t - eStart - LATE_GRACE_MINUTES) };
   }
   if (t < mStart - EARLY_CHECKIN_MINUTES) {
-    return { session: null, message: `شیفت صبح از ساعت ${settings.morningStart} شروع می‌شود.` };
+    return { session: null, message: `شیفت صبح از ساعت ${toPersianDigits(settings.morningStart)} شروع می‌شود.` };
   }
   if (t > mEnd && t < eStart - EARLY_CHECKIN_MINUTES) {
-    return { session: null, message: `الان بین دو شیفت است — ورود عصر از ساعت ${settings.eveningStart}.` };
+    return { session: null, message: `الان بین دو شیفت است — ورود عصر از ساعت ${toPersianDigits(settings.eveningStart)}.` };
   }
   return { session: null, message: "شیفت امروز تمام شده است." };
 }

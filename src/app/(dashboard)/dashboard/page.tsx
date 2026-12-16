@@ -160,7 +160,7 @@ export default async function DashboardPage() {
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--pomegranate)]" />
                       <span className="min-w-0 text-[14px] font-bold truncate">{c.name}</span>
-                      <span className="shrink-0 whitespace-nowrap text-[12px] text-[var(--ink-3)]" dir="ltr">{c.phone}</span>
+                      <span className="shrink-0 whitespace-nowrap text-[12px] text-[var(--ink-3)]" dir="ltr">{toFaDigits(c.phone)}</span>
                     </div>
                     <div className="mt-1 flex items-center gap-2 text-[12px] text-[var(--ink-3)]">
                       <Badge className="bg-[var(--pomegranate-soft)] text-[var(--pomegranate)] border-[var(--pomegranate-line)]">{CUSTOMER_STAGE_LABELS[c.stage] ?? c.stage}</Badge>

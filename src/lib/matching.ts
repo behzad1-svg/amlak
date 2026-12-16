@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import { MATCHING_CONFIG } from "./constants";
+import { toFaDigits } from "./utils";
 
 export type MatchCriterionFit = "fit" | "miss" | "na";
 
@@ -160,7 +161,7 @@ function finalScore(parts: { budget: number | null; size: number | null; beds: n
   const score = Math.round(present.reduce((s, x) => s + (x.v as number) * x.w, 0) / totalW);
   const reasons: string[] = [];
   for (const x of present) {
-    reasons.push(`${x.label} ${x.v}%`);
+    reasons.push(`${x.label} ${toFaDigits(String(x.v))}٪`);
     const item = breakdown.find((b) => b.key === x.key);
     if (item) item.points = Math.round(((x.v as number) * x.w) / totalW);
   }
@@ -438,11 +439,11 @@ export async function createMatchNotifications(
   const rows: { userId: string; type: string; relatedId: string; relatedType: string; priority: string; message: string }[] = [];
   for (const g of groups.values()) {
     const sorted = [...g.entries].sort((a, b) => b.score - a.score);
-    const shown = sorted.slice(0, 3).map((e) => `${e.label} (${e.score}٪ — ${e.reasons})`).join("، ");
-    const rest = sorted.length > 3 ? ` و ${sorted.length - 3} مورد دیگر` : "";
+    const shown = sorted.slice(0, 3).map((e) => `${e.label} (${toFaDigits(String(e.score))}٪ — ${e.reasons})`).join("، ");
+    const rest = sorted.length > 3 ? ` و ${toFaDigits(String(sorted.length - 3))} مورد دیگر` : "";
     const message = g.kind === "target"
-      ? `برای ${sourceLabel} ${sorted.length} تطبیق تازه: ${shown}${rest} — برای هماهنگی تماس بگیرید.`
-      : `برای ${sourceLabel} ${sorted.length} تطبیق تازه یافت شد: ${shown}${rest}.`;
+      ? `برای ${sourceLabel} ${toFaDigits(String(sorted.length))} تطبیق تازه: ${shown}${rest} — برای هماهنگی تماس بگیرید.`
+      : `برای ${sourceLabel} ${toFaDigits(String(sorted.length))} تطبیق تازه یافت شد: ${shown}${rest}.`;
     rows.push({ userId: g.userId, type: "MATCH_SUGGESTION", priority: g.priority, relatedType: g.relatedType, relatedId: g.relatedId, message });
   }
 

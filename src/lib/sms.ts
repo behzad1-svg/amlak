@@ -1,3 +1,4 @@
+import { toFaDigits } from "./utils";
 // پیامک با SMS.ir — ارسال ساده (bulk) و کد تایید با پترن.
 // کلید API فقط از متغیر محیطی SMS_IR_API_KEY خوانده می‌شود و شناسهٔ پترن
 // فقط از SMS_IR_VERIFY_TEMPLATE_ID؛ هیچ‌کدام هرگز در فایل، لاگ یا گزارش
@@ -46,7 +47,7 @@ async function postJson(
   if (!res.ok || !data || data.status !== 1) {
     // فقط وضعیت و پیام API در خطا می‌آید؛ سربرگ‌ها (کلید) هرگز.
     throw new Error(
-      `ارسال پیامک ناموفق بود (وضعیت ${data?.status ?? res.status}${data?.message ? `: ${data.message}` : ""})`
+      `ارسال پیامک ناموفق بود (وضعیت ${toFaDigits(String(data?.status ?? res.status))}${data?.message ? `: ${data.message}` : ""})`
     );
   }
   return { status: data.status, message: data.message ?? null, data: data.data };

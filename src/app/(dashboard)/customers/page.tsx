@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
 import { Badge } from "@/components/ui/Badge";
 import { DateText } from "@/components/ui/DateText";
-import { Input, Select } from "@/components/ui/Input";
+import { Input, Select, NumberInput } from "@/components/ui/Input";
 import { ListSkeleton } from "@/components/ui/LoadState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useRole } from "@/hooks/useRole";
@@ -401,14 +401,14 @@ export default function CustomersPage() {
           </div>
           <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <div className="flex items-center gap-1.5">
-              <Input inputMode="numeric" dir="ltr" placeholder="بودجه از" value={filters.budgetMin} onChange={(e) => setFilters({ ...filters, budgetMin: e.target.value.replace(/[^0-9]/g, "") })} />
+              <NumberInput placeholder="بودجه از" value={filters.budgetMin} onChange={(e) => setFilters({ ...filters, budgetMin: e.target.value })} />
               <span className="text-[var(--ink-3)]">تا</span>
-              <Input inputMode="numeric" dir="ltr" placeholder="بودجه تا" value={filters.budgetMax} onChange={(e) => setFilters({ ...filters, budgetMax: e.target.value.replace(/[^0-9]/g, "") })} />
+              <NumberInput placeholder="بودجه تا" value={filters.budgetMax} onChange={(e) => setFilters({ ...filters, budgetMax: e.target.value })} />
             </div>
             <div className="flex items-center gap-1.5">
-              <Input inputMode="numeric" dir="ltr" placeholder="متراژ از" value={filters.sizeMin} onChange={(e) => setFilters({ ...filters, sizeMin: e.target.value.replace(/[^0-9]/g, "") })} />
+              <NumberInput placeholder="متراژ از" value={filters.sizeMin} onChange={(e) => setFilters({ ...filters, sizeMin: e.target.value })} />
               <span className="text-[var(--ink-3)]">تا</span>
-              <Input inputMode="numeric" dir="ltr" placeholder="متراژ تا" value={filters.sizeMax} onChange={(e) => setFilters({ ...filters, sizeMax: e.target.value.replace(/[^0-9]/g, "") })} />
+              <NumberInput placeholder="متراژ تا" value={filters.sizeMax} onChange={(e) => setFilters({ ...filters, sizeMax: e.target.value })} />
             </div>
             <div className="flex items-center">
               <Button variant="outline" size="sm" onClick={clearFilters}>پاک کردن فیلتر</Button>
@@ -450,7 +450,7 @@ export default function CustomersPage() {
           {customers.map((c) => (
             <Link key={c.id} href={`/customers/${c.id}`} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-[var(--line)] bg-white px-3 py-2.5">
               <span className="text-[14px] font-bold">{c.name}</span>
-              <span className="text-[11px] text-[var(--ink-3)]" dir="ltr">{c.phone}</span>
+              <span className="text-[11px] text-[var(--ink-3)]" dir="ltr">{toFaDigits(c.phone)}</span>
               <Badge className={`text-[11px] ${CUSTOMER_TYPE_BADGE[c.type] ?? ""}`}>{CUSTOMER_TYPE_LABELS[c.type] ?? c.type}</Badge>
               <span className="text-[11px] text-[var(--ink-3)]">ناموفق</span>
             </Link>
@@ -516,7 +516,7 @@ export default function CustomersPage() {
                           <span className="text-[14px] font-bold leading-none truncate">{c.name}</span>
                           <Badge className={`shrink-0 text-[11px] ${CUSTOMER_TYPE_BADGE[c.type] ?? ""}`}>{CUSTOMER_TYPE_LABELS[c.type] ?? c.type}</Badge>
                         </div>
-                        <div className="mt-1 text-[11px] text-[var(--ink-3)]" dir="ltr">{c.phone}</div>
+                        <div className="mt-1 text-[11px] text-[var(--ink-3)]" dir="ltr">{toFaDigits(c.phone)}</div>
                         {cardTags.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1">
                             {cardTags.slice(0, 2).map((t) => (

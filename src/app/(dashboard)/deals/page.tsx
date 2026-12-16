@@ -399,7 +399,7 @@ export default function DealsPage() {
                     <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                       {d.property?.code && (
                         <span className="text-[12px] font-bold text-[var(--ink-2)]" dir="ltr">
-                          {d.property.code}
+                          {d.property.code ? toFaDigits(d.property.code) : d.property.code}
                         </span>
                       )}
                       <Badge className={`text-[11px] ${STATUS_BADGE[d.status] ?? ""}`}>
@@ -514,7 +514,7 @@ export default function DealsPage() {
                     {c.property ? (
                       <span className="font-normal text-[var(--ink-2)]">
                         {" · "}
-                        {c.property.code ? `${c.property.code} — ` : ""}
+                        {c.property.code ? `${toFaDigits(c.property.code)} — ` : ""}
                         {c.property.title}
                       </span>
                     ) : null}

@@ -21,6 +21,13 @@ describe("persianSearchVariants", () => {
     expect(nine).toEqual(["مشتریانما"]);
   });
 
+  it("adds digit-script variants so a Persian-digit code finds the Latin-digit record", () => {
+    // کد فایل فارسی نمایش داده می‌شود (F-۰۰۱۹) ولی در دیتابیس F-0019 است
+    expect(persianSearchVariants("F-۰۰۱۹")).toContain("F-0019");
+    expect(persianSearchVariants("F-0019")).toContain("F-۰۰۱۹");
+    expect(persianSearchVariants("۰۹۱۷")).toContain("0917");
+  });
+
   it("returns [] for empty input", () => {
     expect(persianSearchVariants("   ")).toEqual([]);
   });

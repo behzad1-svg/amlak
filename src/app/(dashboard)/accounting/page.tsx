@@ -1454,11 +1454,10 @@ export default function AccountingPage() {
                 <div className="grid gap-3 sm:grid-cols-3">
                   <label className="block text-[13px]">
                     مبلغ (تومان)
-                    <input
+                    <NumberInput
                       className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
-                      inputMode="numeric"
                       value={entryAmount}
-                      onChange={(e) => setEntryAmount(toEnDigits(e.target.value).replace(/[^0-9]/g, ""))}
+                      onChange={(e) => setEntryAmount(e.target.value)}
                       placeholder="مثلاً ۵۰۰۰۰۰۰"
                       required
                     />
@@ -1479,7 +1478,7 @@ export default function AccountingPage() {
                       className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
                       inputMode="numeric"
                       dir="ltr"
-                      value={entryDate}
+                      value={toFaDigits(entryDate)}
                       onChange={(e) => {
                         setEntryDate(toEnDigits(e.target.value).replace(/[^0-9/]/g, ""));
                         setEntryDateError("");
@@ -1531,7 +1530,7 @@ export default function AccountingPage() {
                           </td>
                           <td className="py-2.5 pl-2 text-right">
                             {e.dealTitle ? (
-                              <div>{e.dealCode ? `${e.dealCode} — ` : ""}{e.dealTitle}</div>
+                              <div>{e.dealCode ? `${toFaDigits(e.dealCode)} — ` : ""}{e.dealTitle}</div>
                             ) : (
                               <span className="text-zinc-400">—</span>
                             )}
@@ -1749,18 +1748,18 @@ export default function AccountingPage() {
                     <div className="grid grid-cols-2 gap-3">
                       <label className="block text-[13px]">
                         سهم دفتر از کمیسیون ٪
-                        <input
+                        <NumberInput
+                          allowDecimal
                           className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
-                          inputMode="decimal"
                           value={editOfficePct}
                           onChange={(e) => onEditOfficePct(e.target.value)}
                         />
                       </label>
                       <label className="block text-[13px]">
                         سهم دفتر از شیرینی ٪
-                        <input
+                        <NumberInput
+                          allowDecimal
                           className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
-                          inputMode="decimal"
                           value={editOfficeShiriniPct}
                           onChange={(e) => onEditOfficeShiriniPct(e.target.value)}
                         />
@@ -1825,18 +1824,18 @@ export default function AccountingPage() {
                           )}
                           <label className="block w-[90px] text-[13px]">
                             سهم از کمیسیون ٪
-                            <input
+                            <NumberInput
+                              allowDecimal
                               className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
-                              inputMode="decimal"
                               value={s.pct}
                               onChange={(e) => onSharePct(s.key, e.target.value)}
                             />
                           </label>
                           <label className="block w-[90px] text-[13px]">
                             سهم از شیرینی ٪
-                            <input
+                            <NumberInput
+                              allowDecimal
                               className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
-                              inputMode="decimal"
                               value={s.shiriniPct}
                               onChange={(e) => onShareShiriniPct(s.key, e.target.value)}
                             />

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Megaphone } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Input, Select } from "@/components/ui/Input";
+import { Select, NumberInput } from "@/components/ui/Input";
 import { SearchSelect, type SearchOption } from "@/components/ui/SearchSelect";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
 import { toFaDigits } from "@/lib/utils";
@@ -46,7 +46,7 @@ export function AdvertiseTodayCard() {
       const d = await apiJson<{ properties?: { id: string; title: string; code?: string | null }[]; total?: number } | { id: string; title: string; code?: string | null }[]>(`/api/properties?${params.toString()}`);
       const list = (Array.isArray(d) ? d : d.properties ?? []) as { id: string; title: string; code?: string | null }[];
       setPropertyTotal(Array.isArray(d) ? list.length : d.total ?? list.length);
-      const opts = list.map((x) => ({ id: x.id, label: x.code ? `${x.code} — ${x.title}` : x.title }));
+      const opts = list.map((x) => ({ id: x.id, label: x.code ? `${toFaDigits(x.code)} — ${x.title}` : x.title }));
       // فایل انتخاب‌شده را نگه دار — حتی اگر با فیلتر تازه در لیست نباشد، برچسبش ناپدید نشود
       setOptions((prev) => {
         const selId = propertyIdRef.current;
@@ -138,38 +138,30 @@ export function AdvertiseTodayCard() {
         )}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="flex items-center gap-1.5">
-            <Input
-              inputMode="numeric"
-              dir="ltr"
+            <NumberInput
               placeholder={propDealType === "RENT" ? "ودیعه از" : propDealType === "SALE" ? "قیمت از" : "قیمت/ودیعه از"}
               value={propPriceMin}
-              onChange={(e) => setPropPriceMin(e.target.value.replace(/[^0-9]/g, ""))}
+              onChange={(e) => setPropPriceMin(e.target.value)}
             />
             <span className="text-[var(--ink-3)]">تا</span>
-            <Input
-              inputMode="numeric"
-              dir="ltr"
+            <NumberInput
               placeholder={propDealType === "RENT" ? "ودیعه تا" : propDealType === "SALE" ? "قیمت تا" : "قیمت/ودیعه تا"}
               value={propPriceMax}
-              onChange={(e) => setPropPriceMax(e.target.value.replace(/[^0-9]/g, ""))}
+              onChange={(e) => setPropPriceMax(e.target.value)}
             />
           </div>
           {propDealType === "RENT" && (
             <div className="flex items-center gap-1.5">
-              <Input
-                inputMode="numeric"
-                dir="ltr"
+              <NumberInput
                 placeholder="اجاره ماهانه از"
                 value={propRentMin}
-                onChange={(e) => setPropRentMin(e.target.value.replace(/[^0-9]/g, ""))}
+                onChange={(e) => setPropRentMin(e.target.value)}
               />
               <span className="text-[var(--ink-3)]">تا</span>
-              <Input
-                inputMode="numeric"
-                dir="ltr"
+              <NumberInput
                 placeholder="اجاره ماهانه تا"
                 value={propRentMax}
-                onChange={(e) => setPropRentMax(e.target.value.replace(/[^0-9]/g, ""))}
+                onChange={(e) => setPropRentMax(e.target.value)}
               />
             </div>
           )}

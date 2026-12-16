@@ -366,7 +366,7 @@ export function validateSplitInput(officePct: number, officeShiriniPct: number |
     return "سهم دفتر از شیرینی باید بین ۰ تا ۱۰۰ باشد";
   }
   if (shares.length === 0 && (officePct < 100 || officeShirini < 100)) {
-    return `مجموع سهم دفتر و سهم‌ها باید دقیقاً ۱۰۰٪ شود (کمیسیون الان ${toFaDigits(String(Math.round(officePct * 100) / 100))}٪، شیرینی ${toFaDigits(String(Math.round(officeShirini * 100) / 100))}٪ است)`;
+    return `مجموع سهم دفتر و سهم‌ها باید دقیقاً ۱۰۰٪ شود (کمیسیون الان ${toFaDigits(String(Math.round(officePct * 100) / 100).replace(".", "٫"))}٪، شیرینی ${toFaDigits(String(Math.round(officeShirini * 100) / 100).replace(".", "٫"))}٪ است)`;
   }
   const seen = new Set<string>();
   let totalCommission = officePct;
@@ -391,7 +391,7 @@ export function validateSplitInput(officePct: number, officeShiriniPct: number |
   const commissionOk = Math.abs(totalCommission - 100) < SHARE_TOTAL_TOLERANCE;
   const shiriniOk = Math.abs(totalShirini - 100) < SHARE_TOTAL_TOLERANCE;
   if (!commissionOk || !shiriniOk) {
-    return `مجموع سهم دفتر و سهم‌ها باید دقیقاً ۱۰۰٪ شود (کمیسیون الان ${toFaDigits(String(Math.round(totalCommission * 100) / 100))}٪، شیرینی ${toFaDigits(String(Math.round(totalShirini * 100) / 100))}٪ است)`;
+    return `مجموع سهم دفتر و سهم‌ها باید دقیقاً ۱۰۰٪ شود (کمیسیون الان ${toFaDigits(String(Math.round(totalCommission * 100) / 100).replace(".", "٫"))}٪، شیرینی ${toFaDigits(String(Math.round(totalShirini * 100) / 100).replace(".", "٫"))}٪ است)`;
   }
   return null;
 }

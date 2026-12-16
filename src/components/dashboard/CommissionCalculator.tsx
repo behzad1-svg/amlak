@@ -117,8 +117,8 @@ export function CommissionCalculator() {
             <div className="font-bold">جمع هر دو طرف (با مالیات): {formatToman(total * 2)}</div>
             <div className="text-[11px] text-[var(--ink-3)]">
               {mode === "SALE"
-                ? `کمیسیون هر طرف = قیمت فروش × ${toFaDigits(percent || "0.25")}٪؛ مالیات فقط روی کمیسیون حساب می‌شود و از هر طرف جدا گرفته می‌شود.`
-                : `کمیسیون هر طرف = ${RENT_COMMISSION_PCT}٪ اجاره ماهانه + ${RENT_COMMISSION_PCT}٪ از سه‌صدم ودیعه؛ مالیات فقط روی کمیسیون حساب می‌شود و از هر طرف جدا گرفته می‌شود.`}
+                ? `کمیسیون هر طرف = قیمت فروش × ${toFaDigits((percent || "0.25").replace(".", "٫"))}٪؛ مالیات فقط روی کمیسیون حساب می‌شود و از هر طرف جدا گرفته می‌شود.`
+                : `کمیسیون هر طرف = ${toFaDigits(String(RENT_COMMISSION_PCT))}٪ اجاره ماهانه + ${toFaDigits(String(RENT_COMMISSION_PCT))}٪ از سه‌صدم ودیعه؛ مالیات فقط روی کمیسیون حساب می‌شود و از هر طرف جدا گرفته می‌شود.`}
             </div>
           </div>
         ) : (

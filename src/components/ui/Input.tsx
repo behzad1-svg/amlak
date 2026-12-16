@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { cn, toEnDigits } from "@/lib/utils";
+import { cn, toEnDigits, toFaDigits } from "@/lib/utils";
 
 const fieldBase =
   "min-w-0 w-full rounded-[12px] border border-[var(--line)] bg-white px-3 py-2.5 text-[13.5px] text-[var(--ink)] placeholder:text-[var(--ink-3)]/60 outline-none transition-colors focus:border-[var(--pomegranate)] focus:ring-2 focus:ring-[var(--pomegranate-soft)]";
@@ -67,12 +67,33 @@ function keepCaret(input: HTMLInputElement, before: string, after: string) {
   }
 }
 
-export function PhoneInput({ className, onChange, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+/** بعد از onChange والد (که مقدار لاتین را خوانده)، نمایش DOM را فارسی
+ * کن و مکان‌نما را سر جایش نگه دار تا رندر بعدی React مقدار را عوض
+ * نکند و مکان‌نما به انتها نپرد. تبدیل رقم‌به‌رقم هم‌طول است. */
+function showFaDigits(input: HTMLInputElement, decimal = false) {
+  const start = input.selectionStart;
+  const end = input.selectionEnd;
+  const fa = toFaDigits(input.value);
+  input.value = decimal ? fa.replace(".", "٫") : fa;
+  if (start !== null && end !== null) {
+    try {
+      input.setSelectionRange(start, end);
+    } catch {
+      // ورودی هایی که انتخاب متن ندارند
+    }
+  }
+}
+
+export function PhoneInput({ className, onChange, value, placeholder, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={cn(fieldBase, "text-right font-mono", className)}
+      className={cn(fieldBase, "text-right tabular-nums", className)}
       inputMode="numeric"
       dir="ltr"
+      // نمایش فارسی، مقدار واقعی لاتین: والد همیشه رقم لاتین می‌گیرد
+      // (onChange پایین نرمال می‌کند) و فقط رندر فارسی است.
+      value={value == null ? value : toFaDigits(String(value))}
+      placeholder={placeholder ? toFaDigits(placeholder) : placeholder}
       onChange={(e) => {
         // نرمال سازی پیش از برش: ارقام فارسی/عربی به لاتین تبدیل می شوند،
         // فاصله و خط تیره حذف و +98/0098 ابتدای رشته به 0 تبدیل می شود؛
@@ -112,18 +133,23 @@ export function PhoneInput({ className, onChange, ...props }: React.InputHTMLAtt
           keepCaret(input, normalized, filtered);
         }
         onChange?.(e);
+        showFaDigits(e.target);
       }}
       {...props}
     />
   );
 }
 
-export function NumberInput({ className, onChange, allowDecimal, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { allowDecimal?: boolean }) {
+export function NumberInput({ className, onChange, allowDecimal, value, placeholder, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { allowDecimal?: boolean }) {
   return (
     <input
-      className={cn(fieldBase, "text-right font-mono", className)}
+      className={cn(fieldBase, "text-right tabular-nums", className)}
       inputMode={allowDecimal ? "decimal" : "numeric"}
       dir="ltr"
+      // نمایش فارسی (ممیز ٫)، مقدار واقعی لاتین با نقطه: onChange
+      // پایین هر دو را به فرم لاتین برمی‌گرداند و والد همان را می‌گیرد.
+      value={value == null ? value : toFaDigits(String(value)).replace(".", "٫")}
+      placeholder={placeholder ? toFaDigits(placeholder).replace(".", "٫") : placeholder}
       onChange={(e) => {
         // ارقام فارسی/عربی اول به لاتین تبدیل می‌شوند (۰٫۲۵ → 0.25)؛ ممیز فارسی ٫ و ،
         // به نقطه تبدیل می‌شود؛ حداکثر ۲ رقم اعشار
@@ -138,6 +164,7 @@ export function NumberInput({ className, onChange, allowDecimal, ...props }: Rea
         }
         if (filtered !== e.target.value) keepCaret(e.target, converted, filtered);
         onChange?.(e);
+        showFaDigits(e.target, allowDecimal);
       }}
       {...props}
     />

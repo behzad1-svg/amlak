@@ -1,4 +1,5 @@
 import { apiFetch, errorMessage } from "./api";
+import { toFaDigits } from "./utils";
 import {
   ALLOWED_IMAGE_TYPES,
   MAX_IMAGE_FILE_BYTES,
@@ -9,7 +10,7 @@ import {
 export function validateClientImageFiles(files: File[], existingCount: number): string | null {
   if (files.length === 0) return "عکسی انتخاب نشده است";
   if (existingCount + files.length > MAX_PROPERTY_IMAGES) {
-    return `هر فایل حداکثر ${MAX_PROPERTY_IMAGES} عکس می‌تواند داشته باشد`;
+    return `هر فایل حداکثر ${toFaDigits(String(MAX_PROPERTY_IMAGES))} عکس می‌تواند داشته باشد`;
   }
   for (const file of files) {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_TYPES)[number])) {

@@ -140,7 +140,7 @@ function MatchDropdown({ relatedType, relatedId }: { relatedType: string; relate
               >
                 <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--ink)]">
                   <span className="truncate">{m.label}{m.sub ? ` · ${m.sub}` : ""}</span>
-                  <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">{m.score}٪</span>
+                  <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">{toFaDigits(String(m.score))}٪</span>
                 </span>
                 {m.breakdown && m.breakdown.length > 0 && (
                   <span className="mt-1 flex flex-wrap gap-1">

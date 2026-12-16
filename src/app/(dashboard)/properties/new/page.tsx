@@ -2,13 +2,14 @@
 import { useState, useEffect, useId, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout/Header";
-import { Input, NumberInput, Select, Label, Textarea } from "@/components/ui/Input";
+import { Input, NumberInput, PhoneInput, Select, Label, Textarea } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
 import { SearchSelect } from "@/components/ui/SearchSelect";
 import Link from "next/link";
 import { ImagePicker } from "@/components/properties/ImagePicker";
 import { uploadPropertyImages } from "@/lib/propertyImagesClient";
+import { toFaDigits } from "@/lib/utils";
 import { MAX_PROPERTY_IMAGES } from "@/lib/propertyImages";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
 import { formatTomanWithWords } from "@/lib/money";
@@ -487,7 +488,7 @@ export default function NewPropertyPage() {
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <Label htmlFor="f-title">عنوان *</Label>
-              <Input id="f-title" value={form.title} onChange={(e) => upd("title", e.target.value)} required placeholder="مثلا آپارتمان 2خوابه بهمنی" className="mt-1" />
+              <Input id="f-title" value={form.title} onChange={(e) => upd("title", e.target.value)} required placeholder="مثلا آپارتمان ۲خوابه بهمنی" className="mt-1" />
             </div>
             <div>
               <Label htmlFor="f-type">نوع ملک</Label>
@@ -523,7 +524,7 @@ export default function NewPropertyPage() {
                 value={form.ownerId}
                 onChange={(id) => upd("ownerId", id)}
                 onSearchChange={setOwnerSearch}
-                options={owners.map((o) => ({ id: o.id, label: o.name, sub: o.phone }))}
+                options={owners.map((o) => ({ id: o.id, label: o.name, sub: o.phone ? toFaDigits(o.phone) : o.phone }))}
                 placeholder="جستجوی مالک (نام یا شماره)..."
                 emptyText="مشتری/مالکی با این عبارت نیست"
               />
@@ -535,7 +536,7 @@ export default function NewPropertyPage() {
                 <div className="mt-2 space-y-2 rounded-[12px] border border-[var(--line)] bg-[var(--paper-2)] p-3">
                   <div className="grid gap-2 sm:grid-cols-2">
                     <Input value={newOwner.name} onChange={(e) => setNewOwner({ ...newOwner, name: e.target.value })} placeholder="نام و نام خانوادگی مالک" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void createOwner(); } }} />
-                    <Input value={newOwner.phone} onChange={(e) => setNewOwner({ ...newOwner, phone: e.target.value.replace(/[^0-9]/g, "") })} placeholder="شماره تماس (مثلا 09170000004)" dir="ltr" className="text-left" inputMode="numeric" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void createOwner(); } }} />
+                    <PhoneInput value={newOwner.phone} onChange={(e) => setNewOwner({ ...newOwner, phone: e.target.value })} placeholder="شماره تماس (مثلا ۰۹۱۷۰۰۰۰۰۰۴)" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void createOwner(); } }} />
                   </div>
                   <Select value={newOwner.source} onChange={(e) => setNewOwner({ ...newOwner, source: e.target.value })} aria-label="شیوه آشنایی مالک">
                     <option value="">شیوه آشنایی...</option>
@@ -563,12 +564,12 @@ export default function NewPropertyPage() {
               <>
                 <div>
                   <Label htmlFor="f-salePriceToman">قیمت فروش (تومان)</Label>
-                  <NumberInput id="f-salePriceToman" value={form.salePriceToman} onChange={(e) => onSalePrice(e.target.value)} placeholder="3500000000" className="mt-1" />
+                  <NumberInput id="f-salePriceToman" value={form.salePriceToman} onChange={(e) => onSalePrice(e.target.value)} placeholder="۳۵۰۰۰۰۰۰۰۰" className="mt-1" />
                   {saleWords && <p className="mt-1 text-xs text-[var(--ink-3)]">{saleWords}</p>}
                 </div>
                 <div>
                   <Label htmlFor="f-pricePerSqm">قیمت هر متر (تومان)</Label>
-                  <NumberInput id="f-pricePerSqm" value={form.pricePerSqm} onChange={(e) => onPerMetre(e.target.value)} placeholder="35000000" className="mt-1" disabled={baseSizeNum <= 0} />
+                  <NumberInput id="f-pricePerSqm" value={form.pricePerSqm} onChange={(e) => onPerMetre(e.target.value)} placeholder="۳۵۰۰۰۰۰۰" className="mt-1" disabled={baseSizeNum <= 0} />
                   {perMetreWords ? (
                     <p className="mt-1 text-xs text-[var(--ink-3)]">{perMetreWords}</p>
                   ) : baseSizeNum <= 0 ? (
@@ -599,35 +600,35 @@ export default function NewPropertyPage() {
             {isApartment ? " — آپارتمان" : isVillaLike ? " — ویلایی / کلنگی / زمین" : isCommercialLike ? " — مغازه / اداری / تجاری" : ""}
           </h3>
           <div className="grid gap-4 md:grid-cols-2">
-            <Num label={sizeLabel} value={form.sizeSqm} onChange={(v) => upd("sizeSqm", v)} placeholder="85.5" />
+            <Num label={sizeLabel} value={form.sizeSqm} onChange={(v) => upd("sizeSqm", v)} placeholder="۸۵.۵" />
             {(isApartment || isCommercialLike) && (
-              <Num label="سال ساخت (شمسی)" value={form.builtYear} onChange={(v) => upd("builtYear", v)} placeholder="1398" />
+              <Num label="سال ساخت (شمسی)" value={form.builtYear} onChange={(v) => upd("builtYear", v)} placeholder="۱۳۹۸" />
             )}
 
             {isApartment && (
               <>
-                <Num label="طبقه" value={form.floor} onChange={(v) => upd("floor", v)} placeholder="2" />
-                <Num label="تعداد طبقات ساختمان" value={form.totalFloors} onChange={(v) => upd("totalFloors", v)} placeholder="4" />
-                <Num label="تعداد واحد در هر طبقه" value={form.unitsPerFloor} onChange={(v) => upd("unitsPerFloor", v)} placeholder="2" />
-                <Num label="تعداد کل واحد" value={form.unitCount} onChange={(v) => upd("unitCount", v)} placeholder="8" />
-                <Num label="تعداد خواب" value={form.beds} onChange={(v) => upd("beds", v)} placeholder="2" />
+                <Num label="طبقه" value={form.floor} onChange={(v) => upd("floor", v)} placeholder="۲" />
+                <Num label="تعداد طبقات ساختمان" value={form.totalFloors} onChange={(v) => upd("totalFloors", v)} placeholder="۴" />
+                <Num label="تعداد واحد در هر طبقه" value={form.unitsPerFloor} onChange={(v) => upd("unitsPerFloor", v)} placeholder="۲" />
+                <Num label="تعداد کل واحد" value={form.unitCount} onChange={(v) => upd("unitCount", v)} placeholder="۸" />
+                <Num label="تعداد خواب" value={form.beds} onChange={(v) => upd("beds", v)} placeholder="۲" />
               </>
             )}
 
             {isVillaLike && (
               <>
-                <Num label="متراژ زمین (متر)" value={form.landSizeSqm} onChange={(v) => upd("landSizeSqm", v)} placeholder="250" />
-                <Num label="عرض گذر (متر)" value={form.passageWidth} onChange={(v) => upd("passageWidth", v)} placeholder="12" />
-                <Num label="برِ ملک (متر)" value={form.buildingFrontage} onChange={(v) => upd("buildingFrontage", v)} placeholder="10" />
-                <Num label="تعداد طبقات بنا" value={form.buildingFloors} onChange={(v) => upd("buildingFloors", v)} placeholder="2" />
-                {t !== "LAND" && <Num label="تعداد خواب" value={form.beds} onChange={(v) => upd("beds", v)} placeholder="3" />}
+                <Num label="متراژ زمین (متر)" value={form.landSizeSqm} onChange={(v) => upd("landSizeSqm", v)} placeholder="۲۵۰" />
+                <Num label="عرض گذر (متر)" value={form.passageWidth} onChange={(v) => upd("passageWidth", v)} placeholder="۱۲" />
+                <Num label="برِ ملک (متر)" value={form.buildingFrontage} onChange={(v) => upd("buildingFrontage", v)} placeholder="۱۰" />
+                <Num label="تعداد طبقات بنا" value={form.buildingFloors} onChange={(v) => upd("buildingFloors", v)} placeholder="۲" />
+                {t !== "LAND" && <Num label="تعداد خواب" value={form.beds} onChange={(v) => upd("beds", v)} placeholder="۳" />}
               </>
             )}
 
             {isCommercialLike && (
               <>
                 <Num label="تعداد اتاق" value={form.beds} onChange={(v) => upd("beds", v)} placeholder="—" />
-                <Num label="عرض گذر (متر)" value={form.passageWidth} onChange={(v) => upd("passageWidth", v)} placeholder="10" />
+                <Num label="عرض گذر (متر)" value={form.passageWidth} onChange={(v) => upd("passageWidth", v)} placeholder="۱۰" />
               </>
             )}
 

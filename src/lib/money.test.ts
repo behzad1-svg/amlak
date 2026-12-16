@@ -15,26 +15,26 @@ describe("formatTomanWithWords", () => {
 
   it("formats millions", () => {
     expect(formatTomanWithWords(1_000_000)).toEqual({
-      formatted: "۱,۰۰۰,۰۰۰ تومان",
+      formatted: "۱٬۰۰۰٬۰۰۰ تومان",
       words: "۱ میلیون تومان",
     });
     expect(formatTomanWithWords(10_000_000)).toEqual({
-      formatted: "۱۰,۰۰۰,۰۰۰ تومان",
+      formatted: "۱۰٬۰۰۰٬۰۰۰ تومان",
       words: "۱۰ میلیون تومان",
     });
   });
 
   it("formats billions with a millions remainder", () => {
     expect(formatTomanWithWords(4_000_000_000)).toEqual({
-      formatted: "۴,۰۰۰,۰۰۰,۰۰۰ تومان",
+      formatted: "۴٬۰۰۰٬۰۰۰٬۰۰۰ تومان",
       words: "۴ میلیارد تومان",
     });
     expect(formatTomanWithWords(19_575_000_000)).toEqual({
-      formatted: "۱۹,۵۷۵,۰۰۰,۰۰۰ تومان",
+      formatted: "۱۹٬۵۷۵٬۰۰۰٬۰۰۰ تومان",
       words: "۱۹ میلیارد و ۵۷۵ میلیون تومان",
     });
     expect(formatTomanWithWords(2_500_000_000)).toEqual({
-      formatted: "۲,۵۰۰,۰۰۰,۰۰۰ تومان",
+      formatted: "۲٬۵۰۰٬۰۰۰٬۰۰۰ تومان",
       words: "۲ میلیارد و ۵۰۰ میلیون تومان",
     });
   });
@@ -48,9 +48,9 @@ describe("formatTomanWithWords", () => {
 
   it("does not repeat a sub-million amount in words", () => {
     // زیر یک میلیون حروفیِ جدا همان عدد است؛ words خالی می‌ماند تا
-    // MoneyInput مبلغ را دوبار ننویسد («۵۰۰,۰۰۰ تومان — ۵۰۰,۰۰۰ تومان»).
+    // MoneyInput مبلغ را دوبار ننویسد («۵۰۰٬۰۰۰ تومان — ۵۰۰٬۰۰۰ تومان»).
     expect(formatTomanWithWords(500_000)).toEqual({
-      formatted: "۵۰۰,۰۰۰ تومان",
+      formatted: "۵۰۰٬۰۰۰ تومان",
       words: "",
     });
   });

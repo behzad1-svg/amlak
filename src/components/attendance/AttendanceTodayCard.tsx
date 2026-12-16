@@ -9,6 +9,7 @@ import { Check, Clock3 } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Label, Select } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
 import { JalaliDatePicker } from "@/components/ui/JalaliDatePicker";
 import { apiJson, ApiError, errorMessage } from "@/lib/api";
 import { toEnDigits, toFaDigits } from "@/lib/utils";
@@ -18,6 +19,7 @@ import {
   findOwnRow,
   formatMinutes,
   LATE_GRACE_MINUTES,
+  needsCheckoutConfirm,
   LATE_REASON_MAX,
   LEAVE_REASON_MAX,
   LEAVE_SCOPE_LABELS,
@@ -120,6 +122,9 @@ export function AttendanceTodayCard() {
   const [reason, setReason] = useState("");
   // خروج از بیرون محدوده — اول پیام + فیلد دلیل، بعد ثبت با دلیل
   const [outOfRangeFor, setOutOfRangeFor] = useState<SessionKey | null>(null);
+  // تأیید خروج زودهنگام — خروج در ۱۵ دقیقه اول بعد از ورود اول پاپ‌آپ
+  // «مطمئنی؟» می‌گیرد تا دست اشتباهی خروج نزند (قانون بهزاد ۲۵ آذر ۱۴۰۵)
+  const [confirmCheckoutFor, setConfirmCheckoutFor] = useState<SessionKey | null>(null);
   const [outReason, setOutReason] = useState("");
   const [pendingPos, setPendingPos] = useState<{ lat: number; lng: number } | null>(null);
   const [outDistanceM, setOutDistanceM] = useState<number | null>(null);
@@ -272,7 +277,19 @@ export function AttendanceTodayCard() {
     }
   }
 
-  async function onCheckOut(sessionKey: SessionKey) {
+  // کلیک «ثبت خروج»: در ۱۵ دقیقه اول بعد از ورود اول تأیید می‌گیرد؛
+  // بعد از آن مستقیم. تأیید همین‌جا یک بار گرفته می‌شود و مسیرهای
+  // بیرون‌محدوده و بدون GPS داخل doCheckOut ادامه‌اش می‌دهند، بدون
+  // تأیید دوباره.
+  function onCheckOut(sessionKey: SessionKey, checkInAt: string | null) {
+    if (needsCheckoutConfirm(checkInAt)) {
+      setConfirmCheckoutFor(sessionKey);
+      return;
+    }
+    void doCheckOut(sessionKey);
+  }
+
+  async function doCheckOut(sessionKey: SessionKey) {
     setBusy(sessionKey);
     setErr("");
     try {
@@ -404,7 +421,7 @@ export function AttendanceTodayCard() {
                     </Button>
                   )}
                   {s.checkInAt && !s.checkOutAt && !s.checkoutMissed && (
-                    <Button size="sm" variant="sea" disabled={busy !== null} onClick={() => void onCheckOut(s.session)}>
+                    <Button size="sm" variant="danger" disabled={busy !== null} onClick={() => onCheckOut(s.session, s.checkInAt)}>
                       {busy === s.session ? "در حال ثبت…" : "ثبت خروج"}
                     </Button>
                   )}
@@ -449,7 +466,7 @@ export function AttendanceTodayCard() {
                     placeholder="مثلا بازدید بودم"
                   />
                   <div className="flex gap-2">
-                    <Button size="sm" variant="sea" disabled={busy !== null || !outReason.trim() || !pendingPos} onClick={() => pendingPos && void submitCheckOut(s.session, outReason, pendingPos)}>
+                    <Button size="sm" variant="danger" disabled={busy !== null || !outReason.trim() || !pendingPos} onClick={() => pendingPos && void submitCheckOut(s.session, outReason, pendingPos)}>
                       {busy === s.session ? "در حال ثبت…" : "ثبت خروج"}
                     </Button>
                     <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => { setOutOfRangeFor(null); setOutReason(""); setPendingPos(null); setOutDistanceM(null); }}>
@@ -532,6 +549,33 @@ export function AttendanceTodayCard() {
             </ul>
           )}
         </div>
+        {confirmCheckoutFor && (
+          <Modal onClose={() => setConfirmCheckoutFor(null)} ariaLabel="تأیید ثبت خروج">
+            <div className="space-y-4">
+              <p className="text-[15px] font-bold">مطمئنی می‌خوای خروج بزنی؟</p>
+              <p className="text-[13px] text-[var(--ink-3)]">
+                تازه ورود زدی — هنوز ۱۵ دقیقه از ورودت نگذشته. اگه دستت اشتباهی به دکمه خروج خورده، انصراف رو بزن.
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setConfirmCheckoutFor(null)}>
+                  انصراف
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    const key = confirmCheckoutFor;
+                    setConfirmCheckoutFor(null);
+                    void doCheckOut(key);
+                  }}
+                >
+                  بله، خروج ثبت شود
+                </Button>
+              </div>
+            </div>
+          </Modal>
+        )}
       </div>
     </Card>
   );

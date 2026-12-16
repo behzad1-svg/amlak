@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { filterSearchOptions } from "@/lib/optionSearch";
+import { toFaDigits } from "@/lib/utils";
 
 export type SearchOption = { id: string; label: string; sub?: string };
 
@@ -116,7 +117,7 @@ export function SearchSelect({
         </span>
         {selected?.sub && (
           <span className="mt-0.5 block truncate text-[11px] text-[var(--ink-3)]" dir="ltr">
-            {selected.sub}
+            {toFaDigits(selected.sub)}
           </span>
         )}
       </button>
@@ -160,7 +161,7 @@ export function SearchSelect({
                     <span className="block truncate">{o.label}</span>
                     {o.sub && (
                       <span className="mt-0.5 block truncate text-[11px] text-[var(--ink-3)]" dir="ltr">
-                        {o.sub}
+                        {toFaDigits(o.sub)}
                       </span>
                     )}
                   </button>

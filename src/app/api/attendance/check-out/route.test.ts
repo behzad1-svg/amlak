@@ -84,7 +84,7 @@ describe("POST /api/attendance/check-out — مهلت خروج", () => {
     expect(res.status).toBe(400);
     const body = await res.json();
     expect(body.error).toContain("مهلت");
-    expect(body.error).toContain("14:00");
+    expect(body.error).toContain("۱۴:۰۰");
     expect(prismaMock.attendance.update).not.toHaveBeenCalled();
   });
 
@@ -97,7 +97,7 @@ describe("POST /api/attendance/check-out — مهلت خروج", () => {
     vi.setSystemTime(new Date("2026-11-23T18:31:00Z")); // 22:01 تهران
     const res = await POST(postReq({}));
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toContain("22:00");
+    expect((await res.json()).error).toContain("۲۲:۰۰");
     expect(prismaMock.attendance.update).not.toHaveBeenCalled();
   });
 

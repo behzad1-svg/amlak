@@ -266,7 +266,7 @@ export default function PhonebookPage() {
                     {c.isPrivate && <Badge>خصوصی</Badge>}
                   </div>
                   <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
-                    <a href={`tel:${c.phone}`} className="font-mono text-[var(--ink)] underline underline-offset-2" dir="ltr">
+                    <a href={`tel:${c.phone}`} className="tabular-nums text-[var(--ink)] underline underline-offset-2" dir="ltr">
                       {toFaDigits(c.phone)}
                     </a>
                     {c.phone2 && (
@@ -336,11 +336,11 @@ export default function PhonebookPage() {
             </div>
             <div>
               <Label htmlFor="pb-phone">شماره تماس *</Label>
-              <PhoneInput id="pb-phone" value={form.phone} onChange={(e) => upd("phone", e.target.value)} required placeholder="09171234567" className="mt-1" />
+              <PhoneInput id="pb-phone" value={form.phone} onChange={(e) => upd("phone", e.target.value)} required placeholder="۰۹۱۷۱۲۳۴۵۶۷" className="mt-1" />
             </div>
             <div>
               <Label htmlFor="pb-phone2">شماره دوم</Label>
-              <PhoneInput id="pb-phone2" value={form.phone2} onChange={(e) => upd("phone2", e.target.value)} placeholder="09171234567" className="mt-1" />
+              <PhoneInput id="pb-phone2" value={form.phone2} onChange={(e) => upd("phone2", e.target.value)} placeholder="۰۹۱۷۱۲۳۴۵۶۷" className="mt-1" />
             </div>
             <div>
               <Label htmlFor="pb-email">ایمیل</Label>

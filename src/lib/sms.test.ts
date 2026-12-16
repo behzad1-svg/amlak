@@ -40,7 +40,7 @@ describe("sendSms", () => {
 
   it("throws when the HTTP status is not ok", async () => {
     const fetchFn = vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => null } as unknown as Response);
-    await expect(sendSms("09170000001", "سلام", fetchFn)).rejects.toThrow("500");
+    await expect(sendSms("09170000001", "سلام", fetchFn)).rejects.toThrow("۵۰۰");
   });
 
   it("throws when no API key is configured", async () => {

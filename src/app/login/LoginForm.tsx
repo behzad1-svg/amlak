@@ -45,7 +45,7 @@ export function LoginForm() {
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <div>
           <Label htmlFor="f-phone">شماره تماس</Label>
-          <PhoneInput id="f-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0917..." dir="ltr" className="mt-1.5 text-left" autoComplete="username" inputMode="tel" required />
+          <PhoneInput id="f-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="۰۹۱۷..." dir="ltr" className="mt-1.5 text-left" autoComplete="username" inputMode="tel" required />
         </div>
         <div>
           <Label htmlFor="f-password">رمز عبور</Label>

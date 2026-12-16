@@ -6,7 +6,7 @@ import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { Input, Select } from "@/components/ui/Input";
+import { Input, Select, NumberInput } from "@/components/ui/Input";
 import { PROPERTY_TYPE_LABELS, PROPERTY_TYPE_CARD, PROPERTY_TYPE_BADGE, DEAL_TYPE_LABELS, PROPERTY_STATUS_LABELS, CUSTOMER_SOURCE_LABELS, CUSTOMER_SOURCE_OPTIONS } from "@/lib/constants";
 import { useApiList } from "@/hooks/useApiList";
 import { MoneyText } from "@/components/ui/MoneyText";
@@ -331,107 +331,83 @@ export default function PropertiesPage() {
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {!isRent ? (
               <div className="flex items-center gap-1.5">
-                <Input
-                  inputMode="numeric"
-                  dir="ltr"
+                <NumberInput
                   placeholder={isSale ? "قیمت از" : "قیمت/ودیعه از"}
                   value={filters.priceMin}
-                  onChange={(e) => setFilters({ ...filters, priceMin: e.target.value.replace(/[^0-9]/g, "") })}
+                  onChange={(e) => setFilters({ ...filters, priceMin: e.target.value })}
                 />
                 <span className="text-[var(--ink-3)]">تا</span>
-                <Input
-                  inputMode="numeric"
-                  dir="ltr"
+                <NumberInput
                   placeholder={isSale ? "قیمت تا" : "قیمت/ودیعه تا"}
                   value={filters.priceMax}
-                  onChange={(e) => setFilters({ ...filters, priceMax: e.target.value.replace(/[^0-9]/g, "") })}
+                  onChange={(e) => setFilters({ ...filters, priceMax: e.target.value })}
                 />
               </div>
             ) : (
               <div className="flex items-center gap-1.5">
-                <Input
-                  inputMode="numeric"
-                  dir="ltr"
+                <NumberInput
                   placeholder="ودیعه از"
                   value={filters.priceMin}
-                  onChange={(e) => setFilters({ ...filters, priceMin: e.target.value.replace(/[^0-9]/g, "") })}
+                  onChange={(e) => setFilters({ ...filters, priceMin: e.target.value })}
                 />
                 <span className="text-[var(--ink-3)]">تا</span>
-                <Input
-                  inputMode="numeric"
-                  dir="ltr"
+                <NumberInput
                   placeholder="ودیعه تا"
                   value={filters.priceMax}
-                  onChange={(e) => setFilters({ ...filters, priceMax: e.target.value.replace(/[^0-9]/g, "") })}
+                  onChange={(e) => setFilters({ ...filters, priceMax: e.target.value })}
                 />
               </div>
             )}
             <div className="flex items-center gap-1.5">
-              <Input
-                inputMode="numeric"
-                dir="ltr"
+              <NumberInput
                 placeholder="اجاره ماه از"
                 value={filters.rentMin}
-                onChange={(e) => setFilters({ ...filters, rentMin: e.target.value.replace(/[^0-9]/g, "") })}
+                onChange={(e) => setFilters({ ...filters, rentMin: e.target.value })}
               />
               <span className="text-[var(--ink-3)]">تا</span>
-              <Input
-                inputMode="numeric"
-                dir="ltr"
+              <NumberInput
                 placeholder="اجاره ماه تا"
                 value={filters.rentMax}
-                onChange={(e) => setFilters({ ...filters, rentMax: e.target.value.replace(/[^0-9]/g, "") })}
+                onChange={(e) => setFilters({ ...filters, rentMax: e.target.value })}
               />
             </div>
             <div className="flex items-center gap-1.5">
-              <Input
-                inputMode="numeric"
-                dir="ltr"
+              <NumberInput
                 placeholder="متراژ از"
                 value={filters.sizeMin}
-                onChange={(e) => setFilters({ ...filters, sizeMin: e.target.value.replace(/[^0-9]/g, "") })}
+                onChange={(e) => setFilters({ ...filters, sizeMin: e.target.value })}
               />
               <span className="text-[var(--ink-3)]">تا</span>
-              <Input
-                inputMode="numeric"
-                dir="ltr"
+              <NumberInput
                 placeholder="متراژ تا"
                 value={filters.sizeMax}
-                onChange={(e) => setFilters({ ...filters, sizeMax: e.target.value.replace(/[^0-9]/g, "") })}
+                onChange={(e) => setFilters({ ...filters, sizeMax: e.target.value })}
               />
             </div>
             <div className="flex items-center gap-1.5">
-              <Input
-                inputMode="numeric"
-                dir="ltr"
+              <NumberInput
                 placeholder="زمین از"
                 value={filters.landSizeMin}
-                onChange={(e) => setFilters({ ...filters, landSizeMin: e.target.value.replace(/[^0-9]/g, "") })}
+                onChange={(e) => setFilters({ ...filters, landSizeMin: e.target.value })}
               />
               <span className="text-[var(--ink-3)]">تا</span>
-              <Input
-                inputMode="numeric"
-                dir="ltr"
+              <NumberInput
                 placeholder="زمین تا"
                 value={filters.landSizeMax}
-                onChange={(e) => setFilters({ ...filters, landSizeMax: e.target.value.replace(/[^0-9]/g, "") })}
+                onChange={(e) => setFilters({ ...filters, landSizeMax: e.target.value })}
               />
             </div>
             <div className="flex items-center gap-1.5">
-              <Input
-                inputMode="numeric"
-                dir="ltr"
+              <NumberInput
                 placeholder="خواب از"
                 value={filters.bedsMin}
-                onChange={(e) => setFilters({ ...filters, bedsMin: e.target.value.replace(/[^0-9]/g, "") })}
+                onChange={(e) => setFilters({ ...filters, bedsMin: e.target.value })}
               />
               <span className="text-[var(--ink-3)]">تا</span>
-              <Input
-                inputMode="numeric"
-                dir="ltr"
+              <NumberInput
                 placeholder="خواب تا"
                 value={filters.bedsMax}
-                onChange={(e) => setFilters({ ...filters, bedsMax: e.target.value.replace(/[^0-9]/g, "") })}
+                onChange={(e) => setFilters({ ...filters, bedsMax: e.target.value })}
               />
             </div>
           </div>
@@ -525,7 +501,7 @@ export default function PropertiesPage() {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                           {p.code && (
-                            <span className="text-[12px] font-bold text-[var(--ink-2)]" dir="ltr">{p.code}</span>
+                            <span className="text-[12px] font-bold text-[var(--ink-2)]" dir="ltr">{toFaDigits(p.code)}</span>
                           )}
                           <Badge className={`text-[11px] ${PROPERTY_TYPE_BADGE[p.type] ?? ""}`}>{PROPERTY_TYPE_LABELS[p.type] ?? p.type}</Badge>
                           {p.isAppraised ? (

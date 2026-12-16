@@ -173,7 +173,7 @@ export default function UsersPage() {
               <div key={u.id} className="rounded-[12px] border border-[var(--line)] p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-[13px]">{u.name}</span>
-                  <span dir="ltr" className="text-[12px] text-[var(--ink-3)]">{u.phone}</span>
+                  <span dir="ltr" className="text-[12px] text-[var(--ink-3)]">{toFaDigits(u.phone)}</span>
                   <span className="rounded-full border px-2 py-0.5 text-[11px]">{u.role === "OWNER" ? "مدیر" : "مشاور"}</span>
                   <span className={`rounded-full border px-2 py-0.5 text-[11px] ${u.active ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-red-50 text-red-700 border-red-200"}`}>
                     {u.active ? "فعال" : "غیرفعال"}
@@ -294,7 +294,7 @@ export default function UsersPage() {
             <div className="text-[13px] font-bold">کاربر تازه</div>
             <div className="grid gap-2 sm:grid-cols-2">
               <Input value={newUser.name} onChange={(e) => setNewUser({ ...newUser, name: e.target.value })} placeholder="نام و نام خانوادگی" autoComplete="off" required />
-              <PhoneInput value={newUser.phone} onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })} placeholder="شماره تماس (مثلا 09170000004)" autoComplete="off" required />
+              <PhoneInput value={newUser.phone} onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })} placeholder="شماره تماس (مثلا ۰۹۱۷۰۰۰۰۰۰۴)" autoComplete="off" required />
               <PasswordInput value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} placeholder="رمز (حداقل ۱۲ کاراکتر، حرف و رقم)" autoComplete="new-password" required minLength={12} />
               <Select value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })} aria-label="نقش کاربر تازه">
                 <option value="AGENT">مشاور</option>
