@@ -34,7 +34,7 @@
     "build": "next build",
     "postinstall": "prisma generate",
     "db:dedupe": "prisma db execute --file prisma/dedupe-before-unique.sql --schema prisma/schema.prisma",
-    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate deploy",
     "dev": "next dev",
     "lint": "eslint",
     "seed:cli": "node prisma/seed.mjs",

@@ -18,7 +18,7 @@ CRM تک‌مستأجره (single-tenant) برای یک بنگاه املاک د
 | فریم‌ورک | Next.js (App Router) + React | Next 16.4.6، React 19.2.8، Tailwind 4 |
 | زبان | TypeScript | `tsc --noEmit` تمیز؛ تست‌ها Vitest |
 | دیتابیس | PostgreSQL | 16.15 روی همان سرور، فقط `127.0.0.1:5432` |
-| ORM | Prisma | 5.22.0 — **بدون migration؛ اسکیما با `prisma db push` اعمال می‌شود** |
+| ORM | Prisma | 5.22.0 — تاریخچه اسکیما در `prisma/migrations` (Baseline ‏`0_init` از ۲۶ آذر ۱۴۰۵)؛ اعمال با `prisma migrate deploy` داخل `deploy.sh` |
 | احراز هویت | JWT سفارشی (`jose`) + bcrypt | نه NextAuth؛ کوکی `saj_token` |
 | خطایابی | Sentry (`@sentry/nextjs`) | پروژهٔ `saj-crm`، فقط خطا؛ tracing خاموش |
 | وب‌سرور | Caddy | v2.11.9، reverse proxy + TLS خودکار (Let's Encrypt) |
@@ -150,9 +150,9 @@ Next.js — systemd service saj-crm  (Node 22، 127.0.0.1:3000)
 | `ApiErrorLog` / `RateLimitHit` / `BackupLog` | مشاهده‌پذیری: خطاهای سرور، شمارندهٔ محدودیت نرخ، سابقهٔ بکاپ‌ها |
 
 **قواعد یکتایی مهم:**
-- شمارهٔ مشتری در هر دسته یک‌بار برای رکوردهای فعال (partial unique index — `prisma db push` نمی‌تواند partial index بسازد، پس در اسکیما نیست؛ فایل SQL جداست).
+- شمارهٔ مشتری در هر دسته یک‌بار برای رکوردهای فعال (partial unique index — در `schema.prisma` قابل بیان نیست؛ داخل Baseline ‏`0_init` آمده است).
 - `PropertyAccess` یکتا به‌ازای (فایل، کاربر)؛ `MatchDismissal` یکتا به‌ازای (مشتری، فایل).
-- **صندوق:** فقط یک IN به‌ازای هر معامله و یک OUT به‌ازای هر سهم — با unique indexهای جزئی (`prisma/cashbox-unique-indexes.sql`).
+- **صندوق:** فقط یک IN به‌ازای هر معامله و یک OUT به‌ازای هر سهم — با unique indexهای جزئی (داخل Baseline ‏`0_init`؛ فایل‌های SQL قدیمی در `prisma/*.sql` فقط مرجع تاریخی‌اند).
 - مبالغ پول **BigInt تومان**؛ درصدها Decimal با دقت صدم درصد؛ گرد کردن «نیم به بالا» (`shares.ts`).
 
 ## ۶. جریان‌های کلیدی کسب‌وکار
@@ -229,7 +229,7 @@ Next.js — systemd service saj-crm  (Node 22، 127.0.0.1:3000)
 | تصمیم | دلیل |
 |---|---|
 | تک‌مستأجره، بدون Docker | یک دفتر، یک سرور؛ سادگی عملیات مهم‌تر از مقیاس‌پذیری بود. SaaS مرحلهٔ بعد است، بعد از جاافتادن محصول — نه حالا |
-| `prisma db push` به‌جای migration | تیم کوچک، اسکیما در حال تکامل سریع؛ migration بعداً اگر لازم شد |
+| Prisma Migrate با Baseline از اسکیمای زنده | تا ۲۶ آذر ۱۴۰۵ با `db push` بود؛ از آن تاریخ هر تغییر اسکیما Migration رسمی دارد و `db push` روی زنده ممنوع است |
 | JWT سفارشی به‌جای NextAuth | کنترل کامل روی نشست و لغو توکن (`tokenVersion`)؛ وابستگی کمتر |
 | ماسک تیم به‌جای پنهان‌کردن کامل فایل‌ها | مشاورها برای تطبیق باید قیمت و منطقهٔ فایل همکار را ببینند؛ ولی آدرس دقیق و مالک محرمانه است |
 | تطبیق همگام، بدون صف | حجم کم (تیم ~۱۵ نفر)؛ صف واقعی قدم بعدی است، نه پیش‌نیاز لانچ |

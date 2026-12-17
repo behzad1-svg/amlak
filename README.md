@@ -31,7 +31,7 @@ docker compose up -d db
 
 ```bash
 npm install
-npx prisma db push   # no migrations folder — the schema is applied with db push
+npx prisma migrate deploy   # schema history lives in prisma/migrations (0_init baseline)
 node prisma/seed.mjs        # requires SEED_PASSWORD
 npm run dev
 ```
