@@ -5,7 +5,7 @@ import { budgetStringToBigInt, customerUpdateSchema } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
 import { canAccessCustomer } from "@/lib/access";
 import { deleteMatchNotificationsForSource, runMatchingForCustomer } from "@/lib/matching";
-import { createAuditLog } from "@/lib/audit";
+import { createAuditLog, diffSensitiveFields, maskPhoneForAudit } from "@/lib/audit";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromCookies();
@@ -173,7 +173,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     await prisma.activity.create({ data: { type: "STAGE_CHANGE", agentId: session.user.id, customerId: id, oldValue: existing.stage, newValue: d.stage } });
   }
 
-  await createAuditLog({ actorId: session.user.id, action: "CUSTOMER_UPDATED", entityType: "Customer", entityId: id });
+  const customerDiff = diffSensitiveFields(existing as never, customer as never, [
+    "name", "phone", "type", "stage", "temperature", "assignedAgentId",
+    "budgetMin", "budgetMax", "budgetMaxMonthly",
+  ]);
+  await createAuditLog({
+    actorId: session.user.id, action: "CUSTOMER_UPDATED", entityType: "Customer", entityId: id,
+    oldValue: customerDiff.oldValue, newValue: customerDiff.newValue,
+  });
 
   // Re-run matching if key fields changed
   const matchingFields = ["preferredType", "preferredDealType", "preferredArea", "preferredAreas", "budgetMax", "budgetMin", "preferredSizeMin", "preferredSizeMax"];
@@ -197,7 +204,10 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const existing = await prisma.customer.findUnique({ where: { id } });
   if (!existing || existing.deletedAt) return NextResponse.json({ error: "یافت نشد" }, { status: 404 });
   await prisma.customer.update({ where: { id }, data: { deletedAt: new Date() } });
-  await createAuditLog({ actorId: session.user.id, action: "CUSTOMER_DELETED", entityType: "Customer", entityId: id });
+  await createAuditLog({
+    actorId: session.user.id, action: "CUSTOMER_DELETED", entityType: "Customer", entityId: id,
+    oldValue: { name: existing.name, phoneMasked: maskPhoneForAudit(existing.phone), type: existing.type, stage: existing.stage },
+  });
   try {
     await deleteMatchNotificationsForSource(prisma as never, "customer", id);
   } catch (e) {

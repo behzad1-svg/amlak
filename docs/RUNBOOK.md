@@ -81,6 +81,7 @@ curl -s https://crm.amlaksaj.ir/api/health        # باید {"status":"ok",...}
 
 - کرون root ساعت **۰۳:۰۰ تهران**: `/opt/saj-crm/backup.sh`
 - خروجی: `pg_dump -Fc` + gzip → `/opt/saj-crm/backups/saj-crm-YYYY-MM-DD_HHMM.dump.gz`؛ چرخش ۷ روزه روی سرور؛ کپی به Google Drive با rclone (پوشهٔ `saj-crm-backups`، بدون چرخش).
+- عکس‌های ملک (`/opt/saj-crm/uploads`) روی همین سرور در `/opt/saj-crm/uploads-backup` آینه می‌شوند و از ۲۶ آذر ۱۴۰۵ با `rclone copy` به `kabir-drive:saj-crm-backups/uploads/` هم آپلود می‌شوند. `copy` عمداً `sync` نیست: حذف عکس روی سرور نسخهٔ Drive را پاک نمی‌کند، پس نسخه‌های حذف‌شده در Drive می‌مانند و گهگاه باید دستی پاک‌سازی شوند. پوشهٔ خالی یا نبودن پوشه اسکریپت را نمی‌شکند و در لاگ ثبت می‌شود؛ خطای آپلود عکس با `UPLOADS DRIVE UPLOAD FAILED` جدا از نتیجهٔ بکاپ دیتابیس در لاگ می‌آید. اثبات اول: ۲۶ آذر ۱۴۰۵ ساعت ۱۲:۵۰، عکس موجود (۱۳۱٬۳۷۴ بایت) در Drive دیده شد.
 - لاگ: `/var/log/saj-backup.log`؛ هر بکاپ در جدول `BackupLog` و صفحهٔ مدیریت CRM هم ثبت می‌شود.
 - چک سریع: `ls -lt /opt/saj-crm/backups | head` — باید بکاپ ساعت ۰۳:۰۰ امروز باشد.
 
@@ -99,25 +100,33 @@ systemctl stop saj-crm
 # ۲. بکاپ را انتخاب کنید (تازه‌ترین فایل سالم)
 ls -lt /opt/saj-crm/backups/
 
-# ۳. دیتابیس تازه بسازید و بازیابی کنید (پسورد دیتابیس در /root/.saj-db-pw است — مقدارش را تایپ/کپی نکنید)
-PGPASSWORD=$(cat /root/.saj-db-pw) psql -h localhost -U sajcrm -d postgres -c "DROP DATABASE saj_crm_db;"
-PGPASSWORD=$(cat /root/.saj-db-pw) psql -h localhost -U sajcrm -d postgres -c "CREATE DATABASE saj_crm_db;"
+# ۳. دیتابیس تازه بسازید و بازیابی کنید.
+# نکته: نقش sajcrm مجوز CREATEDB ندارد؛ ساخت/حذف دیتابیس با کاربر سیستمی postgres
+# انجام می‌شود و مالکیت دیتابیس و جدول‌ها به sajcrm داده می‌شود.
+sudo -u postgres dropdb --if-exists saj_crm_db
+sudo -u postgres createdb -O sajcrm saj_crm_db
 gunzip -c /opt/saj-crm/backups/saj-crm-YYYY-MM-DD_HHMM.dump.gz | \
-  PGPASSWORD=$(cat /root/.saj-db-pw) pg_restore -h localhost -U sajcrm -d saj_crm_db
+  sudo -u postgres pg_restore --no-owner --role=sajcrm -d saj_crm_db
 
 # ۴. شمارش جداول/ردیف‌ها را با بکاپ مقایسه کنید، بعد سرویس را بالا بیاورید
 systemctl start saj-crm
 curl -s https://crm.amlaksaj.ir/api/health
 ```
 
-- **بازیابی روی دیتابیس تست (روش امن برای تمرین):** همین دستورها با یک دیتابیس تازهٔ دیگر (مثلاً `saj_crm_restore_test`) — سرویس زنده دست نمی‌خورد.
-- بکاپ فقط **داده** را برمی‌گرداند؛ رازها (`.env.local`)، لاگین rclone و پیکربندی سرور را **نه**. اگر سرور از صفر ساخته می‌شود، آن‌ها را باید دستی بازسازی کرد و Drive را با لاگین گوگل مدیر دوباره وصل کرد.
+- **بازیابی روی دیتابیس تست (روش امن برای تمرین):** همین روش با یک دیتابیس تازهٔ دیگر (مثلاً `saj_crm_restore_test`) و بدون توقف سرویس زنده؛ قبل از ساخت مطمئن شوید دیتابیس تست از قبل وجود ندارد و بعد از شمارش و بررسی، آن را حذف کنید.
+- بکاپ دیتابیس فقط **داده** را برمی‌گرداند؛ رازها (`.env.local`)، لاگین rclone و پیکربندی سرور را **نه**. اگر سرور از صفر ساخته می‌شود، آن‌ها را باید دستی بازسازی کرد و Drive را با لاگین گوگل مدیر دوباره وصل کرد. عکس‌های ملک جدا از `kabir-drive:saj-crm-backups/uploads/` به `/opt/saj-crm/uploads` برگردانده می‌شوند.
 
 ### ۳.۴ اگر بکاپ شبانه ناموفق بود
 
 1. `/var/log/saj-backup.log` را بخوانید — `DUMP FAILED` یعنی `pg_dump` خطا داده، `DRIVE UPLOAD FAILED` یعنی فقط آپلود Drive ناموفق بوده و نسخهٔ محلی سالم است.
 2. فضای دیسک را چک کنید (بخش ۵.۵).
 3. بکاپ دستی بگیرید (بخش ۳.۲) و از سالم‌بودنش مطمئن شوید.
+
+### ۳.۵ تست بازیابی ماهانه
+
+- به دستور مدیر، تست بازیابی **هر ماه** انجام می‌شود: تازه‌ترین بکاپ روی دیتابیس تست جدا بازیابی، شمارش جدول‌های اصلی با زنده مقایسه، پوشش عکس‌ها بررسی و دیتابیس تست حذف می‌شود؛ سرویس و دیتابیس زنده دست نمی‌خورند.
+- آخرین تست: ۲۶ آذر ۱۴۰۵، موفق؛ گزارش کامل در `specs/crm-resilience-hardening/restore-drill-1405-09-26.md`. بازیابی دیتابیس ۰٫۶۴ ثانیه و دانلود آزمایشی از Drive ‏۳٫۵۱ ثانیه طول کشید؛ هش نسخه Drive و سرور یکسان بود.
+- نقص عکس‌های همان تست در همان روز بسته شد: `uploads` از ۲۶ آذر ۱۴۰۵ شبانه با `rclone copy` به `kabir-drive:saj-crm-backups/uploads/` می‌رود و آپلود عکس موجود همان روز در Drive ثابت شد. در تست ماهانه، بودن عکس‌ها در Drive هم بررسی شود.
 
 ## ۴. عملیات کاربران
 

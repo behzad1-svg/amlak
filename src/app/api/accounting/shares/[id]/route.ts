@@ -118,6 +118,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       action: settled ? "SHARE_SETTLED" : "SHARE_UNSETTLED",
       entityType: "DealShare",
       entityId: id,
+      oldValue: { settled: share.settled, dealId: share.dealId, amount } as never,
       newValue: { settled, dealId: share.dealId, amount } as never,
       client: tx,
     });

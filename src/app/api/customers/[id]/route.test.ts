@@ -31,7 +31,10 @@ const prismaMock = vi.hoisted(() => ({
   followUp: { findFirst: vi.fn(), update: vi.fn(), create: vi.fn() },
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/audit", () => ({ createAuditLog: vi.fn() }));
+vi.mock("@/lib/audit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/audit")>()),
+  createAuditLog: vi.fn(),
+}));
 vi.mock("@/lib/matching", () => ({
   deleteMatchNotificationsForSource: vi.fn(),
   runMatchingForCustomer: vi.fn(),

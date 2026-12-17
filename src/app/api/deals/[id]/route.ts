@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { dealUpdateSchema } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
-import { createAuditLog } from "@/lib/audit";
+import { createAuditLog, diffSensitiveFields } from "@/lib/audit";
 import {
   dealSplittable,
   dealTotalCommission,
@@ -615,16 +615,29 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       }
     }
 
-    return updated;
-  });
+    const dealDiff = diffSensitiveFields(existing as never, updated as never, [
+      "status", "commissionToman", "commissionPercent", "taxRatePct",
+      "sellerCommissionToman", "buyerCommissionToman",
+      "sellerShiriniToman", "buyerShiriniToman", "discountToman",
+      "sellerDiscountToman", "buyerDiscountToman",
+      "sellerReceivedToman", "buyerReceivedToman", "commissionPaid", "officePct",
+    ]);
+    if (shareRows) {
+      dealDiff.oldValue.shares = existing.shares.map((sh) => ({ userId: sh.userId, pct: String(sh.pct), shiriniPct: sh.shiriniPct == null ? null : String(sh.shiriniPct) }));
+      dealDiff.newValue.shares = shareRows.map((r) => ({ userId: r.userId, pct: String(r.pct), shiriniPct: r.shiriniPct == null ? null : String(r.shiriniPct) }));
+      if (!dealDiff.changedFields.includes("shares")) dealDiff.changedFields.push("shares");
+    }
+    await createAuditLog({
+      actorId: session.user.id,
+      action: "DEAL_UPDATED",
+      entityType: "Deal",
+      entityId: id,
+      oldValue: dealDiff.oldValue,
+      newValue: dealDiff.newValue,
+      client: tx,
+    });
 
-  await createAuditLog({
-    actorId: session.user.id,
-    action: "DEAL_UPDATED",
-    entityType: "Deal",
-    entityId: id,
-    oldValue: { status: existing.status } as never,
-    newValue: { status: nextStatus } as never,
+    return updated;
   });
 
   return NextResponse.json(serializeBigInt(deal));

@@ -113,6 +113,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       action: paid ? "COMMISSION_SETTLED" : "COMMISSION_UNSETTLED",
       entityType: "Deal",
       entityId: id,
+      oldValue: { commissionPaid: deal.commissionPaid, amount: dealIncome } as never,
       newValue: { commissionPaid: paid, amount: dealIncome } as never,
       client: tx,
     });

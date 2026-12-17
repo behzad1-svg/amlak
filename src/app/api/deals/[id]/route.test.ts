@@ -34,7 +34,10 @@ const prismaMock = vi.hoisted(() => ({
   $transaction: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/audit", () => ({ createAuditLog: vi.fn() }));
+vi.mock("@/lib/audit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/audit")>()),
+  createAuditLog: vi.fn(),
+}));
 vi.mock("@/lib/settings", () => ({ getTaxRatePct: async () => 10 }));
 
 const OWNER = { id: "u-owner", name: "مدیر ساج", role: "OWNER" };

@@ -91,24 +91,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "تاریخ معتبر نیست" }, { status: 400 });
   }
 
-  const entry = await prisma.cashboxEntry.create({
-    data: {
-      type: d.type,
-      amount,
-      title: d.title.trim(),
-      note: d.note?.trim() || null,
-      occurredAt,
-      createdById: session.user.id,
-    },
-    include: { createdBy: { select: { id: true, name: true } } },
-  });
-
-  await createAuditLog({
-    actorId: session.user.id,
-    action: "CASHBOX_ENTRY_CREATED",
-    entityType: "CashboxEntry",
-    entityId: entry.id,
-    newValue: { type: d.type, amount: d.amount, title: d.title } as never,
+  const entry = await prisma.$transaction(async (tx) => {
+    const created = await tx.cashboxEntry.create({
+      data: {
+        type: d.type,
+        amount,
+        title: d.title.trim(),
+        note: d.note?.trim() || null,
+        occurredAt,
+        createdById: session.user.id,
+      },
+      include: { createdBy: { select: { id: true, name: true } } },
+    });
+    await createAuditLog({
+      actorId: session.user.id,
+      action: "CASHBOX_ENTRY_CREATED",
+      entityType: "CashboxEntry",
+      entityId: created.id,
+      newValue: { type: d.type, amount: d.amount, title: d.title } as never,
+      client: tx,
+    });
+    return created;
   });
 
   return NextResponse.json(serializeBigInt(entry), { status: 201 });
