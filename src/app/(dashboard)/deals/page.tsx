@@ -26,8 +26,6 @@ import {
   getCurrentJalaliMonthBounds,
   hasCommission,
   hasReceived,
-  summarizeMonth,
-  summarizeMonthByAgent,
   type AgentMonthSummary,
   type DealFilters,
   type DealListItem,
@@ -130,16 +128,35 @@ export default function DealsPage() {
   }, []);
 
   const bounds = useMemo(() => getCurrentJalaliMonthBounds(), []);
-  const summary = useMemo(() => summarizeMonth(deals, bounds), [deals, bounds]);
-  const agentNames = useMemo(
-    () => Object.fromEntries(agents.map((a) => [a.id, a.name])),
-    [agents]
-  );
-  const perAgent = useMemo(() => {
-    const rows = summarizeMonthByAgent(deals, bounds, agentNames);
+  // خلاصه ماه سمت سرور حساب می‌شود تا مستقل از صفحه‌بندی لیست باشد
+  const [summary, setSummary] = useState({ count: 0, contractTotal: "0", commissionTotal: "0" });
+  const [perAgentRows, setPerAgentRows] = useState<AgentMonthSummary[]>([]);
+  useEffect(() => {
+    const q = new URLSearchParams();
+    if (filters.search) q.set("search", filters.search);
+    if (filters.status) q.set("status", filters.status);
+    if (filters.dealType) q.set("dealType", filters.dealType);
+    if (filters.agentId) q.set("agentId", filters.agentId);
+    const t = setTimeout(() => {
+      apiJson<{
+        count: number;
+        contractTotal: string;
+        commissionTotal: string;
+        perAgent: AgentMonthSummary[];
+      }>(`/api/deals/month-summary?${q.toString()}`)
+        .then((d) => {
+          setSummary({ count: d.count, contractTotal: d.contractTotal, commissionTotal: d.commissionTotal });
+          setPerAgentRows(Array.isArray(d.perAgent) ? d.perAgent : []);
+        })
+        .catch(() => {});
+    }, 300);
+    return () => clearTimeout(t);
+  }, [filters]);
+  const perAgent = useMemo(
     // مشاور فقط ردیف خودش را می‌بیند؛ مدیر همه ردیف‌ها را
-    return isOwner ? rows : rows.filter((r) => r.agentId === myId);
-  }, [deals, bounds, agentNames, isOwner, myId]);
+    () => (isOwner ? perAgentRows : perAgentRows.filter((r) => r.agentId === myId)),
+    [perAgentRows, isOwner, myId]
+  );
   const filtered = useMemo(() => filterDeals(deals, filters), [deals, filters]);
   // کارت‌های جلسه در این صفحه: مدیر همه را می‌بیند؛ مشاور فقط کارت‌های خودش را
   const visibleCards = useMemo(

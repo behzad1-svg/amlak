@@ -117,6 +117,17 @@ export function CommissionsTab({
                   <td className="py-2.5 text-center font-bold">
                     {!dealHasIncome(d) ? (
                       <span className="font-normal text-[var(--ink-3)]">تعیین نشده</span>
+                    ) : !isOwner ? (
+                      <>
+                        {d.shares.map((s) => (
+                          <span key={s.id ?? s.name} className="block text-[12px] font-normal text-[var(--ink-3)]">
+                            سهم من: {toFaDigits(String(s.pct))}٪ کمیسیون · {toFaDigits(String(s.shiriniPct))}٪ شیرینی · {formatToman(s.amount)}
+                            <span className="block text-[11px]">
+                              کمیسیون {formatToman(s.commissionAmount)} · شیرینی {formatToman(s.shiriniAmount)}
+                            </span>
+                          </span>
+                        ))}
+                      </>
                     ) : (
                       <>
                         {formatToman(dealTotalCommission(d))}
@@ -140,15 +151,6 @@ export function CommissionsTab({
                         {taxOf(d) > 0 && (
                           <span className="block text-[12px] font-normal text-[var(--ink-3)]">مالیات ({toFaDigits(String(d.taxRatePct ?? taxRate))}٪) {formatToman(taxOf(d))}</span>
                         )}
-                        {!isOwner &&
-                          d.shares.map((s) => (
-                            <span key={s.id ?? s.name} className="block text-[12px] font-normal text-[var(--ink-3)]">
-                              سهم من: {toFaDigits(String(s.pct))}٪ کمیسیون · {toFaDigits(String(s.shiriniPct))}٪ شیرینی · {formatToman(s.amount)}
-                              <span className="block text-[11px]">
-                                کمیسیون {formatToman(s.commissionAmount)} · شیرینی {formatToman(s.shiriniAmount)}
-                              </span>
-                            </span>
-                          ))}
                       </>
                     )}
                   </td>

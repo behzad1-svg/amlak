@@ -85,7 +85,7 @@ curl -s https://crm.amlaksaj.ir/api/health        # باید {"status":"ok",...}
 
 ### ۳.۱ بکاپ شبانه (خودکار)
 
-- کرون root ساعت **۰۳:۰۰ تهران**: `/opt/saj-crm/backup.sh`
+- کرون root ساعت **۰۳:۰۰ تهران**: `/opt/saj-crm/backup.sh` — نسخه بدون راز این اسکریپت و کرون‌های یادآوری و خروج خودکار در پوشه `ops/` مخزن است و رازها را از `.env.local` می‌خواند (راهنما: `ops/README.md`).
 - خروجی: `pg_dump -Fc` + gzip → `/opt/saj-crm/backups/saj-crm-YYYY-MM-DD_HHMM.dump.gz`؛ چرخش ۷ روزه روی سرور؛ کپی به Google Drive با rclone (پوشهٔ `saj-crm-backups`، بدون چرخش).
 - عکس‌های ملک (`/opt/saj-crm/uploads`) روی همین سرور در `/opt/saj-crm/uploads-backup` آینه می‌شوند و از ۲۶ آذر ۱۴۰۵ با `rclone copy` به `kabir-drive:saj-crm-backups/uploads/` هم آپلود می‌شوند. `copy` عمداً `sync` نیست: حذف عکس روی سرور نسخهٔ Drive را پاک نمی‌کند، پس نسخه‌های حذف‌شده در Drive می‌مانند و گهگاه باید دستی پاک‌سازی شوند. پوشهٔ خالی یا نبودن پوشه اسکریپت را نمی‌شکند و در لاگ ثبت می‌شود؛ خطای آپلود عکس با `UPLOADS DRIVE UPLOAD FAILED` جدا از نتیجهٔ بکاپ دیتابیس در لاگ می‌آید. اثبات اول: ۲۶ آذر ۱۴۰۵ ساعت ۱۲:۵۰، عکس موجود (۱۳۱٬۳۷۴ بایت) در Drive دیده شد.
 - لاگ: `/var/log/saj-backup.log`؛ هر بکاپ در جدول `BackupLog` و صفحهٔ مدیریت CRM هم ثبت می‌شود.

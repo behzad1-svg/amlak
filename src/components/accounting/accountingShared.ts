@@ -66,6 +66,8 @@ export type CommissionDeal = {
   sellerDiscountToman: string | null;
   buyerDiscountToman: string | null;
   commissionPaid: boolean;
+  /** درآمد تعیین شده است یا نه؛ برای غیر مدیر مبلغ‌ها ماسک‌اند و این پرچم می‌ماند */
+  hasIncome?: boolean;
   commissionPaidAt: string | null;
   dealSalePriceToman: string | null;
   dealDepositToman: string | null;
@@ -77,7 +79,7 @@ export type CommissionDeal = {
   officeCommissionAmount: string | null;
   officeShiriniAmount: string | null;
   shares: ShareView[];
-  customer: { id: string; name: string; phone: string };
+  customer: { id: string; name: string; phone: string | null };
   property: { id: string; title: string; dealType: string; region: string; salePriceToman: string | null; depositToman: string | null; monthlyRentToman: string | null };
   agent: { id: string; name: string };
 };
@@ -190,8 +192,9 @@ export function bigNum(v: string | null): bigint {
 
 /** معامله درآمد قابل‌تقسیم دارد؟ کمیسیون یا هر شیرینی بیشتر از صفر باشد. */
 export function dealHasIncome(
-  d: Pick<CommissionDeal, "commissionToman" | "sellerCommissionToman" | "buyerCommissionToman" | "sellerShiriniToman" | "buyerShiriniToman">,
+  d: Pick<CommissionDeal, "commissionToman" | "sellerCommissionToman" | "buyerCommissionToman" | "sellerShiriniToman" | "buyerShiriniToman" | "hasIncome">,
 ): boolean {
+  if (d.hasIncome != null) return d.hasIncome;
   return dealTotalCommission(d) > BigInt(0) || bigNum(d.sellerShiriniToman) > BigInt(0) || bigNum(d.buyerShiriniToman) > BigInt(0);
 }
 

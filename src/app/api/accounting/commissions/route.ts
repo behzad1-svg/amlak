@@ -13,7 +13,9 @@ import { listHeaders, parsePageParams } from "@/lib/pagination";
  * معامله‌های قطعیِ بدون کمیسیون و شیرینی هم می‌آیند (وضعیت «تعیین نشده»)؛
  * در فیلتر «پرداخت‌نشده» فقط معامله‌های دارای کمیسیونِ پرداخت‌نشده‌اند.
  * هر معامله سهم‌بندی‌اش را هم می‌آورد؛ مشاور فقط سهم خودش را می‌بیند
- * (سهم دفتر و سهم مشاورهای دیگر برایش پنهان است).
+ * (سهم دفتر و سهم مشاورهای دیگر برایش پنهان است). برای غیر مدیر،
+ * مبلغ کامل معامله و کمیسیون و شماره مشتری هم سمت سرور ماسک می‌شود
+ * و فقط سهم و اطلاعات لازم خودش می‌ماند؛ مدیر همه را می‌بیند.
  */
 export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
@@ -63,8 +65,46 @@ export async function GET(req: NextRequest) {
   ]);
   const out = deals.map((d) => {
     const split = splitForViewer(resolveSplit(d), isOwner ? null : session.user.id, isOwner);
+    const hasIncome =
+      (d.commissionToman ?? BigInt(0)) > BigInt(0) ||
+      (d.sellerCommissionToman ?? BigInt(0)) > BigInt(0) ||
+      (d.buyerCommissionToman ?? BigInt(0)) > BigInt(0) ||
+      (d.sellerShiriniToman ?? BigInt(0)) > BigInt(0) ||
+      (d.buyerShiriniToman ?? BigInt(0)) > BigInt(0);
+    if (!isOwner) {
+      // ماسک سمت سرور: مبلغ کامل و شماره مشتری به غیر مدیر نمی‌رسد
+      return {
+        ...d,
+        hasIncome,
+        commissionToman: null,
+        commissionPercent: null,
+        sellerCommissionToman: null,
+        sellerCommissionPercent: null,
+        buyerCommissionToman: null,
+        buyerCommissionPercent: null,
+        sellerReceivedToman: null,
+        buyerReceivedToman: null,
+        sellerShiriniToman: null,
+        buyerShiriniToman: null,
+        discountToman: null,
+        sellerDiscountToman: null,
+        buyerDiscountToman: null,
+        dealSalePriceToman: null,
+        dealDepositToman: null,
+        dealMonthlyRentToman: null,
+        customer: { ...d.customer, phone: null },
+        property: { ...d.property, salePriceToman: null, depositToman: null, monthlyRentToman: null },
+        officePct: split.officePct,
+        officeShiriniPct: split.officeShiriniPct,
+        officeAmount: split.officeAmount,
+        officeCommissionAmount: split.officeCommissionAmount,
+        officeShiriniAmount: split.officeShiriniAmount,
+        shares: split.shares,
+      };
+    }
     return {
       ...d,
+      hasIncome,
       officePct: split.officePct,
       officeShiriniPct: split.officeShiriniPct,
       officeAmount: split.officeAmount,
