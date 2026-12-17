@@ -76,7 +76,7 @@ export const CONTRACT_INCLUDE = {
 
 type ContractRefDb = {
   customer: {
-    findUnique: (args: unknown) => Promise<{ assignedAgentId: string } | null>;
+    findUnique: (args: unknown) => Promise<{ assignedAgentId: string; deletedAt: Date | null } | null>;
   };
   property: {
     findUnique: (args: unknown) => Promise<{
@@ -111,9 +111,9 @@ export async function validateContractReferences(
     if (!customerId) continue;
     const customer = await db.customer.findUnique({
       where: { id: customerId },
-      select: { assignedAgentId: true },
+      select: { assignedAgentId: true, deletedAt: true },
     });
-    if (!customer || !canAccessCustomer(user, customer)) return CONTRACT_REF_ERROR;
+    if (!customer || customer.deletedAt || !canAccessCustomer(user, customer)) return CONTRACT_REF_ERROR;
   }
   if (refs.propertyId) {
     const property = await db.property.findUnique({

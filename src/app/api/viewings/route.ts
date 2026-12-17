@@ -82,6 +82,12 @@ export async function POST(req: NextRequest) {
     agentId = agent.id;
   }
 
+  // وابسته تازه روی مشتری/ملک حذف‌شده ساخته نمی‌شود، برای هیچ نقشی
+  const refCustomer = await prisma.customer.findUnique({ where: { id: d.customerId }, select: { deletedAt: true } });
+  if (!refCustomer || refCustomer.deletedAt) return NextResponse.json({ error: "مشتری یافت نشد" }, { status: 404 });
+  const refProperty = await prisma.property.findUnique({ where: { id: d.propertyId }, select: { deletedAt: true } });
+  if (!refProperty || refProperty.deletedAt) return NextResponse.json({ error: "فایل یافت نشد" }, { status: 404 });
+
   // گارد بین‌مشاوری
   if (session.user.role !== "OWNER") {
     const customer = await prisma.customer.findUnique({ where: { id: d.customerId } });

@@ -60,6 +60,16 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   const d = parsed.data;
 
+  // وابسته تازه روی مشتری/ملک حذف‌شده ساخته نمی‌شود، برای هیچ نقشی
+  if (d.customerId) {
+    const refCustomer = await prisma.customer.findUnique({ where: { id: d.customerId }, select: { deletedAt: true } });
+    if (!refCustomer || refCustomer.deletedAt) return NextResponse.json({ error: "مشتری یافت نشد" }, { status: 404 });
+  }
+  if (d.propertyId) {
+    const refProperty = await prisma.property.findUnique({ where: { id: d.propertyId }, select: { deletedAt: true } });
+    if (!refProperty || refProperty.deletedAt) return NextResponse.json({ error: "فایل یافت نشد" }, { status: 404 });
+  }
+
   // گارد: اگر به مشتری/فایل اشاره شده، باید دسترسی داشته باشد
   if (session.user.role !== "OWNER") {
     if (d.customerId) {

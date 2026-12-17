@@ -12,7 +12,9 @@ function db(over: Record<string, unknown> = {}) {
     customer: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>
         where.id === "c-mine"
-          ? { assignedAgentId: AGENT.id }
+          ? { assignedAgentId: AGENT.id, deletedAt: null }
+          : where.id === "c-deleted"
+            ? { assignedAgentId: AGENT.id, deletedAt: new Date() }
           : where.id === "c-theirs"
             ? { assignedAgentId: "u-other" }
             : null
@@ -89,5 +91,10 @@ describe("validateContractReferences — چک دسترسی ارجاع‌های �
   it("بدون ارجاع، خطایی نیست", async () => {
     const err = await validateContractReferences(db() as never, AGENT, refs({}));
     expect(err).toBeNull();
+});
+
+  it("مشتری حذف‌شده برای هیچ‌کس ارجاع‌پذیر نیست", async () => {
+    const err = await validateContractReferences(db() as never, OWNER, refs({ customerAId: "c-deleted" }));
+    expect(err).toBeTruthy();
   });
 });

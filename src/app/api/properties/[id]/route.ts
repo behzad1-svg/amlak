@@ -221,6 +221,10 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params;
   const existing = await prisma.property.findUnique({ where: { id } });
   if (!existing || existing.deletedAt) return NextResponse.json({ error: "یافت نشد" }, { status: 404 });
+  // مجوز حذف برای مشاور یعنی حذف فایل خودش، نه فایل دیگران
+  if (session.user.role !== "OWNER" && existing.listedById !== session.user.id) {
+    return NextResponse.json({ error: "فقط ثبت‌کننده فایل یا مدیر می‌تواند آن را حذف کند" }, { status: 403 });
+  }
   const delRes = await prisma.property.updateMany({
     where: { id, deletedAt: null },
     data: { deletedAt: new Date() },

@@ -38,6 +38,10 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   const d = parsed.data;
   // گارد: اگر به مشتری اشاره شده، باید دسترسی داشته باشد (مثل activities POST) — IDOR fix 2026-11-21
+  if (d.customerId) {
+    const refCustomer = await prisma.customer.findUnique({ where: { id: d.customerId }, select: { deletedAt: true } });
+    if (!refCustomer || refCustomer.deletedAt) return NextResponse.json({ error: "مشتری یافت نشد" }, { status: 404 });
+  }
   if (session.user.role !== "OWNER" && d.customerId) {
     const customer = await prisma.customer.findUnique({ where: { id: d.customerId } });
     if (!customer || !canAccessCustomer(session.user, customer)) {
