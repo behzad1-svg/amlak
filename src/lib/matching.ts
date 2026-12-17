@@ -276,12 +276,16 @@ export async function findMatchesForCustomer(customerId: string): Promise<MatchR
       id: true, listedById: true, title: true, dealType: true, type: true, region: true,
       salePriceToman: true, depositToman: true, monthlyRentToman: true, sizeSqm: true, beds: true, visibility: true, isOfficeFile: true,
     },
+    // سقف نامزدها (مرحله ۴): تازه‌ترین فایل‌ها اول؛ دفتر تک‌شعبه‌ای به این سقف نمی‌رسد
+    orderBy: { createdAt: "desc" },
+    take: 2000,
   });
 
   // تطبیق‌های «علاقه‌ای ندارد» از لیست پنهان می‌شوند — داده پاک نمی‌شود
   const dismissed = await prisma.matchDismissal.findMany({
     where: { customerId },
     select: { propertyId: true },
+    take: 2000,
   });
   const dismissedIds = new Set(dismissed.map((d) => d.propertyId));
 
@@ -295,7 +299,7 @@ export async function findMatchesForCustomer(customerId: string): Promise<MatchR
     }
   }
 
-  return results.sort((a, b) => b.score - a.score);
+  return results.sort((a, b) => b.score - a.score).slice(0, 100);
 }
 
 export async function findMatchesForProperty(propertyId: string): Promise<MatchResult[]> {
@@ -317,12 +321,15 @@ export async function findMatchesForProperty(propertyId: string): Promise<MatchR
       preferredSizeMin: true, preferredSizeMax: true,
       budgetMin: true, budgetMax: true, budgetMaxMonthly: true,
     },
+    orderBy: { createdAt: "desc" },
+    take: 2000,
   });
 
   // تطبیق‌های «علاقه‌ای ندارد» از لیست پنهان می‌شوند — داده پاک نمی‌شود
   const dismissed = await prisma.matchDismissal.findMany({
     where: { propertyId },
     select: { customerId: true },
+    take: 2000,
   });
   const dismissedIds = new Set(dismissed.map((d) => d.customerId));
 
@@ -336,7 +343,7 @@ export async function findMatchesForProperty(propertyId: string): Promise<MatchR
     }
   }
 
-  return results.sort((a, b) => b.score - a.score);
+  return results.sort((a, b) => b.score - a.score).slice(0, 100);
 }
 
 /// رد کردن یک تطبیق («علاقه‌ای ندارد») — فقط ردیف رد ذخیره می‌شود؛

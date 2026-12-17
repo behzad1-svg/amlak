@@ -380,6 +380,10 @@ export default function ContractsPreviewPage() {
   const [formKey, setFormKey] = useState(0);
   const [saved, setSaved] = useState<SavedContract[]>([]);
   const [archived, setArchived] = useState<SavedContract[]>([]);
+  const [savedTotal, setSavedTotal] = useState(0);
+  const [archivedTotal, setArchivedTotal] = useState(0);
+  const [savedApiPage, setSavedApiPage] = useState(1);
+  const [archivedApiPage, setArchivedApiPage] = useState(1);
   const [canDelete, setCanDelete] = useState(false);
   const [savedQuery, setSavedQuery] = useState("");
   const [savedPage, setSavedPage] = useState(1);
@@ -399,21 +403,38 @@ export default function ContractsPreviewPage() {
   const labelA = tab === "rent" ? "موجر" : "فروشنده";
   const labelB = tab === "rent" ? "مستاجر" : "خریدار";
 
-  async function fetchContracts(archivedList: boolean): Promise<{ contracts: SavedContract[]; canDelete: boolean } | null> {
+  async function fetchContracts(archivedList: boolean, page = 1): Promise<{ contracts: SavedContract[]; canDelete: boolean; total: number } | null> {
     try {
-      const r = await fetch(archivedList ? "/api/contracts?archived=1" : "/api/contracts");
+      const r = await fetch(`/api/contracts?${archivedList ? "archived=1&" : ""}page=${page}&limit=200`);
       const j = await r.json().catch(() => null);
-      return r.ok && Array.isArray(j?.contracts) ? { contracts: j.contracts, canDelete: Boolean(j.canDelete) } : null;
+      return r.ok && Array.isArray(j?.contracts)
+        ? { contracts: j.contracts, canDelete: Boolean(j.canDelete), total: Number(j.total ?? j.contracts.length) }
+        : null;
     } catch { return null; /* لیست خالی می‌ماند */ }
   }
   async function loadSaved() {
     const [active, arch] = await Promise.all([fetchContracts(false), fetchContracts(true)]);
-    if (active) { setSaved(active.contracts); setCanDelete(active.canDelete); }
-    if (arch) setArchived(arch.contracts);
+    if (active) { setSaved(active.contracts); setSavedTotal(active.total); setSavedApiPage(1); setCanDelete(active.canDelete); }
+    if (arch) { setArchived(arch.contracts); setArchivedTotal(arch.total); setArchivedApiPage(1); }
+  }
+  async function loadMoreContracts() {
+    const archivedList = view === "archive";
+    const nextPage = (archivedList ? archivedApiPage : savedApiPage) + 1;
+    const res = await fetchContracts(archivedList, nextPage);
+    if (!res) return;
+    if (archivedList) {
+      setArchived((prev) => [...prev, ...res.contracts.filter((c) => !prev.some((x) => x.id === c.id))]);
+      setArchivedTotal(res.total);
+      setArchivedApiPage(nextPage);
+    } else {
+      setSaved((prev) => [...prev, ...res.contracts.filter((c) => !prev.some((x) => x.id === c.id))]);
+      setSavedTotal(res.total);
+      setSavedApiPage(nextPage);
+    }
   }
   useEffect(() => {
     let cancelled = false;
-    fetchContracts(false).then((res) => { if (!cancelled && res) { setSaved(res.contracts); setCanDelete(res.canDelete); } });
+    fetchContracts(false).then((res) => { if (!cancelled && res) { setSaved(res.contracts); setSavedTotal(res.total); setCanDelete(res.canDelete); } });
     return () => { cancelled = true; };
   }, []);
 
@@ -714,7 +735,7 @@ export default function ContractsPreviewPage() {
         <div className="mb-5 rounded-2xl border border-[var(--line)] bg-white p-4 print:hidden">
           {msg && <div className="mb-3 rounded-xl border border-[var(--line)] bg-neutral-50 px-4 py-2.5 text-[13px] font-semibold text-[var(--ink)]">{msg}</div>}
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="text-[14px] font-bold text-[var(--ink)]">{view === "archive" ? "بایگانی قراردادها" : "قراردادهای ذخیره‌شده"} ({(view === "archive" ? archived : saved).length.toLocaleString("fa-IR")})</span>
+            <span className="text-[14px] font-bold text-[var(--ink)]">{view === "archive" ? "بایگانی قراردادها" : "قراردادهای ذخیره‌شده"} ({(view === "archive" ? archivedTotal || archived.length : savedTotal || saved.length).toLocaleString("fa-IR")})</span>
             <input value={savedQuery} onChange={(e) => { setSavedQuery(convertEventDigitsToFa(e.target)); setSavedPage(1); }} placeholder="جستجو با اسم طرفین یا ملک…" className="w-56 rounded-lg border border-[var(--line)] px-3 py-1.5 text-[13px] outline-none" />
             <span className="flex items-center gap-1 text-[13px]">از تاریخ <input value={dateFrom} onChange={(e) => { setDateFrom(convertEventDigitsToFa(e.target)); setSavedPage(1); }} placeholder="۱۴۰۵/۰۹/۰۱" className="w-28 rounded-lg border border-[var(--line)] px-2 py-1.5 text-center text-[13px] outline-none" /></span>
             <span className="flex items-center gap-1 text-[13px]">تا تاریخ <input value={dateTo} onChange={(e) => { setDateTo(convertEventDigitsToFa(e.target)); setSavedPage(1); }} placeholder="۱۴۰۵/۰۹/۳۰" className="w-28 rounded-lg border border-[var(--line)] px-2 py-1.5 text-center text-[13px] outline-none" /></span>
@@ -752,6 +773,13 @@ export default function ContractsPreviewPage() {
               </div>
             ))}
           </div>
+          {(view === "archive" ? archived.length < archivedTotal : saved.length < savedTotal) && (
+            <div className="mt-3 flex justify-center">
+              <button type="button" onClick={() => void loadMoreContracts()} className="rounded-lg border border-[var(--line)] px-3 py-1 text-[13px] font-bold">
+                نمایش بیشتر ({(view === "archive" ? archived.length : saved.length).toLocaleString("fa-IR")} از {(view === "archive" ? archivedTotal : savedTotal).toLocaleString("fa-IR")})
+              </button>
+            </div>
+          )}
           {pages > 1 && (
             <div className="mt-3 flex items-center justify-center gap-2 text-[13px] font-bold">
               <button type="button" disabled={page <= 1} onClick={() => setSavedPage(page - 1)} className="rounded-lg border border-[var(--line)] px-3 py-1 disabled:opacity-40">قبلی</button>

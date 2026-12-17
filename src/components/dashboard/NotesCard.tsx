@@ -40,6 +40,7 @@ function combineDateTime(dateIso: string | null, time: string): string | null {
 
 export function NotesCard() {
   const [notes, setNotes] = useState<Note[]>([]);
+  const [notesTruncated, setNotesTruncated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -65,8 +66,9 @@ export function NotesCard() {
 
   async function loadNotes() {
     try {
-      const data = await apiJson<{ notes: Note[] }>("/api/notes");
+      const data = await apiJson<{ notes: Note[]; total?: number; truncated?: boolean }>("/api/notes?page=1&limit=200");
       setNotes(Array.isArray(data.notes) ? data.notes : []);
+      setNotesTruncated(Boolean(data.truncated));
       setLoadError("");
     } catch (e) {
       setLoadError(errorMessage(e));
@@ -77,10 +79,11 @@ export function NotesCard() {
 
   useEffect(() => {
     let cancelled = false;
-    apiJson<{ notes: Note[] }>("/api/notes")
+    apiJson<{ notes: Note[]; total?: number; truncated?: boolean }>("/api/notes?page=1&limit=200")
       .then((data) => {
         if (cancelled) return;
         setNotes(Array.isArray(data.notes) ? data.notes : []);
+        setNotesTruncated(Boolean(data.truncated));
         setLoadError("");
       })
       .catch((e: unknown) => {
@@ -216,7 +219,7 @@ export function NotesCard() {
             {toFaDigits(String(dueCount))} یادآوری سررسید
           </span>
         )}
-        <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] font-bold tabular-nums">{toFaDigits(String(notes.length))}</span>
+        <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] font-bold tabular-nums">{toFaDigits(String(notes.length))}{notesTruncated ? "+" : ""}</span>
       </CardHeader>
 
       <div className="space-y-3 px-4 pb-4">

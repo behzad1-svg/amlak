@@ -2,18 +2,25 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { noteCreateSchema } from "@/lib/validation";
+import { isTruncated, parsePageParams } from "@/lib/pagination";
 
 // دفترچه یادداشت شخصی — هر کاربر فقط یادداشت‌های خودش را می‌بیند
 // (قانون همیشگی: هر کسی واسه خودش).
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
-  const notes = await prisma.note.findMany({
-    where: { userId: session.user.id },
-    orderBy: { createdAt: "desc" },
-  });
-  return NextResponse.json({ notes });
+  const { page, limit, skip } = parsePageParams(req.nextUrl.searchParams, 200, 200);
+  const [notes, total] = await Promise.all([
+    prisma.note.findMany({
+      where: { userId: session.user.id },
+      orderBy: { createdAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.note.count({ where: { userId: session.user.id } }),
+  ]);
+  return NextResponse.json({ notes, total, page, limit, truncated: isTruncated(total, notes.length, skip) });
 }
 
 export async function POST(req: NextRequest) {

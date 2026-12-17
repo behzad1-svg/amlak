@@ -8,6 +8,7 @@ import { createAuditLog } from "@/lib/audit";
 import { hasPermission } from "@/lib/permissions";
 import { getTaxRatePct } from "@/lib/settings";
 import { validateCommissionAmount } from "@/lib/shares";
+import { listHeaders, parsePageParams } from "@/lib/pagination";
 
 async function canAccessPropertyForAction(
   user: { id: string; role: string },
@@ -43,7 +44,9 @@ export async function GET(req: NextRequest) {
     ];
   }
 
-  const deals = await prisma.deal.findMany({
+  const { limit, skip } = parsePageParams(searchParams, 200, 500);
+  const [deals, total] = await Promise.all([
+    prisma.deal.findMany({
     where,
     include: {
       customer: { select: { id: true, name: true, phone: true } },
@@ -51,8 +54,12 @@ export async function GET(req: NextRequest) {
       agent: { select: { id: true, name: true } },
     },
     orderBy: { createdAt: "desc" },
-  });
-  return NextResponse.json(serializeBigInt(deals));
+    skip,
+    take: limit,
+    }),
+    prisma.deal.count({ where }),
+  ]);
+  return NextResponse.json(serializeBigInt(deals), { headers: listHeaders(total, deals.length, skip) });
 }
 
 export async function POST(req: NextRequest) {

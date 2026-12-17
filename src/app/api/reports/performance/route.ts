@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { serializeBigInt } from "@/lib/utils";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 /**
  * Performance report — OWNER sees everyone, each advisor sees only themself.
@@ -21,6 +22,8 @@ export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
   const isOwner = session.user.role === "OWNER";
+  const limited = await enforceApiRateLimit("performance-report", session.user.id);
+  if (limited) return limited;
 
   const rawRange = new URL(req.url).searchParams.get("range") ?? "30";
   const range = ["7", "30", "90"].includes(rawRange) ? parseInt(rawRange) : 30;
@@ -65,6 +68,7 @@ export async function GET(req: NextRequest) {
       // تاریخ قرارداد ملاک است؛ معامله‌های قدیمیِ بدون contractAt با createdAt می‌آیند
       where: { status: "COMPLETED", OR: [{ contractAt: { gte: since } }, { contractAt: null, createdAt: { gte: since } }] },
       select: { id: true, agentId: true, contractAt: true, createdAt: true, customer: { select: { name: true } }, property: { select: { code: true, title: true } } },
+      take: 1001,
     }),
     // سهم مشاور همکار در معامله های قطعی بازه - همکار بیرونی (userId خالی) کاربر نیست
     prisma.dealShare.findMany({
@@ -73,6 +77,7 @@ export async function GET(req: NextRequest) {
         deal: { status: "COMPLETED", OR: [{ contractAt: { gte: since } }, { contractAt: null, createdAt: { gte: since } }] },
       },
       select: { userId: true, dealId: true },
+      take: 1001,
     }),
     prisma.customer.groupBy({
       by: ["assignedAgentId"],
@@ -85,6 +90,7 @@ export async function GET(req: NextRequest) {
       where: { type: "ADVERTISED", createdAt: { gte: since } },
       select: { agentId: true, propertyId: true, createdAt: true },
       orderBy: { createdAt: "desc" },
+      take: 1001,
     }),
     // جزئیات هر ستون — ردیف‌های زیرینِ همان شمارش‌های بالا، برای بازکردن
     // لیست هر مشاور با زدن روی عدد ستون
@@ -92,11 +98,13 @@ export async function GET(req: NextRequest) {
       where: { deletedAt: null, createdAt: { gte: since } },
       select: { id: true, code: true, title: true, listedById: true, createdAt: true },
       orderBy: { createdAt: "desc" },
+      take: 1001,
     }),
     prisma.property.findMany({
       where: { deletedAt: null, isAppraised: true, appraisedById: { not: null }, appraisedAt: { gte: since } },
       select: { id: true, code: true, title: true, appraisedById: true, appraisedAt: true },
       orderBy: { appraisedAt: "desc" },
+      take: 1001,
     }),
     prisma.sessionCard.findMany({
       where: { createdAt: { gte: since } },
@@ -108,11 +116,13 @@ export async function GET(req: NextRequest) {
         property: { select: { code: true, title: true } },
       },
       orderBy: { createdAt: "desc" },
+      take: 1001,
     }),
     prisma.customer.findMany({
       where: { deletedAt: null, source: "FILE_FINDING", createdAt: { gte: since } },
       select: { id: true, name: true, assignedAgentId: true, createdAt: true },
       orderBy: { createdAt: "desc" },
+      take: 1001,
     }),
     prisma.viewing.findMany({
       where: { startAt: { gte: since, lte: now }, status: { not: "CANCELED" } },
@@ -124,11 +134,13 @@ export async function GET(req: NextRequest) {
         property: { select: { code: true, title: true } },
       },
       orderBy: { startAt: "desc" },
+      take: 1001,
     }),
     prisma.customer.findMany({
       where: { deletedAt: null, stage: { notIn: ["LOST", "FAILED", "WON", "CONTRACT"] }, nextFollowUpAt: { lt: now } },
       select: { id: true, name: true, assignedAgentId: true, nextFollowUpAt: true },
       orderBy: { nextFollowUpAt: "asc" },
+      take: 1001,
     }),
   ]);
 
@@ -304,6 +316,10 @@ export async function GET(req: NextRequest) {
       viewingItems,
       dealItems,
       overdueItems,
+      // جزئیات هر ستون سقف ۱۰۰۰ ردیف دارد؛ شمارش‌های groupBy دقیق می‌مانند
+      detailsTruncated: [deals, dealShares, advertisedItems, filesDetail, appraisalsDetail, sessionCardsDetail, fileFindingsDetail, viewingsDetail, overdueDetail].some(
+        (rows) => rows.length > 1000,
+      ),
     })
   );
 }

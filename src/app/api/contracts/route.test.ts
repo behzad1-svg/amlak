@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const prismaMock = vi.hoisted(() => ({
-  contract: { create: vi.fn(), update: vi.fn(), delete: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
+  contract: { create: vi.fn(), update: vi.fn(), delete: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), count: vi.fn() },
   $transaction: vi.fn(),
 }));
 const sessionMock = vi.hoisted(() => ({
@@ -165,12 +165,16 @@ describe("Audit قراردادها", () => {
 
   it("فهرست اصلی بایگانی و حذف‌شده را ندارد؛ فهرست بایگانی فقط بایگانی‌هاست", async () => {
     prismaMock.contract.findMany.mockResolvedValue([]);
+    prismaMock.contract.count.mockResolvedValue(250);
     const res = await GET(new NextRequest("http://localhost/api/contracts"));
     expect(res.status).toBe(200);
     let arg = prismaMock.contract.findMany.mock.calls[0][0] as { where: Record<string, unknown> };
     expect(arg.where).toMatchObject({ createdById: "u-owner", deletedAt: null, archivedAt: null });
     const body = await res.json();
     expect(body.canDelete).toBe(true);
+    // صفحه‌بندی و نشانهٔ برش: ۲۵۰ قرارداد، صفحهٔ اول ۲۰۰تایی
+    expect(body).toMatchObject({ total: 250, page: 1, limit: 200, truncated: true });
+    expect(arg).toMatchObject({ skip: 0, take: 200 });
     await GET(new NextRequest("http://localhost/api/contracts?archived=1"));
     arg = prismaMock.contract.findMany.mock.calls[1][0] as { where: Record<string, unknown> };
     expect(arg.where).toMatchObject({ createdById: "u-owner", deletedAt: null, archivedAt: { not: null } });

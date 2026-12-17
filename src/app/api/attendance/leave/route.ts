@@ -17,6 +17,7 @@ import {
   type LeaveScope,
 } from "@/lib/attendance";
 import { z } from "zod";
+import { isTruncated, parsePageParams } from "@/lib/pagination";
 
 const leaveSchema = z.object({
   dateIso: z.string({ error: "تاریخ معتبر نیست" }).min(1, "تاریخ معتبر نیست"),
@@ -31,16 +32,23 @@ function gregorianDateOnly(j: { jy: number; jm: number; jd: number }): Date {
 }
 
 // فهرست مرخصی‌های پیش‌رو — مشاور فقط خودش را می‌بیند، مدیر همه را.
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
   const today = tehranDateOnly(new Date());
   const isOwner = session.user.role === "OWNER";
-  const leaves = await prisma.leave.findMany({
-    where: { date: { gte: today }, ...(isOwner ? {} : { userId: session.user.id }) },
-    include: { user: { select: { name: true } } },
-    orderBy: [{ date: "asc" }, { scope: "asc" }],
-  });
+  const { page, limit, skip } = parsePageParams(req.nextUrl.searchParams, 500, 500);
+  const where = { date: { gte: today }, ...(isOwner ? {} : { userId: session.user.id }) };
+  const [leaves, total] = await Promise.all([
+    prisma.leave.findMany({
+      where,
+      include: { user: { select: { name: true } } },
+      orderBy: [{ date: "asc" }, { scope: "asc" }],
+      skip,
+      take: limit,
+    }),
+    prisma.leave.count({ where }),
+  ]);
   return NextResponse.json({
     leaves: leaves.map((l) => ({
       id: l.id,
@@ -51,6 +59,10 @@ export async function GET() {
       scopeLabel: LEAVE_SCOPE_LABELS[l.scope as LeaveScope],
       reason: l.reason,
     })),
+    total,
+    page,
+    limit,
+    truncated: isTruncated(total, leaves.length, skip),
   });
 }
 

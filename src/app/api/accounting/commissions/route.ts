@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { serializeBigInt } from "@/lib/utils";
 import { resolveSplit, splitForViewer } from "@/lib/shares";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
+import { listHeaders, parsePageParams } from "@/lib/pagination";
 
 /**
  * فهرست کمیسیون‌ها — از روی معامله‌های ثبت‌شده.
@@ -17,6 +19,8 @@ export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
   const isOwner = session.user.role === "OWNER";
+  const limited = await enforceApiRateLimit("accounting-read", session.user.id);
+  if (limited) return limited;
 
   const paid = new URL(req.url).searchParams.get("paid") ?? "all";
   const where: Record<string, unknown> = {
@@ -38,7 +42,9 @@ export async function GET(req: NextRequest) {
     ];
   }
 
-  const deals = await prisma.deal.findMany({
+  const { limit, skip } = parsePageParams(new URL(req.url).searchParams, 200, 200);
+  const [deals, total] = await Promise.all([
+    prisma.deal.findMany({
     where,
     include: {
       customer: { select: { id: true, name: true, phone: true } },
@@ -50,7 +56,11 @@ export async function GET(req: NextRequest) {
       },
     },
     orderBy: { createdAt: "desc" },
-  });
+    skip,
+    take: limit,
+    }),
+    prisma.deal.count({ where }),
+  ]);
   const out = deals.map((d) => {
     const split = splitForViewer(resolveSplit(d), isOwner ? null : session.user.id, isOwner);
     return {
@@ -63,5 +73,5 @@ export async function GET(req: NextRequest) {
       shares: split.shares,
     };
   });
-  return NextResponse.json(serializeBigInt(out));
+  return NextResponse.json(serializeBigInt(out), { headers: listHeaders(total, out.length, skip) });
 }

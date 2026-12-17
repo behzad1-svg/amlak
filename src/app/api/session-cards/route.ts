@@ -9,6 +9,7 @@ import { tehranDayBounds } from "@/lib/jalali";
 import { canAccessCustomer, hasRestrictedAccess } from "@/lib/access";
 import { createAuditLog } from "@/lib/audit";
 import { sendSms, sessionCardSmsText } from "@/lib/sms";
+import { listHeaders } from "@/lib/pagination";
 
 const CARD_INCLUDE = {
   customer: { select: { id: true, name: true, phone: true } },
@@ -35,13 +36,19 @@ export async function GET(req: NextRequest) {
   if (session.user.role !== "OWNER") {
     where.OR = [{ advisorId: session.user.id }, { coAdvisors: { some: { userId: session.user.id } } }, { contractManagerId: session.user.id }];
   }
-  const cards = await prisma.sessionCard.findMany({
-    where,
-    include: CARD_INCLUDE,
-    orderBy: { scheduledAt: "desc" },
-    take: limit,
-  });
-  return NextResponse.json(serializeBigInt(cards));
+  const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
+  const skip = (page - 1) * limit;
+  const [cards, total] = await Promise.all([
+    prisma.sessionCard.findMany({
+      where,
+      include: CARD_INCLUDE,
+      orderBy: { scheduledAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.sessionCard.count({ where }),
+  ]);
+  return NextResponse.json(serializeBigInt(cards), { headers: listHeaders(total, cards.length, skip) });
 }
 
 export async function POST(req: NextRequest) {

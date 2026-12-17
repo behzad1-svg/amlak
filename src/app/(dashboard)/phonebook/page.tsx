@@ -66,6 +66,7 @@ const EMPTY_FORM: FormState = {
 const GROUP_FILTERS = [{ value: "all", label: "همه" }, ...PHONEBOOK_GROUP_OPTIONS];
 
 export default function PhonebookPage() {
+  const [sourceTruncated, setSourceTruncated] = useState(false);
   const [search, setSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState("all");
   const [vipOnly, setVipOnly] = useState(false);
@@ -88,7 +89,8 @@ export default function PhonebookPage() {
       if (groupFilter !== "all") q.set("group", groupFilter);
       if (vipOnly) q.set("vip", "true");
       if (pinnedOnly) q.set("pinned", "true");
-      const d = await apiJson<{ contacts: ContactRow[]; total: number }>(`/api/phonebook?${q.toString()}`);
+      const d = await apiJson<{ contacts: ContactRow[]; total: number; truncated?: boolean }>(`/api/phonebook?${q.toString()}`);
+      setSourceTruncated(Boolean(d.truncated));
       return { items: d.contacts ?? [], total: d.total ?? 0 };
     },
     [search, groupFilter, vipOnly, pinnedOnly],
@@ -242,6 +244,7 @@ export default function PhonebookPage() {
         </div>
         <p className="text-[12px] text-[var(--ink-3)]">
           نمایش {toFaDigits(String(items.length))} از {toFaDigits(String(total ?? 0))} مخاطب
+          {sourceTruncated ? " — نتیجه کامل نیست؛ جستجو را دقیق‌تر کنید" : ""}
           {loading && total !== null ? " — در حال بارگذاری..." : ""}
         </p>
         {items.length === 0 ? (

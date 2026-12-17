@@ -4,18 +4,25 @@ import { getSessionFromCookies } from "@/lib/auth";
 import { propertyAccessCreateSchema } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
 import { createAuditLog } from "@/lib/audit";
+import { listHeaders, parsePageParams } from "@/lib/pagination";
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
   const { id } = await params;
   if (session.user.role !== "OWNER") return NextResponse.json({ error: "دسترسی ندارید" }, { status: 403 });
-  const list = await prisma.propertyAccess.findMany({
-    where: { propertyId: id },
-    include: { user: { select: { id: true, name: true } }, grantedBy: { select: { id: true, name: true } } },
-    orderBy: { grantedAt: "desc" },
-  });
-  return NextResponse.json(serializeBigInt(list));
+  const { limit, skip } = parsePageParams(req.nextUrl.searchParams, 200, 200);
+  const [list, total] = await Promise.all([
+    prisma.propertyAccess.findMany({
+      where: { propertyId: id },
+      include: { user: { select: { id: true, name: true } }, grantedBy: { select: { id: true, name: true } } },
+      orderBy: { grantedAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.propertyAccess.count({ where: { propertyId: id } }),
+  ]);
+  return NextResponse.json(serializeBigInt(list), { headers: listHeaders(total, list.length, skip) });
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

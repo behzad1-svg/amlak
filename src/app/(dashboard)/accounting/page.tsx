@@ -264,7 +264,9 @@ export default function AccountingPage() {
   // تب «پیگیری دریافتی‌ها» فهرست خودش را دارد (paid=unpaid) و از فیلتر تب کمیسیون‌ها اثر نمی‌پذیرد
   const [unpaid, setUnpaid] = useState<CommissionDeal[]>([]);
   const [paidFilter, setPaidFilter] = useState<"all" | "paid" | "unpaid">("all");
-  const [cashbox, setCashbox] = useState<{ entries: CashboxEntry[]; balance: string } | null>(null);
+  const [cashbox, setCashbox] = useState<{ entries: CashboxEntry[]; balance: string; total?: number; truncated?: boolean } | null>(null);
+  const [cashboxPage, setCashboxPage] = useState(1);
+  const [cashboxLoadingMore, setCashboxLoadingMore] = useState(false);
   const [agents, setAgents] = useState<AgentsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [tabLoading, setTabLoading] = useState(false);
@@ -337,13 +339,33 @@ export default function AccountingPage() {
     setTabLoading(true);
     setLoadError(null);
     try {
-      setCashbox(await apiJson<{ entries: CashboxEntry[]; balance: string }>("/api/accounting/cashbox"));
+      setCashbox(await apiJson<{ entries: CashboxEntry[]; balance: string; total?: number; truncated?: boolean }>("/api/accounting/cashbox?page=1&limit=200"));
+      setCashboxPage(1);
     } catch (e) {
       setLoadError(errorMessage(e));
     } finally {
       setTabLoading(false);
     }
   }, []);
+
+  const loadMoreCashbox = async () => {
+    setCashboxLoadingMore(true);
+    try {
+      const next = await apiJson<{ entries: CashboxEntry[]; balance: string; total?: number; truncated?: boolean }>(
+        `/api/accounting/cashbox?page=${cashboxPage + 1}&limit=200`,
+      );
+      setCashbox((prev) =>
+        prev
+          ? { ...next, entries: [...prev.entries, ...next.entries.filter((e) => !prev.entries.some((x) => x.id === e.id))] }
+          : next,
+      );
+      setCashboxPage((p) => p + 1);
+    } catch (e) {
+      setLoadError(errorMessage(e));
+    } finally {
+      setCashboxLoadingMore(false);
+    }
+  };
 
   const loadAgents = useCallback(async () => {
     setTabLoading(true);
@@ -1553,6 +1575,15 @@ export default function AccountingPage() {
                 </div>
               ) : (
                 <p className="text-sm text-[var(--ink-3)]">هنوز ورودی یا خروجی‌ای در صندوق ثبت نشده است — صندوق از صفر شروع می‌شود.</p>
+              )}
+              {cashbox?.truncated && (
+                <div className="mt-3 flex justify-center">
+                  <Button variant="outline" size="sm" onClick={() => void loadMoreCashbox()} disabled={cashboxLoadingMore}>
+                    {cashboxLoadingMore
+                      ? "در حال بارگذاری…"
+                      : `نمایش بیشتر (${toFaDigits(String(cashbox.entries.length))} از ${toFaDigits(String(cashbox.total ?? cashbox.entries.length))})`}
+                  </Button>
+                </div>
               )}
             </Card>
           </>

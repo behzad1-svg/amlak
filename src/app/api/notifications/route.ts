@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { findInvalidQueryParam } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
+import { isTruncated } from "@/lib/pagination";
 
 const NOTIFICATION_TYPES = ["MATCH_SUGGESTION", "FOLLOW_UP_OVERDUE", "VIEWING_REMINDER", "ACCESS_GRANTED", "CUSTOMER_TRANSFERRED", "SESSION_CARD", "ADVERTISED", "CONTRACT_RENEWAL"] as const;
 type NotificationTypeName = (typeof NOTIFICATION_TYPES)[number];
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest) {
     prisma.notification.count({ where }),
   ]);
   const unreadCount = await prisma.notification.count({ where: { userId: session.user.id, read: false } });
-  return NextResponse.json({ ...serializeBigInt({ notifications }), unreadCount, total, page, limit });
+  return NextResponse.json({ ...serializeBigInt({ notifications }), unreadCount, total, page, limit, truncated: isTruncated(total, notifications.length, (page - 1) * limit) });
 }
 
 export async function PATCH(req: NextRequest) {

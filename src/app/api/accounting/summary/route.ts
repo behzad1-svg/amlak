@@ -4,6 +4,7 @@ import { getSessionFromCookies } from "@/lib/auth";
 import { serializeBigInt } from "@/lib/utils";
 import { dealSplittable, dealTaxBase, resolveSplit } from "@/lib/shares";
 import { getTaxRatePct } from "@/lib/settings";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 /**
  * خلاصه حسابداری.
@@ -22,6 +23,8 @@ export async function GET() {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
   const isOwner = session.user.role === "OWNER";
+  const limited = await enforceApiRateLimit("accounting-read", session.user.id);
+  if (limited) return limited;
   // مشاور معامله‌های خودش را می‌بیند، به‌علاوه معامله‌هایی که در آن‌ها سهم دارد
   const agentFilter = isOwner
     ? {}

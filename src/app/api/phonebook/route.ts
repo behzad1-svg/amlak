@@ -6,12 +6,15 @@ import { createAuditLog } from "@/lib/audit";
 import { hasPermission } from "@/lib/permissions";
 import { persianSearchOr } from "@/lib/search";
 import { mergePhonebookRows } from "@/lib/phonebookMerge";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 const GROUPS = ["BUILDER", "OWNER", "BUYER", "COLLEAGUE", "OTHER"];
 
 export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
+  const limited = await enforceApiRateLimit("phonebook-search", session.user.id);
+  if (limited) return limited;
 
   const { searchParams } = new URL(req.url);
   const search = searchParams.get("search");
@@ -64,7 +67,7 @@ export async function GET(req: NextRequest) {
   else if (group === "BUYER") cuAnd.push({ type: { in: ["BUYER", "TENANT"] } });
   else if (group) includeCustomers = false;
 
-  const [contacts, customers] = await Promise.all([
+  const [contacts, customers, contactsTotal, customersTotal] = await Promise.all([
     prisma.phonebookContact.findMany({
       where: { AND: pbAnd } as Record<string, unknown>,
       include: { owner: { select: { id: true, name: true } } },
@@ -88,17 +91,36 @@ export async function GET(req: NextRequest) {
           take: MERGE_CAP,
         })
       : [],
+    prisma.phonebookContact.count({ where: { AND: pbAnd } as Record<string, unknown> }),
+    includeCustomers
+      ? prisma.customer.count({ where: { AND: cuAnd } as Record<string, unknown> })
+      : Promise.resolve(0),
   ]);
 
   // One directory: merge in memory (small lists) and paginate the result,
   // so counts and "load more" stay consistent across both sources.
   const merged = mergePhonebookRows(contacts, customers);
   const total = merged.length;
+  // سقف ادغام از هر منبع ۵۰۰ است؛ اگر منبع بزرگ‌تر بود برش بی‌صدا نیست
+  const sourceTruncated = contactsTotal > contacts.length || customersTotal > customers.length;
 
   const isDefaultPage = !searchParams.has("page") && !searchParams.has("limit");
-  if (isDefaultPage) return NextResponse.json(merged);
+  if (isDefaultPage) {
+    return NextResponse.json(merged, {
+      headers: {
+        "X-Total-Count": String(contactsTotal + customersTotal),
+        ...(sourceTruncated ? { "X-Truncated": "true" } : {}),
+      },
+    });
+  }
   const start = (page - 1) * limit;
-  return NextResponse.json({ contacts: merged.slice(start, start + limit), total, page, limit });
+  return NextResponse.json({
+    contacts: merged.slice(start, start + limit),
+    total,
+    page,
+    limit,
+    truncated: sourceTruncated || start + limit < total,
+  });
 }
 
 export async function POST(req: NextRequest) {

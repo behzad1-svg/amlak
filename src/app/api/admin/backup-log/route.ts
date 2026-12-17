@@ -20,8 +20,11 @@ export async function GET(req: NextRequest) {
   }
   const limit = Math.min(100, Math.max(1, parseInt(req.nextUrl.searchParams.get("limit") ?? "50", 10) || 50));
   try {
-    const logs = await prisma.backupLog.findMany({ orderBy: { createdAt: "desc" }, take: limit });
-    return NextResponse.json({ logs: serializeBigInt(logs) });
+    const [logs, total] = await Promise.all([
+      prisma.backupLog.findMany({ orderBy: { createdAt: "desc" }, take: limit }),
+      prisma.backupLog.count(),
+    ]);
+    return NextResponse.json({ logs: serializeBigInt(logs), total, truncated: total > logs.length });
   } catch {
     return NextResponse.json({ logs: [], unavailable: true });
   }

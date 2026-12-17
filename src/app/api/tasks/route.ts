@@ -5,6 +5,7 @@ import { taskCreateSchema, findInvalidQueryParam } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
 import { createAuditLog } from "@/lib/audit";
 import { canAccessCustomer } from "@/lib/access";
+import { isTruncated } from "@/lib/pagination";
 
 export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
     prisma.task.findMany({ where, orderBy: [{ done: "asc" }, { dueAt: "asc" }, { createdAt: "desc" }], skip: (page - 1) * limit, take: limit }),
     prisma.task.count({ where }),
   ]);
-  return NextResponse.json({ ...serializeBigInt({ tasks }), total, page, limit });
+  return NextResponse.json({ ...serializeBigInt({ tasks }), total, page, limit, truncated: isTruncated(total, tasks.length, (page - 1) * limit) });
 }
 
 export async function POST(req: NextRequest) {

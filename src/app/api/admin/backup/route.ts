@@ -7,6 +7,7 @@ import { spawn } from "node:child_process";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { databaseUrlToPgEnv } from "@/lib/backup";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,8 @@ export async function GET() {
   if (session.user.role !== "OWNER") {
     return NextResponse.json({ error: "فقط مدیر می‌تواند پشتیبان بگیرد" }, { status: 403 });
   }
+  const limited = await enforceApiRateLimit("admin-backup", session.user.id);
+  if (limited) return limited;
   if (backupInProgress) {
     return NextResponse.json({ error: "پشتیبان‌گیری دیگری در حال اجراست؛ چند لحظه دیگر دوباره تلاش کنید" }, { status: 409 });
   }

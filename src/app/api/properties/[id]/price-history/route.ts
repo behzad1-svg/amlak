@@ -5,8 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { serializeBigInt } from "@/lib/utils";
 import { hasRestrictedAccess } from "@/lib/access";
+import { listHeaders, parsePageParams } from "@/lib/pagination";
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
   const { id } = await params;
@@ -23,13 +24,19 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     (await hasRestrictedAccess(prisma as never, id, session.user.id));
   if (!canView) return NextResponse.json({ error: "دسترسی ندارید" }, { status: 403 });
 
-  const rows = await prisma.priceHistory.findMany({
-    where: { propertyId: id },
-    include: { changedBy: { select: { id: true, name: true } } },
-    orderBy: { createdAt: "desc" },
-  });
+  const { limit, skip } = parsePageParams(req.nextUrl.searchParams, 200, 200);
+  const [rows, total] = await Promise.all([
+    prisma.priceHistory.findMany({
+      where: { propertyId: id },
+      include: { changedBy: { select: { id: true, name: true } } },
+      orderBy: { createdAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.priceHistory.count({ where: { propertyId: id } }),
+  ]);
   // no-store صریح — همان دلیل F4 در روت GET فایل.
   return NextResponse.json(serializeBigInt(rows), {
-    headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate" },
+    headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", ...listHeaders(total, rows.length, skip) },
   });
 }

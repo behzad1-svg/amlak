@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { findMatchesForCustomer, findMatchesForProperty, MatchBreakdownItem } from "@/lib/matching";
 import { canAccessCustomer, canAccessPropertyFull, hasRestrictedAccess } from "@/lib/access";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 type MatchItem = {
   id: string;
@@ -36,6 +37,8 @@ export async function GET(req: NextRequest) {
   if ((customerId && propertyId) || (!customerId && !propertyId)) {
     return NextResponse.json({ error: "customerId یا propertyId لازم است" }, { status: 400 });
   }
+  const limited = await enforceApiRateLimit("matching", session.user.id);
+  if (limited) return limited;
 
   if (customerId) {
     const customer = await prisma.customer.findUnique({

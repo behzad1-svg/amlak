@@ -8,6 +8,7 @@ import { getSessionFromCookies } from "@/lib/auth";
 import { getAttendanceSettings } from "@/lib/settings";
 import { getTodayJalali, jalaliToGregorian } from "@/lib/jalali";
 import { buildAttendanceExport, parseExportMode, parseJalaliDateParam, validateExportRange } from "@/lib/attendanceExport";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 function dateOnly(j: { jy: number; jm: number; jd: number }): Date {
   const g = jalaliToGregorian(j.jy, j.jm, j.jd);
@@ -20,6 +21,8 @@ export async function GET(req: NextRequest) {
   if (session.user.role !== "OWNER") {
     return NextResponse.json({ error: "خروجی ورود و خروج فقط برای مدیر است." }, { status: 403 });
   }
+  const limited = await enforceApiRateLimit("attendance-export", session.user.id);
+  if (limited) return limited;
 
   const from = parseJalaliDateParam(req.nextUrl.searchParams.get("from"));
   const to = parseJalaliDateParam(req.nextUrl.searchParams.get("to"));

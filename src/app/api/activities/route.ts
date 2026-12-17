@@ -5,6 +5,7 @@ import { activityCreateSchema, findInvalidQueryParam } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
 import { canAccessCustomer, hasRestrictedAccess } from "@/lib/access";
 import { createAuditLog } from "@/lib/audit";
+import { isTruncated, listHeaders } from "@/lib/pagination";
 
 export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
@@ -47,8 +48,8 @@ export async function GET(req: NextRequest) {
     prisma.activity.findMany({ where, include: { agent: { select: { id: true, name: true } }, customer: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" }, skip: (page - 1) * limit, take: limit }),
     prisma.activity.count({ where }),
   ]);
-  if (isDefaultPage) return NextResponse.json(serializeBigInt(activities));
-  return NextResponse.json({ ...serializeBigInt({ activities }), total, page, limit });
+  if (isDefaultPage) return NextResponse.json(serializeBigInt(activities), { headers: listHeaders(total, activities.length, (page - 1) * limit) });
+  return NextResponse.json({ ...serializeBigInt({ activities }), total, page, limit, truncated: isTruncated(total, activities.length, (page - 1) * limit) });
 }
 
 export async function POST(req: NextRequest) {

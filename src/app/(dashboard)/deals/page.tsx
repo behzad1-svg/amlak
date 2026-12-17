@@ -11,7 +11,7 @@ import { MoneyText } from "@/components/ui/MoneyText";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { DEAL_STATUS_LABELS, DEAL_TYPE_LABELS, SESSION_CARD_OUTCOME_BADGE, SESSION_CARD_OUTCOME_LABELS, SESSION_CARD_STATUS_LABELS } from "@/lib/constants";
-import { apiJson, errorMessage } from "@/lib/api";
+import { apiFetch, apiJson, errorMessage } from "@/lib/api";
 import { formatJalaliShort, formatTomanCompact, toFaDigits } from "@/lib/utils";
 import {
   filterSessionCardsByOutcome,
@@ -80,16 +80,22 @@ export default function DealsPage() {
   const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
   const [sessionCards, setSessionCards] = useState<SessionCardListItem[]>([]);
   const [outcomeFilter, setOutcomeFilter] = useState<SessionCardOutcomeFilter>("all");
+  const [dealsTotal, setDealsTotal] = useState(0);
+  const [dealsPage, setDealsPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const load = async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const [list, me] = await Promise.all([
-        apiJson<DealListItem[]>("/api/deals"),
+      const [listRes, me] = await Promise.all([
+        apiFetch("/api/deals?page=1&limit=200"),
         apiJson<{ user: { id: string; role: string } | null }>("/api/auth/me").catch(() => ({ user: null })),
       ]);
+      const list = (await listRes.json()) as DealListItem[];
       setDeals(Array.isArray(list) ? list : []);
+      setDealsTotal(Number(listRes.headers.get("X-Total-Count") ?? (Array.isArray(list) ? list.length : 0)));
+      setDealsPage(1);
       const owner = me.user?.role === "OWNER";
       setIsOwner(owner);
       setMyId(me.user?.id ?? "");
@@ -150,6 +156,23 @@ export default function DealsPage() {
   // حالت خالی: با فیلتر فعال «یافت نشد»، بدون فیلتر «هنوز ثبت نشده است»
   const hasActiveFilters = !!(filters.search || filters.status || filters.dealType || filters.agentId);
 
+  async function loadMoreDeals() {
+    setLoadingMore(true);
+    try {
+      const res = await apiFetch(`/api/deals?page=${dealsPage + 1}&limit=200`);
+      const list = (await res.json()) as DealListItem[];
+      if (Array.isArray(list)) {
+        setDeals((prev) => [...prev, ...list.filter((d) => !prev.some((x) => x.id === d.id))]);
+        setDealsPage((p) => p + 1);
+        setDealsTotal(Number(res.headers.get("X-Total-Count") ?? dealsTotal));
+      }
+    } catch (e) {
+      setLoadError(errorMessage(e));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
   function clearFilters() {
     setFilters({ ...emptyFilters });
   }
@@ -161,7 +184,7 @@ export default function DealsPage() {
         subtitle={
           loading
             ? "در حال بارگذاری..."
-            : `نمایش ${toFaDigits(String(filtered.length))} از ${toFaDigits(String(deals.length))} معامله`
+            : `نمایش ${toFaDigits(String(filtered.length))} از ${toFaDigits(String(dealsTotal || deals.length))} معامله`
         }
       />
       <div className="p-4 sm:p-6 space-y-4 max-w-[1200px]">
@@ -457,6 +480,13 @@ export default function DealsPage() {
                 </Card>
               ))}
             </div>
+            {deals.length < dealsTotal && (
+              <div className="flex justify-center">
+                <Button variant="outline" onClick={() => void loadMoreDeals()} disabled={loadingMore}>
+                  {loadingMore ? "در حال بارگذاری…" : `نمایش بیشتر (${toFaDigits(String(deals.length))} از ${toFaDigits(String(dealsTotal))})`}
+                </Button>
+              </div>
+            )}
           </>
         ) : null}
 

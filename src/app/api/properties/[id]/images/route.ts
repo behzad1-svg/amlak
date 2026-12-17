@@ -11,6 +11,7 @@ import {
   validateImageUpload,
 } from "@/lib/propertyImages";
 import { processImageBuffer } from "@/lib/propertyImagesServer";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,6 +33,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!canEditImages(session.user, property)) {
     return NextResponse.json({ error: "دسترسی ندارید" }, { status: 403 });
   }
+  const limited = await enforceApiRateLimit("image-upload", session.user.id);
+  if (limited) return limited;
 
   const form = await req.formData().catch(() => null);
   if (!form) return NextResponse.json({ error: "فرم معتبر نیست" }, { status: 400 });

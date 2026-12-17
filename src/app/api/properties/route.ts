@@ -10,10 +10,14 @@ import { hasPermission } from "@/lib/permissions";
 import { nextPropertyCode } from "@/lib/propertyCode";
 import { getPropertyTypes } from "@/lib/settings";
 import { persianSearchOr } from "@/lib/search";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
+import { isTruncated, listHeaders } from "@/lib/pagination";
 
 export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
+  const limited = await enforceApiRateLimit("property-search", session.user.id);
+  if (limited) return limited;
   const { searchParams } = new URL(req.url);
   const region = searchParams.get("region");
   const regions = searchParams.getAll("regions").flatMap((r) => r.split(",")).map((r) => r.trim()).filter(Boolean);
@@ -99,6 +103,7 @@ export async function GET(req: NextRequest) {
     const accessibleIds = await prisma.propertyAccess.findMany({
       where: { userId: session.user.id, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
       select: { propertyId: true },
+      take: 2000,
     });
     grantedPropertyIds = accessibleIds.map((a) => a.propertyId);
   }
@@ -233,9 +238,9 @@ export async function GET(req: NextRequest) {
 
   const isDefaultPage = !searchParams.has("page") && !searchParams.has("limit") && !searchParams.has("regions");
   if (isDefaultPage && !regions.length && !priceMin && !priceMax && !sizeMin && !sizeMax) {
-    return NextResponse.json(serializeBigInt(result));
+    return NextResponse.json(serializeBigInt(result), { headers: listHeaders(total, properties.length, (page - 1) * limit) });
   }
-  return NextResponse.json({ ...serializeBigInt({ properties: result }), total, page, limit });
+  return NextResponse.json({ ...serializeBigInt({ properties: result }), total, page, limit, truncated: isTruncated(total, properties.length, (page - 1) * limit) });
 }
 
 export async function POST(req: NextRequest) {
@@ -273,6 +278,7 @@ export async function POST(req: NextRequest) {
     const candidates = await prisma.property.findMany({
       where: { ownerId: d.ownerId, deletedAt: null, status: { not: "ARCHIVED" } },
       select: { id: true, code: true, address: true, region: true, type: true, dealType: true, sizeSqm: true, listedBy: { select: { name: true } } },
+      take: 500,
     });
     const dup = candidates.find((p) => {
       if (addr) return normAddr(p.address) === addr && p.sizeSqm === size && p.type === d.type && p.dealType === d.dealType;

@@ -88,15 +88,16 @@ function memCheck(key: string): boolean {
 }
 
 /** ثبت در حافظه و برگرداندن تعداد تازه. */
-function memRecord(key: string): number {
+function memRecord(key: string, windowMs: number = WINDOW_MS): { count: number; resetAt: number } {
   const now = Date.now();
   const cur = mem.get(key);
   if (!cur || now > cur.resetAt) {
-    mem.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    return 1;
+    const rec = { count: 1, resetAt: now + windowMs };
+    mem.set(key, rec);
+    return rec;
   }
   cur.count += 1;
-  return cur.count;
+  return cur;
 }
 
 /** چک بدون ثبت: آیا این کلید هنوز زیر سقف است؟ */
@@ -113,14 +114,17 @@ export async function checkRateLimitDb(key: string): Promise<boolean> {
 }
 
 /** ثبت یک تلاش ناموفق (فقط در صورت شکست احراز هویت صدا می‌شود) و برگرداندن تعداد تازه. */
-export async function recordRateLimitDb(key: string): Promise<number> {
+async function upsertRateLimitHit(
+  key: string,
+  windowMs: number,
+): Promise<{ count: number; windowStart: Date }> {
   const now = new Date();
   try {
     // یک دستور اتمیک INSERT ... ON CONFLICT: در پنجرهٔ زنده +۱،
     // در پنجرهٔ منقضی شمارش از ۱ شروع می‌شود — دو درخواست هم‌زمان دیگر
     // نمی‌توانند هر دو پنجرهٔ تازه با تعداد ۱ بسازند و یک ضربه گم شود.
-    const threshold = new Date(now.getTime() - WINDOW_MS);
-    const rows = await prisma.$queryRaw<{ count: number }[]>`
+    const threshold = new Date(now.getTime() - windowMs);
+    const rows = await prisma.$queryRaw<{ count: number; windowStart: Date }[]>`
       INSERT INTO "RateLimitHit" ("key", "windowStart", "count", "updatedAt")
       VALUES (${key}, ${now}, 1, ${now})
       ON CONFLICT ("key") DO UPDATE SET
@@ -129,13 +133,38 @@ export async function recordRateLimitDb(key: string): Promise<number> {
         "windowStart" = CASE WHEN "RateLimitHit"."windowStart" >= ${threshold}
           THEN "RateLimitHit"."windowStart" ELSE ${now} END,
         "updatedAt" = ${now}
-      RETURNING "count"
+      RETURNING "count", "windowStart"
     `;
-    return rows[0]?.count ?? rateLimitForKey(key) + 1;
+    if (rows[0]) return { count: rows[0].count, windowStart: new Date(rows[0].windowStart) };
+    throw new Error("rate limit upsert returned no row");
   } catch (e) {
     console.error("[rate-limit] DB record fallback to memory:", e instanceof Error ? e.message : "");
-    return memRecord(key);
+    const rec = memRecord(key, windowMs);
+    return { count: rec.count, windowStart: new Date(rec.resetAt - windowMs) };
   }
+}
+
+/** ثبت یک تلاش ناموفق (فقط در صورت شکست احراز هویت صدا می‌شود) و برگرداندن تعداد تازه. */
+export async function recordRateLimitDb(key: string): Promise<number> {
+  return (await upsertRateLimitHit(key, WINDOW_MS)).count;
+}
+
+/**
+ * مصرف یک واحد از سطل عمومی مسیرهای احرازشده (مرحله ۴ سخت‌سازی).
+ * پنجره ثابت از اولین درخواست شروع می‌شود؛ درخواست ردشده هم شمرده می‌شود
+ * ولی پنجره را تمدید نمی‌کند. کلید باید یکتا برای هر سطل+کاربر باشد.
+ */
+export async function consumeRateLimitDb(
+  key: string,
+  limit: number,
+  windowMs: number,
+): Promise<{ allowed: boolean; count: number; retryAfterSeconds: number }> {
+  const { count, windowStart } = await upsertRateLimitHit(key, windowMs);
+  const retryAfterSeconds = Math.max(
+    1,
+    Math.ceil((windowStart.getTime() + windowMs - Date.now()) / 1000),
+  );
+  return { allowed: count <= limit, count, retryAfterSeconds };
 }
 
 /** پاک‌سازی دوره‌ای ردیف‌های منقضی‌شدهٔ جدول — فرصت‌طلبانه روی ورود موفق صدا می‌شود
@@ -143,7 +172,7 @@ export async function recordRateLimitDb(key: string): Promise<number> {
  *  ناموفقِ همیشگی برای همیشه می‌ماندند). */
 export async function cleanupExpiredRateLimitDb(): Promise<void> {
   try {
-    await prisma.rateLimitHit.deleteMany({ where: { windowStart: { lt: new Date(Date.now() - WINDOW_MS) } } });
+    await prisma.rateLimitHit.deleteMany({ where: { windowStart: { lt: new Date(Date.now() - 2 * 60 * 60 * 1000) } } });
   } catch (e) {
     console.error("[rate-limit] DB cleanup failed:", e instanceof Error ? e.message : "");
   }

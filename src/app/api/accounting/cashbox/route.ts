@@ -5,27 +5,31 @@ import { cashboxBalanceFromTotals } from "@/lib/cashbox";
 import { cashboxEntrySchema } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
 import { createAuditLog } from "@/lib/audit";
+import { isTruncated, parsePageParams } from "@/lib/pagination";
 
 /**
  * صندوق دفتر — فقط مدیر.
  * GET /api/accounting/cashbox — فهرست ورودی/خروجی‌ها + موجودی
  * POST /api/accounting/cashbox — ثبت ورودی یا خروجی تازه
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
   if (session.user.role !== "OWNER") {
     return NextResponse.json({ error: "صندوق فقط برای مدیر است" }, { status: 403 });
   }
 
-  // موجودی از کل جدول حساب می‌شود، نه فقط ۲۰۰ ردیف آخر فهرست
-  const [entries, totals] = await Promise.all([
+  const { page, limit, skip } = parsePageParams(req.nextUrl.searchParams, 200, 200);
+  // موجودی از کل جدول حساب می‌شود، نه فقط ردیف‌های این صفحه
+  const [entries, totals, total] = await Promise.all([
     prisma.cashboxEntry.findMany({
       include: { createdBy: { select: { id: true, name: true } } },
       orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
-      take: 200,
+      skip,
+      take: limit,
     }),
     prisma.cashboxEntry.groupBy({ by: ["type"], _sum: { amount: true } }),
+    prisma.cashboxEntry.count(),
   ]);
 
   const balance = cashboxBalanceFromTotals(totals);
@@ -66,7 +70,7 @@ export async function GET() {
     };
   });
 
-  return NextResponse.json(serializeBigInt({ entries: enriched, balance }));
+  return NextResponse.json(serializeBigInt({ entries: enriched, balance, total, page, limit, truncated: isTruncated(total, enriched.length, skip) }));
 }
 
 export async function POST(req: NextRequest) {

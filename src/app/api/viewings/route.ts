@@ -7,6 +7,7 @@ import { serializeBigInt } from "@/lib/utils";
 import { canAccessCustomer } from "@/lib/access";
 import { hasRestrictedAccess } from "@/lib/access";
 import { createAuditLog } from "@/lib/audit";
+import { listHeaders, parsePageParams } from "@/lib/pagination";
 
 async function canAccessPropertyForAction(
   user: { id: string; role: string },
@@ -41,7 +42,9 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const viewings = await prisma.viewing.findMany({
+  const { limit, skip } = parsePageParams(searchParams, 200, 200);
+  const [viewings, total] = await Promise.all([
+    prisma.viewing.findMany({
     where,
     include: {
       customer: { select: { id: true, name: true } },
@@ -49,8 +52,12 @@ export async function GET(req: NextRequest) {
       agent: { select: { id: true, name: true } },
     },
     orderBy: { startAt: "desc" },
-  });
-  return NextResponse.json(serializeBigInt(viewings));
+    skip,
+    take: limit,
+    }),
+    prisma.viewing.count({ where }),
+  ]);
+  return NextResponse.json(serializeBigInt(viewings), { headers: listHeaders(total, viewings.length, skip) });
 }
 
 export async function POST(req: NextRequest) {

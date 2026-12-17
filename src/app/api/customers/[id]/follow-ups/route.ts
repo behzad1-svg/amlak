@@ -5,16 +5,21 @@ import { followUpCreateSchema } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
 import { canAccessCustomer } from "@/lib/access";
 import { createAuditLog } from "@/lib/audit";
+import { listHeaders, parsePageParams } from "@/lib/pagination";
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
   const { id } = await params;
   const customer = await prisma.customer.findUnique({ where: { id } });
   if (!customer || customer.deletedAt) return NextResponse.json({ error: "یافت نشد" }, { status: 404 });
   if (!canAccessCustomer(session.user, customer)) return NextResponse.json({ error: "دسترسی ندارید" }, { status: 403 });
-  const followUps = await prisma.followUp.findMany({ where: { customerId: id }, orderBy: { dueAt: "asc" } });
-  return NextResponse.json(serializeBigInt(followUps));
+  const { limit, skip } = parsePageParams(req.nextUrl.searchParams, 200, 200);
+  const [followUps, total] = await Promise.all([
+    prisma.followUp.findMany({ where: { customerId: id }, orderBy: { dueAt: "asc" }, skip, take: limit }),
+    prisma.followUp.count({ where: { customerId: id } }),
+  ]);
+  return NextResponse.json(serializeBigInt(followUps), { headers: listHeaders(total, followUps.length, skip) });
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

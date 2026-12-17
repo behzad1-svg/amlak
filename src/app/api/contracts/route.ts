@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/lib/audit";
 import { contractAuditSnapshot } from "@/lib/contractAudit";
 import { CONTRACT_INCLUDE, parseContractPayload, requireContractAccess, validateContractReferences } from "@/lib/contracts";
+import { isTruncated, parsePageParams } from "@/lib/pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -16,17 +17,30 @@ export async function GET(req: NextRequest) {
   const { error, status, session } = await requireContractAccess();
   if (error || !session) return NextResponse.json({ error }, { status });
   const archived = req.nextUrl.searchParams.get("archived") === "1";
-  const contracts = await prisma.contract.findMany({
-    where: {
-      createdById: session.user.id,
-      deletedAt: null,
-      archivedAt: archived ? { not: null } : null,
-    },
-    include: CONTRACT_INCLUDE,
-    orderBy: { updatedAt: "desc" },
-    take: 200,
+  const { page, limit, skip } = parsePageParams(req.nextUrl.searchParams, 200, 200);
+  const where = {
+    createdById: session.user.id,
+    deletedAt: null,
+    archivedAt: archived ? { not: null } : null,
+  };
+  const [contracts, total] = await Promise.all([
+    prisma.contract.findMany({
+      where,
+      include: CONTRACT_INCLUDE,
+      orderBy: { updatedAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.contract.count({ where }),
+  ]);
+  return NextResponse.json({
+    contracts,
+    canDelete: Boolean(session.user.isContractManager),
+    total,
+    page,
+    limit,
+    truncated: isTruncated(total, contracts.length, skip),
   });
-  return NextResponse.json({ contracts, canDelete: Boolean(session.user.isContractManager) });
 }
 
 /** ذخیرهٔ قرارداد جدید؛ ساخت و Audit در یک تراکنش‌اند تا قرارداد بی‌رد ساخته نشود. */

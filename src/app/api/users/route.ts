@@ -4,6 +4,7 @@ import { getSessionFromCookies, hashPassword } from "@/lib/auth";
 import { userCreateSchema } from "@/lib/validation";
 import { serializeBigInt } from "@/lib/utils";
 import { createAuditLog } from "@/lib/audit";
+import { listHeaders } from "@/lib/pagination";
 
 export async function GET() {
   const session = await getSessionFromCookies();
@@ -11,23 +12,31 @@ export async function GET() {
 
   // حریم خصوصی: فقط مدیر شماره همه را می‌بیند؛ مشاور فقط نام و نقش دیگران را می‌بیند
   if (session.user.role === "OWNER") {
-    const users = await prisma.user.findMany({
-      orderBy: { createdAt: "desc" },
-      select: { id: true, name: true, phone: true, role: true, active: true, createdAt: true, permissions: true, isContractManager: true },
-    });
-    return NextResponse.json(serializeBigInt(users));
+    const [users, total] = await Promise.all([
+      prisma.user.findMany({
+        orderBy: { createdAt: "desc" },
+        select: { id: true, name: true, phone: true, role: true, active: true, createdAt: true, permissions: true, isContractManager: true },
+        take: 500,
+      }),
+      prisma.user.count(),
+    ]);
+    return NextResponse.json(serializeBigInt(users), { headers: listHeaders(total, users.length) });
   }
 
-  const users = await prisma.user.findMany({
-    where: { active: true },
-    select: { id: true, name: true, role: true, isContractManager: true },
-  });
+  const [users, total] = await Promise.all([
+    prisma.user.findMany({
+      where: { active: true },
+      select: { id: true, name: true, role: true, isContractManager: true },
+      take: 500,
+    }),
+    prisma.user.count({ where: { active: true } }),
+  ]);
   const self = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: { id: true, name: true, phone: true, role: true, active: true, createdAt: true, permissions: true, isContractManager: true },
   });
   const merged = users.map((u) => (u.id === self?.id ? (self as unknown as typeof u) : u));
-  return NextResponse.json(serializeBigInt(merged));
+  return NextResponse.json(serializeBigInt(merged), { headers: listHeaders(total, merged.length) });
 }
 
 export async function POST(req: NextRequest) {

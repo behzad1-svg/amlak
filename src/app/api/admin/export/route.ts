@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { createAuditLog } from "@/lib/audit";
 import { toCsv } from "@/lib/csv";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 // حداکثر ردیف در هر خروجی — اگر داده بیشتر بود، نام فایل می‌گوید ناقص است
 const MAX_EXPORT_ROWS = 5000;
@@ -21,6 +22,8 @@ export async function GET(req: NextRequest) {
   if (session.user.role !== "OWNER") {
     return NextResponse.json({ error: "فقط مدیر می‌تواند خروجی بگیرد" }, { status: 403 });
   }
+  const limited = await enforceApiRateLimit("admin-export", session.user.id);
+  if (limited) return limited;
   const kind = req.nextUrl.searchParams.get("kind");
   const headers = { "Content-Type": "text/csv; charset=utf-8" };
 

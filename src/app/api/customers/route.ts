@@ -8,10 +8,14 @@ import { runMatchingForCustomer } from "@/lib/matching";
 import { createAuditLog } from "@/lib/audit";
 import { hasPermission } from "@/lib/permissions";
 import { persianSearchOr } from "@/lib/search";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
+import { isTruncated, listHeaders } from "@/lib/pagination";
 
 export async function GET(req: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
+  const limited = await enforceApiRateLimit("customer-search", session.user.id);
+  if (limited) return limited;
 
   const { searchParams } = new URL(req.url);
   const stage = searchParams.get("stage");
@@ -127,12 +131,16 @@ export async function GET(req: NextRequest) {
 
   // «فقط راکدها»: اول شناسهٔ مشتری‌هایی را پیدا کن که از آخرین فعالیتشان
   // بیش از سقف مرحله‌شان گذشته، بعد همان where را به آن شناسه‌ها محدود کن.
+  let staleScanTruncated = false;
   if (staleOnly) {
+    // اسکن راکدها سقف ۱۰۰۰ نامزد دارد؛ اگر بیشتر بود، برش در پاسخ اعلام می‌شود
     const candidates = await prisma.customer.findMany({
       where: { AND: and } as Record<string, unknown>,
       select: { id: true, stage: true, createdAt: true },
-      take: 5000,
+      take: 1001,
     });
+    staleScanTruncated = candidates.length > 1000;
+    if (staleScanTruncated) candidates.length = 1000;
     const ids = candidates.map((c) => c.id);
     const lastActs = ids.length
       ? await prisma.activity.groupBy({
@@ -198,8 +206,8 @@ export async function GET(req: NextRequest) {
 
   // Kanban صفحه همیشه کل لیست را می‌خواهد — اگر page/limit پیش‌فرض بود، همان آرایه ساده برگردان
   const isDefaultPage = !searchParams.has("page") && !searchParams.has("limit");
-  if (isDefaultPage) return NextResponse.json(serializeBigInt(customersWithActivity));
-  return NextResponse.json({ ...serializeBigInt({ customers: customersWithActivity }), total, page, limit, stageCounts, sourceStats });
+  if (isDefaultPage) return NextResponse.json(serializeBigInt(customersWithActivity), { headers: listHeaders(total, customersWithActivity.length, (page - 1) * limit) });
+  return NextResponse.json({ ...serializeBigInt({ customers: customersWithActivity }), total, page, limit, truncated: staleScanTruncated || isTruncated(total, customersWithActivity.length, (page - 1) * limit), stageCounts, sourceStats });
 }
 
 export async function POST(req: NextRequest) {

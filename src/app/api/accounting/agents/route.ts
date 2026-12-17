@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { serializeBigInt } from "@/lib/utils";
 import { dealSplitPools, dealSplittable, resolveSplit } from "@/lib/shares";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 /**
  * گزارش حسابداری به تفکیک هر مشاور — فقط مدیر.
@@ -32,6 +33,8 @@ export async function GET() {
   if (session.user.role !== "OWNER") {
     return NextResponse.json({ error: "فقط مدیر به گزارش مشاوران دسترسی دارد" }, { status: 403 });
   }
+  const limited = await enforceApiRateLimit("accounting-read", session.user.id);
+  if (limited) return limited;
 
   const [users, deals] = await Promise.all([
     prisma.user.findMany({
