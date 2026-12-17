@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { DateText } from "@/components/ui/DateText";
 import dynamic from "next/dynamic";
-import { formatDate, formatDateTime, toFaDigits } from "@/lib/utils";
+import { formatDate, toFaDigits } from "@/lib/utils";
 import { MoneyText } from "@/components/ui/MoneyText";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { SearchSelect, type SearchOption } from "@/components/ui/SearchSelect";
@@ -32,111 +32,28 @@ const StageOutcomeModal = dynamic(
 import {
   CUSTOMER_STAGE_LABELS,
   CUSTOMER_STAGE_COLORS,
-  LOST_REASON_LABELS,
   ACTIVITY_TYPE_LABELS,
   CUSTOMER_TYPE_LABELS,
-  CUSTOMER_TYPE_BADGE,
-  CUSTOMER_SOURCE_LABELS,
-  PROPERTY_TYPE_LABELS,
-  DEAL_TYPE_LABELS,
-  TEMPERATURE_LABELS,
-  TEMPERATURE_COLORS,
 } from "@/lib/constants";
-import { Phone, MapPin, Home, Wallet, Ruler, BedDouble, Calendar, User, StickyNote, AlertTriangle, Pencil, Trash2, Plus, Check, X, ArrowLeftRight, Eye } from "lucide-react";
+import { Calendar, User, AlertTriangle, Pencil, Trash2, Check, X } from "lucide-react";
 import type { OutcomeKind } from "@/components/customers/StageOutcomeModal";
 import { useRole } from "@/hooks/useRole";
 
-/** تاریخ ISO برای N روز بعد — همان فرمتی که JalaliDatePicker برمی‌گرداند */
-function isoInDays(n: number): string {
-  return new Date(Date.now() + n * 86_400_000).toISOString();
-}
-
-/** ترکیب تاریخ انتخاب‌شده با ساعت — همان الگوی دفترچه یادداشت و کارت جلسه. */
-function combineDateTime(dateIso: string | null, time: string): string | null {
-  if (!dateIso) return null;
-  const [hh, mm] = time.split(":").map((v) => parseInt(v, 10));
-  const at = new Date(dateIso);
-  at.setHours(Number.isNaN(hh) ? 12 : hh, Number.isNaN(mm) ? 0 : mm, 0, 0);
-  return at.toISOString();
-}
-
-/** ساعت HH:mm از یک تاریخ ISO (به وقت محلی مرورگر) — همان الگوی دفترچه یادداشت. */
-function timeFromIso(iso: string | null): string {
-  if (!iso) return "12:00";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "12:00";
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
-/** ثبت سریع نتیجه تماس: برچسب فعالیت، روزهای تا پیگیری بعدی، مرحله جدید (در صورت نیاز) */
-const QUICK_CALLS = [
-  { key: "answered", label: "جواب داد", days: 1, desc: "تماس: جواب داد", stage: null as string | null },
-  { key: "noanswer", label: "جواب نداد", days: 2, desc: "تماس: جواب نداد", stage: null as string | null },
-  { key: "viewing", label: "قرار بازدید گذاشت", days: 1, desc: "تماس: قرار بازدید گذاشته شد", stage: "VIEWING" as string | null },
-  { key: "callback", label: "گفت خودش زنگ می‌زند", days: 3, desc: "تماس: گفت خودش زنگ می‌زند", stage: null as string | null },
-];
-
-type Customer = Record<string, unknown> & {
-  id: string; name: string; phone: string; type: string; stage: string; temperature: string;
-  source: string | null; notes: string | null;
-  preferredType: string | null; preferredDealType: string | null; preferredArea: string | null; preferredAreas: string[]; description: string | null; tags: string[];
-  preferredBeds: number | null; preferredSizeMin: number | null; preferredSizeMax: number | null;
-  budgetMin: string | null; budgetMax: string | null;
-  nextFollowUpAt: string | null; needsManagerReview: boolean; managerReviewReason: string | null;
-  lostReasonCategory: string | null; lostReasonDetail: string | null;
-  assignedAgent: { id: string; name: string } | null;
-  createdAt: string; updatedAt: string;
-  transfers?: TransferHistory[];
-};
-
-type TransferHistory = {
-  id: string; createdAt: string;
-  fromAgent: { id: string; name: string; active: boolean } | null;
-  toAgent: { id: string; name: string; active: boolean } | null;
-  byUser: { id: string; name: string } | null;
-};
-
-type Activity = { id: string; type: string; description: string | null; createdAt: string; agent: { name: string } };
-type FollowUp = { id: string; dueAt: string; note: string | null; done: boolean };
-
-type Viewing = {
-  id: string;
-  startAt: string;
-  endAt?: string | null;
-  status: string;
-  feedback?: string | null;
-  rating?: string | null;
-  reportComment?: string | null;
-  property?: { id: string; title: string; code?: string | null } | null;
-  agent?: { id: string; name: string } | null;
-};
-
-type CustomerForm = {
-  name: string;
-  phone: string;
-  notes: string;
-  description: string;
-  nextFollowUpAt: string;
-  stage: string;
-  temperature: string;
-  type: string;
-  source: string;
-  preferredType: string;
-  preferredDealType: string;
-  preferredArea: string;
-  preferredAreas: string[];
-  tags: string[];
-  preferredBeds: string;
-  preferredSizeMin: string;
-  preferredSizeMax: string;
-  budgetMin: string;
-  budgetMax: string;
-  budgetMaxMonthly: string;
-  lostReasonCategory: string;
-  lostReasonDetail: string;
-  needsManagerReview: string;
-  managerReviewReason: string;
-};
+import {
+  isoInDays,
+  combineDateTime,
+  timeFromIso,
+  QUICK_CALLS,
+  Customer,
+  Activity,
+  FollowUp,
+  Viewing,
+  CustomerForm,
+} from "@/components/customers/customerDetailShared";
+import { CustomerHeaderCard } from "@/components/customers/CustomerHeaderCard";
+import { CustomerPreferencesCard } from "@/components/customers/CustomerPreferencesCard";
+import { CustomerHistoryCard } from "@/components/customers/CustomerHistoryCard";
+import { CustomerActivityForm } from "@/components/customers/CustomerActivityForm";
 
 export default function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -784,52 +701,7 @@ export default function CustomerDetailPage() {
 
       <div className="p-4 sm:p-6 grid gap-6 lg:grid-cols-[380px_1fr] items-start">
         <div className="space-y-4 lg:sticky lg:top-6">
-          <Card>
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--pomegranate)] text-lg font-bold text-white">
-                {c.name.charAt(0)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="text-lg font-bold leading-tight truncate">{c.name}</h2>
-                <a href={`tel:${c.phone}`} dir="ltr" className="mt-1 flex items-center gap-1.5 text-sm text-zinc-600 hover:text-[var(--pomegranate)]">
-                  <Phone className="h-4 w-4 shrink-0" /> {toFaDigits(c.phone)}
-                </a>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  <Badge className={stageColor}>{CUSTOMER_STAGE_LABELS[c.stage] ?? c.stage}</Badge>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium">
-                    <span className={`h-2 w-2 rounded-full ${TEMPERATURE_COLORS[c.temperature] ?? "bg-zinc-300"}`} />
-                    {TEMPERATURE_LABELS[c.temperature] ?? c.temperature}
-                  </span>
-                  <Badge className={CUSTOMER_TYPE_BADGE[c.type] ?? ""}>{CUSTOMER_TYPE_LABELS[c.type] ?? c.type}</Badge>
-                  {c.source && <Badge className="border-zinc-200 bg-white">{CUSTOMER_SOURCE_LABELS[c.source] ?? c.source}</Badge>}
-                </div>
-                {(c.tags as string[] ?? []).length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {(c.tags as string[]).map((t: string) => (
-                      <span key={t} className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] text-[var(--ink-2)]">{t}</span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-            {c.stage === "WON" && <div className="mt-3 flex items-center gap-1.5 rounded-[12px] border border-[var(--sea)] bg-[var(--sea-soft)] px-3 py-2.5 text-sm font-medium text-[var(--sea)]"><Check className="h-4 w-4 shrink-0" /> موفق — معامله به سرانجام رسید</div>}
-            {c.stage === "FAILED" && <div className="mt-3 flex items-center gap-1.5 rounded-[12px] border border-[var(--pomegranate-line)] bg-[var(--pomegranate-soft)] px-3 py-2.5 text-sm"><X className="h-4 w-4 shrink-0 text-[var(--pomegranate)]" /><span className="font-medium text-[var(--pomegranate)]">ناموفق</span>{c.lostReasonDetail ? <span className="text-[var(--pomegranate)]"> — {c.lostReasonDetail as string}</span> : null}</div>}
-            {c.needsManagerReview && (
-              <div className="mt-4 flex gap-2 rounded-[12px] border border-[var(--amber-line)] bg-[var(--amber-soft)] px-3 py-2.5 text-sm">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--amber)] mt-0.5" />
-                <div>
-                  <span className="font-medium text-[var(--amber)]">نیاز به بررسی مدیر</span>
-                  {c.managerReviewReason && <p className="mt-1 text-[var(--amber)]">{c.managerReviewReason}</p>}
-                </div>
-              </div>
-            )}
-            {c.stage === "LOST" && (
-              <div className="mt-3 rounded-[12px] border border-[var(--pomegranate-line)] bg-[var(--pomegranate-soft)] px-3 py-2.5 text-sm">
-                <span className="font-medium text-[var(--pomegranate)]">بایگانی</span>
-                <span className="text-[var(--pomegranate)]"> — {LOST_REASON_LABELS[c.lostReasonCategory as string] ?? c.lostReasonCategory} {c.lostReasonDetail ? `— ${c.lostReasonDetail as string}` : ""}</span>
-              </div>
-            )}
-          </Card>
+          <CustomerHeaderCard c={c} stageColor={stageColor} />
 
           <Card className={overdue ? "border-[var(--pomegranate-line)] bg-[var(--pomegranate-soft)]" : ""}>
             <h3 className="flex items-center gap-2 text-sm font-semibold mb-3">
@@ -1018,80 +890,7 @@ export default function CustomerDetailPage() {
             </p>
           </Card>
 
-          <Card>
-            <h3 className="flex items-center gap-2 text-sm font-semibold mb-3">
-              <Home className="h-4 w-4 text-zinc-500" /> خواسته‌ها و ترجیحات
-            </h3>
-            <dl className="space-y-2.5 text-sm">
-              <div className="flex justify-between gap-2">
-                <dt className="flex shrink-0 items-center gap-1.5 text-zinc-500"><Wallet className="h-3.5 w-3.5" /> نوع معامله</dt>
-                <dd className="font-medium min-w-0 break-words">{c.preferredDealType ? (DEAL_TYPE_LABELS[c.preferredDealType] ?? c.preferredDealType) : "—"}</dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="flex shrink-0 items-center gap-1.5 text-zinc-500"><Home className="h-3.5 w-3.5" /> نوع ملک</dt>
-                <dd className="font-medium min-w-0 break-words">{c.preferredType ? (PROPERTY_TYPE_LABELS[c.preferredType] ?? c.preferredType) : "—"}</dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="flex shrink-0 items-center gap-1.5 text-zinc-500"><MapPin className="h-3.5 w-3.5" /> مناطق</dt>
-                <dd className="font-medium flex min-w-0 flex-wrap gap-1 justify-end">{(c.preferredAreas as string[] ?? []).length > 0 ? (c.preferredAreas as string[]).map((a: string) => <span key={a} className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px]">{a}</span>) : (c.preferredArea ? <span>{c.preferredArea}</span> : "—")}</dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="flex shrink-0 items-center gap-1.5 text-zinc-500"><BedDouble className="h-3.5 w-3.5" /> خواب</dt>
-                <dd className="font-medium min-w-0 break-words">{c.preferredBeds != null ? `${toFaDigits(String(c.preferredBeds))} خواب` : "—"}</dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="flex shrink-0 items-center gap-1.5 text-zinc-500"><Ruler className="h-3.5 w-3.5" /> متراژ</dt>
-                <dd className="font-medium min-w-0 break-words" dir="ltr">
-                  {c.preferredSizeMin != null || c.preferredSizeMax != null
-                    ? `${c.preferredSizeMin != null ? toFaDigits(String(c.preferredSizeMin)) : "—"} – ${c.preferredSizeMax != null ? toFaDigits(String(c.preferredSizeMax)) : "—"} متر`
-                    : "—"}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="flex shrink-0 items-center gap-1.5 text-zinc-500"><Wallet className="h-3.5 w-3.5" /> بودجه</dt>
-                <dd className="font-medium text-start min-w-0 break-words" dir="ltr">
-                  {c.preferredDealType === "RENT" ? (
-                    c.budgetMax || (c as { budgetMaxMonthly?: string | null }).budgetMaxMonthly ? (
-                      <span className="text-end" dir="rtl">
-                        ودیعه {c.budgetMax ? <MoneyText value={c.budgetMax} /> : "—"}
-                        {" · "}
-                        اجاره {(c as { budgetMaxMonthly?: string | null }).budgetMaxMonthly ? <MoneyText value={(c as { budgetMaxMonthly?: string | null }).budgetMaxMonthly} /> : "—"}
-                      </span>
-                    ) : "—"
-                  ) : c.budgetMin || c.budgetMax ? (
-                    <>
-                      {c.budgetMin ? <MoneyText value={c.budgetMin} bare /> : "—"} تا {c.budgetMax ? <MoneyText value={c.budgetMax} /> : "—"}
-                    </>
-                  ) : "—"}
-                </dd>
-              </div>
-            </dl>
-          </Card>
-
-          {(c.description as string) && (
-            <Card>
-              <h3 className="flex items-center gap-2 text-sm font-semibold mb-2">
-                <StickyNote className="h-4 w-4 text-zinc-500" /> توضیحات
-              </h3>
-              <p className="text-sm leading-6 text-zinc-700 whitespace-pre-wrap">{c.description as string}</p>
-            </Card>
-          )}
-
-          {c.notes && (
-            <Card>
-              <h3 className="flex items-center gap-2 text-sm font-semibold mb-2">
-                <StickyNote className="h-4 w-4 text-zinc-500" /> یادداشت
-              </h3>
-              <p className="text-sm leading-6 text-zinc-700 whitespace-pre-wrap">{c.notes}</p>
-            </Card>
-          )}
-
-          <Card>
-            <dl className="space-y-2 text-sm">
-              <div className="flex justify-between gap-2"><dt className="text-zinc-500 flex shrink-0 items-center gap-1.5"><User className="h-3.5 w-3.5" /> مشاور</dt><dd className="font-medium min-w-0 break-words">{c.assignedAgent?.name ?? "—"}</dd></div>
-              <div className="flex justify-between gap-2"><dt className="text-zinc-500 shrink-0">تاریخ ثبت</dt><dd className="min-w-0 break-words">{formatDate(c.createdAt)}</dd></div>
-            </dl>
-          </Card>
+          <CustomerPreferencesCard c={c} />
 
           <Card>
             <h3 className="flex items-center gap-2 text-sm font-semibold mb-2">
@@ -1139,48 +938,17 @@ export default function CustomerDetailPage() {
         </div>
 
         <div className="space-y-4 min-w-0">
-          <Card>
-            <h3 className="font-semibold mb-3 flex items-center gap-2"><Plus className="h-4 w-4" /> ثبت فعالیت / یادداشت</h3>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Select value={activityType} onChange={(e) => setActivityType(e.target.value)} className="w-full sm:w-36 sm:shrink-0">
-                <option value="NOTE">یادداشت</option>
-                <option value="CALL">تماس</option>
-                <option value="MESSAGE">پیام</option>
-                <option value="MEETING">جلسه</option>
-                <option value="VIEWING_DONE">بازدید</option>
-                <option value="APPRAISAL">کارشناسی</option>
-                <option value="OTHER">سایر</option>
-              </Select>
-              <Input
-                value={activityText}
-                onChange={(e) => setActivityText(e.target.value)}
-                placeholder="چی شد؟ چی گفتی؟ نتیجه چی بود..."
-                onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), addActivity())}
-                className="flex-1"
-              />
-              <Button onClick={addActivity} disabled={savingActivity || !activityText.trim()} className="w-full sm:w-auto">ثبت</Button>
-            </div>
-            {c.stage !== "WON" && c.stage !== "FAILED" && c.stage !== "LOST" && (
-              <div className="mt-3 border-t border-[var(--line)] pt-3">
-                <div className="mb-2 text-[12px] font-bold text-[var(--ink-2)]">نتیجه تماس — ثبت سریع</div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {QUICK_CALLS.map((q) => (
-                    <button
-                      key={q.key}
-                      type="button"
-                      disabled={quickSaving !== null}
-                      onClick={() => quickCall(q)}
-                      className="rounded-[12px] border border-[var(--line)] bg-white px-2 py-2 text-start hover:bg-[var(--paper-2)] disabled:opacity-50"
-                    >
-                      <span className="block text-[13px] font-bold">{q.label}{quickSaving === q.key ? " ..." : ""}</span>
-                      <span className="block text-[11px] text-[var(--ink-3)]">پیگیری <DateText value={isoInDays(q.days)} /></span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </Card>
-
+          <CustomerActivityForm
+            c={c}
+            activityType={activityType}
+            setActivityType={setActivityType}
+            activityText={activityText}
+            setActivityText={setActivityText}
+            addActivity={addActivity}
+            savingActivity={savingActivity}
+            quickSaving={quickSaving}
+            quickCall={quickCall}
+          />
           <Card>
             <h3 className="font-semibold mb-3">ثبت بازدید با فایل</h3>
             <div className="grid gap-3 md:grid-cols-2">
@@ -1366,44 +1134,7 @@ export default function CustomerDetailPage() {
             </Card>
           )}
 
-          <Card>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-[14px]">تاریخچه</h3>
-              <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] font-bold">{toFaDigits(String(activities.length))} مورد</span>
-            </div>
-            {activities.length === 0 ? (
-              <div className="rounded-[12px] border border-dashed border-[var(--line-2)] bg-[var(--paper-2)]/60 px-4 py-8 text-center">
-                <p className="text-[13px] font-medium text-[var(--ink-2)]">هنوز چیزی ثبت نشده</p>
-                <p className="mt-1 text-[12px] text-[var(--ink-3)]">اولین تماس، بازدید یا یادداشت را بالا اضافه کنید</p>
-              </div>
-            ) : (
-              <div className="relative">
-                <div className="absolute start-[11px] top-2 bottom-2 w-px bg-[var(--line)]" />
-                <div className="space-y-3">
-                  {activities.map((a) => (
-                    <div key={a.id} className="relative flex gap-3 ps-1">
-                      <span className={`relative z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-white text-[10px] font-bold ${
-                        a.type === "STAGE_CHANGE" ? "border-[var(--amber-line)] bg-[var(--amber-soft)] text-[var(--amber)]"
-                        : a.type === "CALL" ? "border-[var(--line)] bg-[var(--sea-soft)] text-[var(--sea)]"
-                        : a.type === "VIEWING_DONE" ? "border-[var(--line)] bg-[var(--paper-2)] text-[var(--ink-2)]"
-                        : "border-[var(--line)] text-[var(--ink-3)]"
-                      }`}>
-                        {a.type === "CALL" ? <Phone className="h-3.5 w-3.5" /> : a.type === "STAGE_CHANGE" ? <ArrowLeftRight className="h-3.5 w-3.5" /> : a.type === "VIEWING_DONE" ? <Eye className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
-                      </span>
-                      <div className="flex-1 min-w-0 rounded-[12px] border border-[var(--line)] bg-white px-3 py-2.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full border border-[var(--line)] bg-[var(--paper-2)] px-2 py-0.5 text-[11px] font-bold">{ACTIVITY_TYPE_LABELS[a.type] ?? a.type}</span>
-                          <span className="text-[11px] text-[var(--ink-3)]">{a.agent?.name}</span>
-                          <span className="ms-auto text-[11px] text-[var(--ink-3)]">{formatDateTime(a.createdAt)}</span>
-                        </div>
-                        {a.description && <p className="mt-2 text-[13px] leading-6 text-[var(--ink-2)] whitespace-pre-wrap">{a.description}</p>}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </Card>
+          <CustomerHistoryCard activities={activities} />
         </div>
       </div>
       {confirmAction && (

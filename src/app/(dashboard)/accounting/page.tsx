@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Header } from "@/components/layout/Header";
-import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { convertEventDigitsToFa, Label, NumberInput } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
@@ -9,253 +8,30 @@ import { Modal } from "@/components/ui/Modal";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { useRole } from "@/hooks/useRole";
 import { ApiError, apiFetch, apiJson, errorMessage } from "@/lib/api";
-import { formatDate, formatToman, toEnDigits, toFaDigits } from "@/lib/utils";
+import { formatToman, toEnDigits, toFaDigits } from "@/lib/utils";
 import { isValidJalaliDate, jalaliToGregorian } from "@/lib/jalali";
 import { DEFAULT_TAX_RATE_PCT } from "@/lib/constants";
 import { DEFAULT_SALE_COMMISSION_PCT, splitRentSide, splitSaleSide } from "@/lib/commission";
 
-type Summary = {
-  isOwner: boolean;
-  cashboxBalance: string | null;
-  cashboxIn: string;
-  cashboxOut: string;
-  commissionTotal: string;
-  commissionPaid: string;
-  commissionUnpaid: string;
-  /** فقط مدیر؛ برای مشاور null است */
-  shiriniTotal: string | null;
-  /** نرخ مالیات ارزش افزوده (٪) */
-  taxRatePct: number;
-  /** فقط مدیر؛ برای مشاور null است */
-  taxTotal: string | null;
-  unpaidCount: number;
-  dealsCompleted: number;
-  dealsWithCommission: number;
-  officeTotal: string | null;
-  /** فقط مدیر؛ تفکیک سهم دفتر به کمیسیون و شیرینی */
-  officeCommissionTotal: string | null;
-  officeShiriniTotal: string | null;
-  debtToAgents: string | null;
-  /** فقط مدیر؛ تفکیک بدهی به مشاوران به کمیسیون و شیرینی */
-  debtToAgentsCommission: string | null;
-  debtToAgentsShirini: string | null;
-};
-
-type ShareView = {
-  id: string | null;
-  userId: string | null;
-  name: string;
-  pct: number;
-  /** سهم از شیرینی (٪) — همیشه عدد است؛ خالی ذخیره‌شده یعنی همان pct */
-  shiriniPct: number;
-  settled: boolean;
-  settledAt: string | null;
-  isExternal: boolean;
-  amount: string;
-  /** تفکیک مبلغ سهم: چقدرش کمیسیون و چقدرش شیرینی */
-  commissionAmount: string;
-  shiriniAmount: string;
-  virtual: boolean;
-};
-
-type CommissionDeal = {
-  id: string;
-  status: string;
-  contractAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  commissionToman: string | null;
-  commissionPercent: number | null;
-  /** نرخ مالیات مهرشدهٔ معامله (٪)؛ خالی یعنی نرخ جاری — از API کمیسیون‌ها می‌آید */
-  taxRatePct: number | null;
-  sellerCommissionToman: string | null;
-  sellerCommissionPercent: number | null;
-  buyerCommissionToman: string | null;
-  buyerCommissionPercent: number | null;
-  sellerReceivedToman: string | null;
-  buyerReceivedToman: string | null;
-  sellerShiriniToman: string | null;
-  buyerShiriniToman: string | null;
-  discountToman: string | null;
-  sellerDiscountToman: string | null;
-  buyerDiscountToman: string | null;
-  commissionPaid: boolean;
-  commissionPaidAt: string | null;
-  dealSalePriceToman: string | null;
-  dealDepositToman: string | null;
-  dealMonthlyRentToman: string | null;
-  officePct: number | null;
-  /** سهم دفتر از شیرینی (٪)؛ خالی یعنی همان officePct */
-  officeShiriniPct: number | null;
-  officeAmount: string | null;
-  officeCommissionAmount: string | null;
-  officeShiriniAmount: string | null;
-  shares: ShareView[];
-  customer: { id: string; name: string; phone: string };
-  property: { id: string; title: string; dealType: string; region: string; salePriceToman: string | null; depositToman: string | null; monthlyRentToman: string | null };
-  agent: { id: string; name: string };
-};
-
-type CashboxEntry = {
-  id: string;
-  type: "IN" | "OUT";
-  amount: string;
-  title: string;
-  note: string | null;
-  occurredAt: string;
-  createdBy: { id: string; name: string };
-  // ساخت‌یافته از سرور (از dealId/shareId حل می‌شود) — دستی‌ها null/عنوان‌اند
-  dealCode: string | null;
-  dealTitle: string | null;
-  personName: string | null;
-  purpose: string;
-};
-
-type AgentRow = {
-  id: string;
-  name: string;
-  role: string;
-  dealsCompleted: number;
-  dealsWithCommission: number;
-  saleVolume: string;
-  commissionTotal: string;
-  /** تفکیک مجموع سهم مشاور به کمیسیون و شیرینی */
-  commissionPart: string;
-  shiriniPart: string;
-  commissionPaid: string;
-  commissionUnpaid: string;
-};
-
-type AgentsData = {
-  users: AgentRow[];
-  totals: {
-    dealsCompleted: number;
-    dealsWithCommission: number;
-    saleVolume: string;
-    commissionTotal: string;
-    commissionPart: string;
-    shiriniPart: string;
-    commissionPaid: string;
-    commissionUnpaid: string;
-    officeTotal: string;
-    officeCommissionTotal: string;
-    officeShiriniTotal: string;
-    externalTotal: string;
-    externalCommissionTotal: string;
-    externalShiriniTotal: string;
-    commissionGrandTotal: string;
-    grandTotalCommission: string;
-    grandTotalShirini: string;
-  };
-};
-
-const DEAL_STATUS: Record<string, string> = {
-  PENDING: "در جریان",
-  COMPLETED: "قطعی",
-  CANCELED: "لغوشده",
-};
-
-const DEAL_TYPE: Record<string, string> = { SALE: "فروش", RENT: "اجاره" };
-
-type Tab = "summary" | "commissions" | "followups" | "cashbox" | "agents";
-
-const TABS: { key: Tab; label: string; ownerOnly: boolean }[] = [
-  { key: "summary", label: "خلاصه", ownerOnly: false },
-  { key: "commissions", label: "کمیسیون‌ها", ownerOnly: false },
-  { key: "followups", label: "پیگیری دریافتی‌ها", ownerOnly: false },
-  { key: "cashbox", label: "صندوق دفتر", ownerOnly: true },
-  { key: "agents", label: "گزارش مشاوران", ownerOnly: true },
-];
-
-type EditShare = {
-  key: string;
-  userId: string | null;
-  name: string;
-  pct: string;
-  /** سهم از شیرینی (٪) — جدا از سهم از کمیسیون */
-  shiriniPct: string;
-  isExternal: boolean;
-};
-
-/** تقسیم مساوی (۱۰۰ − سهم دفتر) بین n سهم، با دقت صدم درصد و جمع دقیق. */
-function equalSplit(officePct: number, count: number): number[] {
-  if (count <= 0) return [];
-  const totalHundredths = Math.round((100 - officePct) * 100);
-  const per = Math.floor(totalHundredths / count);
-  const rem = totalHundredths - per * count;
-  return Array.from({ length: count }, (_, i) => (per + (i < rem ? 1 : 0)) / 100);
-}
-
-function daysSince(iso: string | null): number {
-  if (!iso) return 0;
-  const ms = Date.now() - new Date(iso).getTime();
-  return Math.max(0, Math.floor(ms / (24 * 60 * 60 * 1000)));
-}
-
-/** مبلغ BigInt از رشته عددی API؛ خالی یا نامعتبر یعنی صفر. */
-function bigNum(v: string | null): bigint {
-  if (!v) return BigInt(0);
-  try {
-    return BigInt(v);
-  } catch {
-    return BigInt(0);
-  }
-}
-
-/** معامله درآمد قابل‌تقسیم دارد؟ کمیسیون یا هر شیرینی بیشتر از صفر باشد. */
-function dealHasIncome(
-  d: Pick<CommissionDeal, "commissionToman" | "sellerCommissionToman" | "buyerCommissionToman" | "sellerShiriniToman" | "buyerShiriniToman">,
-): boolean {
-  return dealTotalCommission(d) > BigInt(0) || bigNum(d.sellerShiriniToman) > BigInt(0) || bigNum(d.buyerShiriniToman) > BigInt(0);
-}
-
-/** برچسب طرف‌های معامله بر اساس نوع آن: فروش → فروشنده/خریدار؛ اجاره → مالک/مستاجر. */
-function sideLabels(dealType: string): { seller: string; buyer: string } {
-  return dealType === "RENT" ? { seller: "مالک", buyer: "مستاجر" } : { seller: "فروشنده", buyer: "خریدار" };
-}
-
-/** کمیسیون کل معامله: جمع دو طرف وقتی دست‌کم یک طرف ثبت شده، وگرنه تک‌کمیسیون قدیمی. */
-function dealTotalCommission(
-  d: Pick<CommissionDeal, "commissionToman" | "sellerCommissionToman" | "buyerCommissionToman">,
-): bigint {
-  if (d.sellerCommissionToman != null || d.buyerCommissionToman != null) {
-    return bigNum(d.sellerCommissionToman) + bigNum(d.buyerCommissionToman);
-  }
-  return bigNum(d.commissionToman);
-}
-
-/** تخفیف کل معامله: جمع تخفیف دو طرف، وگرنه تخفیف تک‌فیلدی قدیمی. */
-function dealTotalDiscount(
-  d: Pick<CommissionDeal, "discountToman" | "sellerDiscountToman" | "buyerDiscountToman">,
-): bigint {
-  if (d.sellerDiscountToman != null || d.buyerDiscountToman != null) {
-    return bigNum(d.sellerDiscountToman) + bigNum(d.buyerDiscountToman);
-  }
-  return bigNum(d.discountToman);
-}
-
-/** آیا معامله دوطرفه ثبت شده است (دست‌کم یک فیلد طرفی دارد)؟ */
-function dealHasSides(
-  d: Pick<CommissionDeal, "sellerCommissionToman" | "buyerCommissionToman" | "sellerReceivedToman" | "buyerReceivedToman" | "sellerDiscountToman" | "buyerDiscountToman">,
-): boolean {
-  return (
-    d.sellerCommissionToman != null ||
-    d.buyerCommissionToman != null ||
-    d.sellerReceivedToman != null ||
-    d.buyerReceivedToman != null ||
-    d.sellerDiscountToman != null ||
-    d.buyerDiscountToman != null
-  );
-}
-
-/** برچسب شیرینی‌های بیشتر از صفر برای ردیف معامله، مثل «شیرینی فروشنده ۵٬۰۰۰٬۰۰۰ تومان». */
-function shiriniParts(d: Pick<CommissionDeal, "sellerShiriniToman" | "buyerShiriniToman">, dealType: string): string[] {
-  const labels = sideLabels(dealType);
-  const parts: string[] = [];
-  if (bigNum(d.sellerShiriniToman) > BigInt(0)) parts.push(`شیرینی ${labels.seller} ${formatToman(d.sellerShiriniToman)}`);
-  if (bigNum(d.buyerShiriniToman) > BigInt(0)) parts.push(`شیرینی ${labels.buyer} ${formatToman(d.buyerShiriniToman)}`);
-  return parts;
-}
+import {
+  Summary,
+  ShareView,
+  CommissionDeal,
+  CashboxEntry,
+  AgentsData,
+  Tab,
+  TABS,
+  EditShare,
+  equalSplit,
+  dealHasIncome,
+  sideLabels,
+  DEAL_TYPE,
+} from "@/components/accounting/accountingShared";
+import { SummaryTab } from "@/components/accounting/SummaryTab";
+import { AgentsTab } from "@/components/accounting/AgentsTab";
+import { CashboxTab } from "@/components/accounting/CashboxTab";
+import { CommissionPreviewModal } from "@/components/accounting/CommissionPreviewModal";
+import { CommissionsTab } from "@/components/accounting/CommissionsTab";
 
 export default function AccountingPage() {
   const { isOwner, loading: roleLoading } = useRole();
@@ -1011,11 +787,6 @@ export default function AccountingPage() {
   const editSellerDiscountOver = (Number(editSellerDiscount) || 0) > editSellerAmountNum;
   const editBuyerDiscountOver = (Number(editBuyerDiscount) || 0) > editBuyerAmountNum;
 
-  /** مالیات ارزش افزوده یک معامله = نرخ × کمیسیون کل (ناخالص) — شیرینی و تخفیف در آن نیستند.
-   *  نرخ، مهرشدهٔ همان معامله است، وگرنه نرخ جاری (m-16). */
-  const taxOf = (d: Pick<CommissionDeal, "commissionToman" | "sellerCommissionToman" | "buyerCommissionToman" | "taxRatePct">): number => {
-    return Math.round((Number(dealTotalCommission(d)) * (d.taxRatePct ?? taxRate)) / 100);
-  };
 
   /** مالیات فرم ویرایش روی کمیسیون کل فعلی حساب می‌شود (نه روی مبنای خالص). */
   const editTax = editSellerVat + editBuyerVat;
@@ -1138,30 +909,6 @@ export default function AccountingPage() {
     return splitRentSide(dep, rent, received, editTaxRate);
   }
 
-  /** جزئیات پیش‌نمایش کمیسیون — فقط از مقادیر ذخیره‌شده خوانده می‌شود؛ چیزی ذخیره نمی‌کند. */
-  const previewTotalCommission = previewDeal ? Number(dealTotalCommission(previewDeal)) : 0;
-  const previewSellerCommission = previewDeal ? Number(bigNum(previewDeal.sellerCommissionToman)) : 0;
-  const previewBuyerCommission = previewDeal ? Number(bigNum(previewDeal.buyerCommissionToman)) : 0;
-  const previewHasSides = previewDeal ? dealHasSides(previewDeal) : false;
-  const previewSellerShirini = previewDeal ? Number(previewDeal.sellerShiriniToman) || 0 : 0;
-  const previewBuyerShirini = previewDeal ? Number(previewDeal.buyerShiriniToman) || 0 : 0;
-  const previewDiscountTotal = previewDeal ? Number(dealTotalDiscount(previewDeal)) : 0;
-  const previewSellerDiscount = previewDeal ? Number(previewDeal.sellerDiscountToman) || 0 : 0;
-  const previewBuyerDiscount = previewDeal ? Number(previewDeal.buyerDiscountToman) || 0 : 0;
-  // m-16: پیش‌نمایش مالیات با نرخ مهرشدهٔ همان معامله، وگرنه نرخ جاری —
-  // نه با نرخ جاریِ خلاصه، تا با «مجموع مالیات» خلاصه دو عدد نشود.
-  const previewTaxRate = previewDeal?.taxRatePct ?? taxRate;
-  const previewSellerVat = Math.round((previewSellerCommission * previewTaxRate) / 100);
-  const previewBuyerVat = Math.round((previewBuyerCommission * previewTaxRate) / 100);
-  const previewTax = Math.round((previewTotalCommission * previewTaxRate) / 100);
-  const previewTotal = previewTotalCommission + previewSellerShirini + previewBuyerShirini - previewDiscountTotal + previewTax;
-  const previewSellerReceived = previewDeal ? Number(bigNum(previewDeal.sellerReceivedToman)) : 0;
-  const previewBuyerReceived = previewDeal ? Number(bigNum(previewDeal.buyerReceivedToman)) : 0;
-  // دریافتی نقدی فقط وقتی «دریافت شد» زده شده است؛ مبلغ‌های توافقی هر طرف
-  // (دریافتی از فروشنده/خریدار) پولِ گرفته‌شده نیستند — فقط در خط‌های جداگانه
-  // نشان داده می‌شوند و روی دریافتی کل یا مانده اثر نمی‌گذارند.
-  const previewReceived = previewDeal?.commissionPaid ? previewTotal : 0;
-  const previewOutstanding = previewTotal - previewReceived;
 
   if (roleLoading) return <PageSkeleton rows={4} />;
   if (loading) return <PageSkeleton rows={4} />;
@@ -1188,478 +935,49 @@ export default function AccountingPage() {
           ))}
         </div>
 
-        {tab === "summary" && summary && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {isOwner && (
-              <>
-                <div className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-                  <div className="text-[11px] text-[var(--ink-3)]">موجودی صندوق</div>
-                  <div className="text-[20px] font-extrabold">{formatToman(summary.cashboxBalance)}</div>
-                </div>
-                <div className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-                  <div className="text-[11px] text-[var(--ink-3)]">ورودی صندوق</div>
-                  <div className="text-[20px] font-extrabold text-emerald-600">{formatToman(summary.cashboxIn)}</div>
-                </div>
-                <div className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-                  <div className="text-[11px] text-[var(--ink-3)]">خروجی صندوق</div>
-                  <div className="text-[20px] font-extrabold text-red-600">{formatToman(summary.cashboxOut)}</div>
-                </div>
-              </>
-            )}
-            <div className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-              <div className="text-[11px] text-[var(--ink-3)]">مجموع کمیسیون</div>
-              <div className="text-[20px] font-extrabold">{formatToman(summary.commissionTotal)}</div>
-            </div>
-            {isOwner && summary.shiriniTotal != null && (
-              <div className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-                <div className="text-[11px] text-[var(--ink-3)]">مجموع شیرینی</div>
-                <div className="text-[20px] font-extrabold">{formatToman(summary.shiriniTotal)}</div>
-              </div>
-            )}
-            {isOwner && summary.taxTotal != null && (
-              <div className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-                <div className="text-[11px] text-[var(--ink-3)]">مالیات ارزش افزوده</div>
-                <div className="text-[20px] font-extrabold">{formatToman(summary.taxTotal)}</div>
-              </div>
-            )}
-            <div className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-              <div className="text-[11px] text-[var(--ink-3)]">کمیسیون پرداخت‌شده</div>
-              <div className="text-[20px] font-extrabold text-emerald-600">{formatToman(summary.commissionPaid)}</div>
-            </div>
-            <div className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-              <div className="text-[11px] text-[var(--ink-3)]">کمیسیون پرداخت‌نشده</div>
-              <div className="text-[20px] font-extrabold text-red-600">{formatToman(summary.commissionUnpaid)}</div>
-              <div className="text-[12px] text-[var(--ink-3)]">{toFaDigits(String(summary.unpaidCount))} مورد در انتظار دریافت</div>
-            </div>
-            <div className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-              <div className="text-[11px] text-[var(--ink-3)]">معامله قطعی</div>
-              <div className="text-[20px] font-extrabold">{toFaDigits(String(summary.dealsCompleted))}</div>
-            </div>
-            <div className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-              <div className="text-[11px] text-[var(--ink-3)]">معامله با کمیسیون</div>
-              <div className="text-[20px] font-extrabold">{toFaDigits(String(summary.dealsWithCommission))}</div>
-            </div>
-            {isOwner && (
-              <>
-                <div className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-                  <div className="text-[11px] text-[var(--ink-3)]">سهم دفتر</div>
-                  <div className="text-[20px] font-extrabold">{formatToman(summary.officeTotal)}</div>
-                  {summary.officeCommissionTotal != null && summary.officeShiriniTotal != null && (
-                    <div className="text-[12px] text-[var(--ink-3)]">
-                      کمیسیون {formatToman(summary.officeCommissionTotal)} · شیرینی {formatToman(summary.officeShiriniTotal)}
-                    </div>
-                  )}
-                </div>
-                <div className="rounded-[12px] border border-[var(--line)] bg-white px-3 py-2">
-                  <div className="text-[11px] text-[var(--ink-3)]">بدهی به مشاوران</div>
-                  <div className="text-[20px] font-extrabold text-red-600">{formatToman(summary.debtToAgents)}</div>
-                  <div className="text-[12px] text-[var(--ink-3)]">سهم‌های تسویه‌نشده</div>
-                  {summary.debtToAgentsCommission != null && summary.debtToAgentsShirini != null && (
-                    <div className="text-[12px] text-[var(--ink-3)]">
-                      کمیسیون {formatToman(summary.debtToAgentsCommission)} · شیرینی {formatToman(summary.debtToAgentsShirini)}
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
+        {tab === "summary" && summary && <SummaryTab summary={summary} isOwner={isOwner} />}
         {(tab === "commissions" || tab === "followups") && (
-          <Card>
-            <CardHeader>
-              <CardTitle>{tab === "commissions" ? "کمیسیون معامله‌ها" : "پیگیری دریافتی‌ها — کمیسیون‌های پرداخت‌نشده"}</CardTitle>
-            </CardHeader>
-            {tab === "commissions" && (
-              <div className="mb-3 flex flex-wrap gap-2">
-                {(
-                  [
-                    ["all", "همه"],
-                    ["paid", "پرداخت‌شده"],
-                    ["unpaid", "پرداخت‌نشده"],
-                  ] as const
-                ).map(([v, label]) => (
-                  <Button key={v} size="sm" variant={paidFilter === v ? "primary" : "outline"} onClick={() => setPaidFilter(v)}>
-                    {label}
-                  </Button>
-                ))}
-              </div>
-            )}
-            {tab === "followups" && unpaid.length === 0 && (
-              <p className="text-sm text-[var(--ink-3)]">کمیسیون پرداخت‌نشده‌ای نیست؛ همه دریافت شده‌اند.</p>
-            )}
-            {(tab === "commissions" ? commissions : unpaid).length > 0 && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-zinc-500 text-[12px]">
-                      <th className="py-2 text-right">معامله</th>
-                      {isOwner && <th className="py-2 text-right">مشاور</th>}
-                      <th className="py-2">مبلغ معامله</th>
-                      <th className="py-2">کمیسیون</th>
-                      {isOwner && <th className="py-2 text-right">سهم‌بندی</th>}
-                      <th className="py-2">وضعیت</th>
-                      {tab === "followups" && <th className="py-2">از قرارداد</th>}
-                      <th className="py-2">تسویه</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(tab === "commissions" ? commissions : unpaid).map((d) => (
-                      <tr key={d.id} className="border-b last:border-0">
-                        <td className="py-2.5 pl-2 text-right">
-                          <div className="font-medium">{d.property.title}</div>
-                          <div className="text-[12px] text-[var(--ink-3)]">
-                            {d.customer.name} · {DEAL_TYPE[d.property.dealType] ?? d.property.dealType} · {d.property.region}
-                          </div>
-                          <div className="text-[12px] text-[var(--ink-3)]">{formatDate(d.contractAt ?? d.createdAt)}</div>
-                        </td>
-                        {isOwner && <td className="py-2.5 text-right">{d.agent.name}</td>}
-                        <td className="py-2.5 text-center">
-                          {d.property.dealType === "RENT" ? (
-                            <>
-                              {formatToman(d.dealDepositToman)}
-                              {d.dealMonthlyRentToman && (
-                                <span className="block text-[12px] font-normal text-[var(--ink-3)]">
-                                  اجاره ماهانه {formatToman(d.dealMonthlyRentToman)}
-                                </span>
-                              )}
-                            </>
-                          ) : (
-                            formatToman(d.dealSalePriceToman)
-                          )}
-                        </td>
-                        <td className="py-2.5 text-center font-bold">
-                          {!dealHasIncome(d) ? (
-                            <span className="font-normal text-[var(--ink-3)]">تعیین نشده</span>
-                          ) : (
-                            <>
-                              {formatToman(dealTotalCommission(d))}
-                              {dealHasSides(d) ? (
-                                <span className="block text-[12px] font-normal text-[var(--ink-3)]">
-                                  {sideLabels(d.property.dealType).seller} {formatToman(d.sellerCommissionToman)}
-                                  {" · "}
-                                  {sideLabels(d.property.dealType).buyer} {formatToman(d.buyerCommissionToman)}
-                                </span>
-                              ) : (
-                                d.commissionPercent != null && (
-                                  <span className="block text-[12px] font-normal text-[var(--ink-3)]">{toFaDigits(String(d.commissionPercent))}٪</span>
-                                )
-                              )}
-                              {shiriniParts(d, d.property.dealType).length > 0 && (
-                                <span className="block text-[12px] font-normal text-[var(--ink-3)]">{shiriniParts(d, d.property.dealType).join(" · ")}</span>
-                              )}
-                              {dealTotalDiscount(d) > BigInt(0) && (
-                                <span className="block text-[12px] font-normal text-[var(--ink-3)]">تخفیف {formatToman(dealTotalDiscount(d))}</span>
-                              )}
-                              {taxOf(d) > 0 && (
-                                <span className="block text-[12px] font-normal text-[var(--ink-3)]">مالیات ({toFaDigits(String(d.taxRatePct ?? taxRate))}٪) {formatToman(taxOf(d))}</span>
-                              )}
-                              {!isOwner &&
-                                d.shares.map((s) => (
-                                  <span key={s.id ?? s.name} className="block text-[12px] font-normal text-[var(--ink-3)]">
-                                    سهم من: {toFaDigits(String(s.pct))}٪ کمیسیون · {toFaDigits(String(s.shiriniPct))}٪ شیرینی · {formatToman(s.amount)}
-                                    <span className="block text-[11px]">
-                                      کمیسیون {formatToman(s.commissionAmount)} · شیرینی {formatToman(s.shiriniAmount)}
-                                    </span>
-                                  </span>
-                                ))}
-                            </>
-                          )}
-                        </td>
-                        {isOwner && (
-                          <td className="py-2.5 text-right text-[12px]">
-                            {!dealHasIncome(d) || d.shares.length === 0 ? (
-                              <span className="text-[var(--ink-3)]">—</span>
-                            ) : d.shares.some((s) => s.virtual) ? (
-                              <span>تقسیم نشده — {d.shares[0]?.name} ۱۰۰٪</span>
-                            ) : (
-                              <div className="space-y-1">
-                                <div>
-                                  دفتر {toFaDigits(String(d.officePct ?? 0))}٪ کمیسیون
-                                  {d.officeShiriniPct != null && d.officeShiriniPct !== d.officePct ? ` · ${toFaDigits(String(d.officeShiriniPct))}٪ شیرینی` : ""} · {formatToman(d.officeAmount)}
-                                  <span className="block text-[11px] text-[var(--ink-3)]">
-                                    کمیسیون {formatToman(d.officeCommissionAmount)} · شیرینی {formatToman(d.officeShiriniAmount)}
-                                  </span>
-                                </div>
-                                {d.shares.map((s) => (
-                                  <div key={s.id ?? s.name} className="flex items-center justify-between gap-1.5">
-                                    <span>
-                                      {s.isExternal ? `تعاون: ${s.name}` : s.name} {toFaDigits(String(s.pct))}٪ کمیسیون · {toFaDigits(String(s.shiriniPct))}٪ شیرینی · {formatToman(s.amount)}
-                                      <span className="block text-[11px] text-[var(--ink-3)]">
-                                        کمیسیون {formatToman(s.commissionAmount)} · شیرینی {formatToman(s.shiriniAmount)}
-                                      </span>
-                                    </span>
-                                    <span className="flex shrink-0 items-center gap-1">
-                                      <span className={s.settled ? "text-emerald-600 font-bold" : "text-red-600"}>
-                                        {s.settled ? "تسویه شد" : "پرداخت‌نشده"}
-                                      </span>
-                                      <Button size="sm" variant="outline" disabled={shareSettlingId === s.id} onClick={() => toggleShareSettle(s)}>
-                                        {s.settled ? "برگرداندن" : "تسویه"}
-                                      </Button>
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </td>
-                        )}
-                        <td className="py-2.5 text-center">{DEAL_STATUS[d.status] ?? d.status}</td>
-                        {tab === "followups" && (
-                          <td className="py-2.5 text-center">
-                            <span className="text-red-600 font-bold">{toFaDigits(String(daysSince(d.contractAt ?? d.createdAt)))} روز</span>
-                          </td>
-                        )}
-                        <td className="py-2.5 text-center">
-                          {!dealHasIncome(d) ? (
-                            <span className="text-[var(--ink-3)]">—</span>
-                          ) : d.commissionPaid ? (
-                            <span className="text-emerald-600 font-bold">دریافت شد{isOwner ? ` · ${formatDate(d.commissionPaidAt)}` : ""}</span>
-                          ) : (
-                            <span className="text-red-600 font-bold">پرداخت‌نشده</span>
-                          )}
-                          {isOwner && dealHasIncome(d) && (
-                            <div className="mt-1">
-                              <Button size="sm" variant="outline" disabled={settlingId === d.id} onClick={() => toggleSettle(d)}>
-                                {d.commissionPaid ? "برگرداندن" : "دریافت شد"}
-                              </Button>
-                            </div>
-                          )}
-                          {isOwner && tab === "commissions" && !dealHasIncome(d) && (
-                            <div className="mt-1">
-                              <Button size="sm" variant="outline" onClick={() => openEdit(d)}>
-                                تعیین کمیسیون
-                              </Button>
-                            </div>
-                          )}
-                          {isOwner && tab === "commissions" && dealHasIncome(d) && !d.commissionPaid && (
-                            <div className="mt-1">
-                              <Button size="sm" variant="outline" onClick={() => openEdit(d)}>
-                                ویرایش
-                              </Button>
-                            </div>
-                          )}
-                          {isOwner && tab === "commissions" && d.commissionPaid && (
-                            <div className="mt-1 text-[11px] text-[var(--ink-3)]">دریافت شده؛ برای تغییر اول دریافت را برگردان</div>
-                          )}
-                          {isOwner && tab === "commissions" && (
-                            <div className="mt-1">
-                              <Button size="sm" variant="outline" onClick={() => setPreviewDeal(d)}>
-                                جزئیات
-                              </Button>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {tab === "commissions" && commissions.length === 0 && (
-              <p className="text-sm text-[var(--ink-3)]">هنوز معامله‌ای ثبت نشده است.</p>
-            )}
-            <p className="mt-3 text-[12px] text-[var(--ink-3)]">
-              کمیسیون و مالیات هر معامله از هر دو طرف گرفته می‌شود (فروش: فروشنده و خریدار؛ اجاره: مالک و مستاجر) و هر طرف جدا ثبت می‌شود؛
-              قیمت، کمیسیون و شیرینی هر معامله را مدیر در همین‌جا نهایی می‌کند؛ تا پیش از تسویه قابل ویرایش است و پس از تسویه قفل می‌شود. سهم‌بندی
-              (دفتر، مشاوران و تعاون) روی جمع خالص (کمیسیون دو طرف و شیرینی منهای تخفیف) انجام می‌شود و هر سهم جداگانه تسویه می‌شود؛
-              مبلغ هر سهم به کمیسیون و شیرینی تفکیک می‌شود.
-            </p>
-          </Card>
+          <CommissionsTab
+            tab={tab}
+            commissions={commissions}
+            unpaid={unpaid}
+            isOwner={isOwner}
+            paidFilter={paidFilter}
+            setPaidFilter={setPaidFilter}
+            settlingId={settlingId}
+            toggleSettle={toggleSettle}
+            openEdit={openEdit}
+            setPreviewDeal={setPreviewDeal}
+            taxRate={taxRate}
+            shareSettlingId={shareSettlingId}
+            toggleShareSettle={toggleShareSettle}
+          />
         )}
 
         {tab === "cashbox" && isOwner && (
-          <>
-            <Card>
-              <CardHeader><CardTitle>ثبت ورودی / خروجی صندوق</CardTitle></CardHeader>
-              <form onSubmit={submitEntry} className="space-y-3">
-                <div className="flex gap-2">
-                  <Button type="button" size="sm" variant={entryType === "IN" ? "primary" : "outline"} onClick={() => setEntryType("IN")}>
-                    ورودی
-                  </Button>
-                  <Button type="button" size="sm" variant={entryType === "OUT" ? "primary" : "outline"} onClick={() => setEntryType("OUT")}>
-                    خروجی
-                  </Button>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <label className="block text-[13px]">
-                    مبلغ (تومان)
-                    <NumberInput
-                      className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
-                      value={entryAmount}
-                      onChange={(e) => setEntryAmount(e.target.value)}
-                      placeholder="مثلاً ۵۰۰۰۰۰۰"
-                      required
-                    />
-                  </label>
-                  <label className="block text-[13px]">
-                    عنوان
-                    <input
-                      className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
-                      value={entryTitle}
-                      onChange={(e) => setEntryTitle(convertEventDigitsToFa(e.target))}
-                      placeholder="مثلاً دریافت کمیسیون معامله…"
-                      required
-                    />
-                  </label>
-                  <label className="block text-[13px]">
-                    تاریخ (اختیاری — پیش‌فرض امروز)
-                    <input
-                      className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
-                      inputMode="numeric"
-                      dir="ltr"
-                      value={toFaDigits(entryDate)}
-                      onChange={(e) => {
-                        setEntryDate(toEnDigits(e.target.value).replace(/[^0-9/]/g, ""));
-                        setEntryDateError("");
-                      }}
-                      placeholder="۱۴۰۵/۰۸/۲۵"
-                    />
-                    {entryDateError && <span className="mt-1 block text-[12px] text-red-600">{entryDateError}</span>}
-                  </label>
-                </div>
-                <label className="block text-[13px]">
-                  توضیح (اختیاری)
-                  <input
-                    className="mt-1 w-full rounded-[10px] border border-[var(--line)] px-3 py-2 text-[14px]"
-                    value={entryNote}
-                    onChange={(e) => setEntryNote(convertEventDigitsToFa(e.target))}
-                  />
-                </label>
-                <Button type="submit" disabled={savingEntry}>
-                  {savingEntry ? "در حال ثبت…" : "ثبت در صندوق"}
-                </Button>
-              </form>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>گردش صندوق {cashbox ? `— موجودی: ${formatToman(cashbox.balance)}` : ""}</CardTitle>
-              </CardHeader>
-              {tabLoading && !cashbox ? (
-                <PageSkeleton rows={3} />
-              ) : cashbox && cashbox.entries.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-zinc-500 text-[12px]">
-                        <th className="py-2 text-right">بابت</th>
-                        <th className="py-2 text-right">معامله</th>
-                        <th className="py-2 text-right">مبدا / مقصد</th>
-                        <th className="py-2">نوع</th>
-                        <th className="py-2">مبلغ</th>
-                        <th className="py-2">تاریخ</th>
-                        <th className="py-2 text-right">ثبت‌کننده</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {cashbox.entries.map((e) => (
-                        <tr key={e.id} className="border-b last:border-0">
-                          <td className="py-2.5 pl-2 text-right">
-                            <div className="font-medium">{e.purpose}</div>
-                            {e.note && <div className="text-[12px] text-[var(--ink-3)]">{e.note}</div>}
-                          </td>
-                          <td className="py-2.5 pl-2 text-right">
-                            {e.dealTitle ? (
-                              <div>{e.dealCode ? `${toFaDigits(e.dealCode)} — ` : ""}{e.dealTitle}</div>
-                            ) : (
-                              <span className="text-zinc-400">—</span>
-                            )}
-                          </td>
-                          <td className="py-2.5 pl-2 text-right">
-                            {e.personName ?? <span className="text-zinc-400">—</span>}
-                          </td>
-                          <td className="py-2.5 text-center">
-                            <span className={e.type === "IN" ? "text-emerald-600 font-bold" : "text-red-600 font-bold"}>
-                              {e.type === "IN" ? "ورودی" : "خروجی"}
-                            </span>
-                          </td>
-                          <td className="py-2.5 text-center font-bold">{formatToman(e.amount)}</td>
-                          <td className="py-2.5 text-center">{formatDate(e.occurredAt)}</td>
-                          <td className="py-2.5 text-right">{e.createdBy.name}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="text-sm text-[var(--ink-3)]">هنوز ورودی یا خروجی‌ای در صندوق ثبت نشده است — صندوق از صفر شروع می‌شود.</p>
-              )}
-              {cashbox?.truncated && (
-                <div className="mt-3 flex justify-center">
-                  <Button variant="outline" size="sm" onClick={() => void loadMoreCashbox()} disabled={cashboxLoadingMore}>
-                    {cashboxLoadingMore
-                      ? "در حال بارگذاری…"
-                      : `نمایش بیشتر (${toFaDigits(String(cashbox.entries.length))} از ${toFaDigits(String(cashbox.total ?? cashbox.entries.length))})`}
-                  </Button>
-                </div>
-              )}
-            </Card>
-          </>
+          <CashboxTab
+            cashbox={cashbox}
+            tabLoading={tabLoading}
+            entryType={entryType}
+            setEntryType={setEntryType}
+            entryAmount={entryAmount}
+            setEntryAmount={setEntryAmount}
+            entryTitle={entryTitle}
+            setEntryTitle={setEntryTitle}
+            entryDate={entryDate}
+            setEntryDate={setEntryDate}
+            entryDateError={entryDateError}
+            setEntryDateError={setEntryDateError}
+            entryNote={entryNote}
+            setEntryNote={setEntryNote}
+            savingEntry={savingEntry}
+            submitEntry={submitEntry}
+            loadMoreCashbox={loadMoreCashbox}
+            cashboxLoadingMore={cashboxLoadingMore}
+          />
         )}
 
-        {tab === "agents" && isOwner && (
-          <Card>
-            <CardHeader><CardTitle>گزارش مشاوران — کمیسیون و فروش</CardTitle></CardHeader>
-            {tabLoading && !agents ? (
-              <PageSkeleton rows={3} />
-            ) : agents ? (
-              <>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-zinc-500 text-[12px]">
-                      <th className="py-2 text-right">مشاور</th>
-                      <th className="py-2">قرارداد قطعی</th>
-                      <th className="py-2">حجم فروش قطعی</th>
-                      <th className="py-2">مجموع کمیسیون</th>
-                      <th className="py-2">پرداخت‌شده</th>
-                      <th className="py-2">پرداخت‌نشده</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {agents.users.map((u) => (
-                      <tr key={u.id} className="border-b last:border-0">
-                        <td className="py-2.5 pr-2 font-medium text-right">{u.name} {u.role === "OWNER" ? "(مدیر)" : ""}</td>
-                        <td className="text-center">{toFaDigits(String(u.dealsCompleted))}</td>
-                        <td className="text-center">{formatToman(u.saleVolume)}</td>
-                        <td className="text-center font-bold">
-                          {formatToman(u.commissionTotal)}
-                          <span className="block text-[11px] font-normal text-[var(--ink-3)]">
-                            کمیسیون {formatToman(u.commissionPart)} · شیرینی {formatToman(u.shiriniPart)}
-                          </span>
-                        </td>
-                        <td className="text-center text-emerald-600">{formatToman(u.commissionPaid)}</td>
-                        <td className="text-center">
-                          <span className={BigInt(u.commissionUnpaid) > BigInt(0) ? "text-red-600 font-bold" : ""}>{formatToman(u.commissionUnpaid)}</span>
-                        </td>
-                      </tr>
-                    ))}
-                    <tr className="font-bold bg-[var(--paper-2)]">
-                      <td className="py-2.5 pr-2 text-right">جمع کل</td>
-                      <td className="text-center">{toFaDigits(String(agents.totals.dealsCompleted))}</td>
-                      <td className="text-center">{formatToman(agents.totals.saleVolume)}</td>
-                      <td className="text-center">
-                        {formatToman(agents.totals.commissionTotal)}
-                        <span className="block text-[11px] font-normal text-[var(--ink-3)]">
-                          کمیسیون {formatToman(agents.totals.commissionPart)} · شیرینی {formatToman(agents.totals.shiriniPart)}
-                        </span>
-                      </td>
-                      <td className="text-center">{formatToman(agents.totals.commissionPaid)}</td>
-                      <td className="text-center">{formatToman(agents.totals.commissionUnpaid)}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <p className="mt-3 text-[12px] text-[var(--ink-3)]">
-                سهم دفتر: {formatToman(agents.totals.officeTotal)} (کمیسیون {formatToman(agents.totals.officeCommissionTotal)} · شیرینی{" "}
-                {formatToman(agents.totals.officeShiriniTotal)}) · تعاون (بیرونی): {formatToman(agents.totals.externalTotal)} (کمیسیون{" "}
-                {formatToman(agents.totals.externalCommissionTotal)} · شیرینی {formatToman(agents.totals.externalShiriniTotal)}) · جمع کل درآمد (کمیسیون +{" "}
-                شیرینی − تخفیف): {formatToman(agents.totals.commissionGrandTotal)} (کمیسیون {formatToman(agents.totals.grandTotalCommission)} · شیرینی{" "}
-                {formatToman(agents.totals.grandTotalShirini)})
-              </p>
-              </>
-            ) : null}
-          </Card>
-        )}
+        {tab === "agents" && isOwner && <AgentsTab agents={agents} tabLoading={tabLoading} />}
 
         {editingDeal && (
           <Modal
@@ -1936,112 +1254,7 @@ export default function AccountingPage() {
         )}
 
         {previewDeal && (
-          <Modal onClose={() => setPreviewDeal(null)} ariaLabel="جزئیات کمیسیون">
-            <h3 className="text-[15px] font-extrabold">جزئیات کمیسیون</h3>
-            <p className="mt-1 text-[12px] text-[var(--ink-3)]">
-              {previewDeal.property.title} · {previewDeal.customer.name} · {DEAL_TYPE[previewDeal.property.dealType] ?? previewDeal.property.dealType}
-            </p>
-            {!dealHasIncome(previewDeal) ? (
-              <p className="mt-4 text-[13px] text-[var(--ink-3)]">برای این معامله هنوز کمیسیون تعیین نشده است.</p>
-            ) : (
-              <div className="mt-4 rounded-[12px] border border-[var(--line)] bg-[var(--paper-2)] p-3 text-[13px] space-y-1">
-                <div>
-                  قیمت معامله:{" "}
-                  {previewDeal.property.dealType === "SALE"
-                    ? formatToman(previewDeal.dealSalePriceToman)
-                    : `${formatToman(previewDeal.dealDepositToman)} · اجاره ماهانه ${formatToman(previewDeal.dealMonthlyRentToman)}`}
-                </div>
-                {previewHasSides ? (
-                  <>
-                    <div>
-                      کمیسیون {sideLabels(previewDeal.property.dealType).seller}
-                      {previewDeal.sellerCommissionPercent != null ? ` (${toFaDigits(String(previewDeal.sellerCommissionPercent))}٪)` : ""}:{" "}
-                      {formatToman(previewSellerCommission)} · مالیات: {formatToman(previewSellerVat)}
-                    </div>
-                    <div>
-                      کمیسیون {sideLabels(previewDeal.property.dealType).buyer}
-                      {previewDeal.buyerCommissionPercent != null ? ` (${toFaDigits(String(previewDeal.buyerCommissionPercent))}٪)` : ""}:{" "}
-                      {formatToman(previewBuyerCommission)} · مالیات: {formatToman(previewBuyerVat)}
-                    </div>
-                    {previewSellerShirini > 0 && (
-                      <div>شیرینی {sideLabels(previewDeal.property.dealType).seller}: {formatToman(previewDeal.sellerShiriniToman)}</div>
-                    )}
-                    {previewBuyerShirini > 0 && (
-                      <div>شیرینی {sideLabels(previewDeal.property.dealType).buyer}: {formatToman(previewDeal.buyerShiriniToman)}</div>
-                    )}
-                    {previewSellerDiscount > 0 && (
-                      <div>تخفیف {sideLabels(previewDeal.property.dealType).seller}: {formatToman(previewDeal.sellerDiscountToman)}</div>
-                    )}
-                    {previewBuyerDiscount > 0 && (
-                      <div>تخفیف {sideLabels(previewDeal.property.dealType).buyer}: {formatToman(previewDeal.buyerDiscountToman)}</div>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <div>
-                      کمیسیون{previewDeal.commissionPercent != null ? ` (${toFaDigits(String(previewDeal.commissionPercent))}٪)` : ""}:{" "}
-                      {formatToman(previewDeal.commissionToman)}
-                    </div>
-                    {previewSellerShirini > 0 && (
-                      <div>شیرینی {sideLabels(previewDeal.property.dealType).seller}: {formatToman(previewDeal.sellerShiriniToman)}</div>
-                    )}
-                    {previewBuyerShirini > 0 && (
-                      <div>شیرینی {sideLabels(previewDeal.property.dealType).buyer}: {formatToman(previewDeal.buyerShiriniToman)}</div>
-                    )}
-                    {previewDiscountTotal > 0 && <div>تخفیف: {formatToman(previewDiscountTotal)}</div>}
-                  </>
-                )}
-                <div>مالیات ارزش افزوده ({toFaDigits(String(previewTaxRate))}٪ روی کمیسیون): {formatToman(previewTax)}</div>
-                <div className="font-bold">جمع دریافتی از مشتری (با مالیات): {formatToman(previewTotal)}</div>
-                {previewHasSides && (
-                  <>
-                    <div>دریافتی از {sideLabels(previewDeal.property.dealType).seller}: {formatToman(previewSellerReceived)}</div>
-                    <div>دریافتی از {sideLabels(previewDeal.property.dealType).buyer}: {formatToman(previewBuyerReceived)}</div>
-                  </>
-                )}
-                <div>
-                  دریافتی: {formatToman(previewReceived)} {previewDeal.commissionPaid ? "· دریافت شد" : "· پرداخت‌نشده"}
-                </div>
-                <div className={previewOutstanding > 0 ? "font-bold text-red-600" : ""}>مانده: {formatToman(previewOutstanding)}</div>
-              </div>
-            )}
-            {/* سهم‌بندی — فقط مدیر؛ مثل جدول: دو درصد جدا (کمیسیون و شیرینی) با مبلغ هر بخش */}
-            {dealHasIncome(previewDeal) && previewDeal.shares.length > 0 && (
-              <div className="mt-3 rounded-[12px] border border-[var(--line)] bg-[var(--paper-2)] p-3 text-[13px] space-y-1">
-                <b>سهم‌بندی</b>
-                {previewDeal.shares.some((s) => s.virtual) ? (
-                  <div className="text-[var(--ink-3)]">تقسیم نشده — {previewDeal.shares[0]?.name} ۱۰۰٪</div>
-                ) : (
-                  <>
-                    {previewDeal.officeAmount != null && previewDeal.officePct != null && (
-                      <div>
-                        دفتر {toFaDigits(String(previewDeal.officePct))}٪ کمیسیون ·{" "}
-                        {toFaDigits(String(previewDeal.officeShiriniPct ?? previewDeal.officePct))}٪ شیرینی · {formatToman(previewDeal.officeAmount)}
-                        <span className="block text-[11px] text-[var(--ink-3)]">
-                          کمیسیون {formatToman(previewDeal.officeCommissionAmount)} · شیرینی {formatToman(previewDeal.officeShiriniAmount)}
-                        </span>
-                      </div>
-                    )}
-                    {previewDeal.shares.map((s) => (
-                      <div key={s.id ?? s.name}>
-                        {s.isExternal ? `تعاون: ${s.name}` : s.name} {toFaDigits(String(s.pct))}٪ کمیسیون · {toFaDigits(String(s.shiriniPct))}٪ شیرینی ·{" "}
-                        {formatToman(s.amount)}
-                        {s.settled ? " · تسویه شد" : ""}
-                        <span className="block text-[11px] text-[var(--ink-3)]">
-                          کمیسیون {formatToman(s.commissionAmount)} · شیرینی {formatToman(s.shiriniAmount)}
-                        </span>
-                      </div>
-                    ))}
-                  </>
-                )}
-              </div>
-            )}
-            <div className="flex gap-2 pt-3">
-              <Button type="button" variant="ghost" onClick={() => setPreviewDeal(null)}>
-                بستن
-              </Button>
-            </div>
-          </Modal>
+          <CommissionPreviewModal previewDeal={previewDeal} taxRate={taxRate} onClose={() => setPreviewDeal(null)} />
         )}
       </div>
     </div>
