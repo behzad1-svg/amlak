@@ -202,6 +202,8 @@ model User {
   learnedOfficeIps LearnedOfficeIp[]
   notes          Note[]
   contractsCreated Contract[] @relation("ContractCreatedBy")
+  contractsArchived Contract[] @relation("ContractArchivedBy")
+  contractsDeleted Contract[] @relation("ContractDeletedBy")
 }
 
 model Customer {
@@ -907,6 +909,15 @@ model Contract {
   reminded1mAt DateTime?
   createdById  String
   createdBy    User         @relation("ContractCreatedBy", fields: [createdById], references: [id])
+  // بایگانی: از فهرست اصلی بیرون می‌رود، در بخش بایگانی دیده و برگردانده
+  // می‌شود و یادآوری پایان اجاره‌اش تا وقتی بایگانی است متوقف است.
+  archivedAt   DateTime?
+  archivedById String?
+  archivedBy   User?        @relation("ContractArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+  // حذف نرم: فقط مدیر قرارداد؛ رکورد و Audit می‌مانند، در هیچ فهرستی دیده نمی‌شود.
+  deletedAt    DateTime?
+  deletedById  String?
+  deletedBy    User?        @relation("ContractDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
@@ -915,4 +926,7 @@ model Contract {
   @@index([customerAId])
   @@index([customerBId])
   @@index([propertyId])
+  @@index([createdById, archivedAt, deletedAt])
+  @@index([archivedById])
+  @@index([deletedById])
 }

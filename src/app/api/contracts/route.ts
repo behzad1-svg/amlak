@@ -6,17 +6,27 @@ import { CONTRACT_INCLUDE, parseContractPayload, requireContractAccess, validate
 
 export const dynamic = "force-dynamic";
 
-/** لیست قراردادهای ذخیره‌شده — فقط مدیر و مدیر قرارداد، و هر کس فقط قراردادهای خودش را می‌بیند. */
-export async function GET() {
+/**
+ * لیست قراردادهای ذخیره‌شده — فقط مدیر و مدیر قرارداد، و هر کس فقط
+ * قراردادهای خودش را می‌بیند. پیش‌فرض فهرست اصلی است (نه بایگانی، نه
+ * حذف‌شده)؛ با ?archived=1 بخش بایگانی برمی‌گردد. قرارداد حذف نرم‌شده
+ * در هیچ فهرستی نیست. canDelete فقط برای مدیر قرارداد true است.
+ */
+export async function GET(req: NextRequest) {
   const { error, status, session } = await requireContractAccess();
   if (error || !session) return NextResponse.json({ error }, { status });
+  const archived = req.nextUrl.searchParams.get("archived") === "1";
   const contracts = await prisma.contract.findMany({
-    where: { createdById: session.user.id },
+    where: {
+      createdById: session.user.id,
+      deletedAt: null,
+      archivedAt: archived ? { not: null } : null,
+    },
     include: CONTRACT_INCLUDE,
     orderBy: { updatedAt: "desc" },
     take: 200,
   });
-  return NextResponse.json({ contracts });
+  return NextResponse.json({ contracts, canDelete: Boolean(session.user.isContractManager) });
 }
 
 /** ذخیرهٔ قرارداد جدید؛ ساخت و Audit در یک تراکنش‌اند تا قرارداد بی‌رد ساخته نشود. */

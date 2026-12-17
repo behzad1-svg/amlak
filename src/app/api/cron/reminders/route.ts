@@ -144,6 +144,8 @@ export async function GET(req: NextRequest) {
   const rentContracts = await prisma.contract.findMany({
     where: {
       kind: "RENT",
+      archivedAt: null,
+      deletedAt: null,
       rentEndAt: { gt: now, lte: in60 },
       OR: [{ reminded2mAt: null }, { reminded1mAt: null }],
     },

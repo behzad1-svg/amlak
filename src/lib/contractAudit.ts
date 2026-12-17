@@ -17,6 +17,10 @@ export type ContractAuditSource = {
   customerBId: string | null;
   propertyId: string | null;
   rentEndAt: Date | null;
+  archivedAt?: Date | null;
+  archivedById?: string | null;
+  deletedAt?: Date | null;
+  deletedById?: string | null;
 };
 
 type FormValue = { v?: unknown; c?: unknown };
@@ -46,6 +50,10 @@ export function contractAuditSnapshot(c: ContractAuditSource): Record<string, un
     partyCountA: partyCount(c.data, "countA"),
     partyCountB: partyCount(c.data, "countB"),
     filledFieldCount: values.filter((x) => x && (x.v || x.c)).length,
+    archivedAt: c.archivedAt ? c.archivedAt.toISOString() : null,
+    archivedById: c.archivedById ?? null,
+    deletedAt: c.deletedAt ? c.deletedAt.toISOString() : null,
+    deletedById: c.deletedById ?? null,
   };
 }
 

@@ -306,7 +306,7 @@ type SavedContract = {
   customerA: { id: string; name: string; phone: string } | null;
   customerB: { id: string; name: string; phone: string } | null;
   property: { id: string; code: string | null; title: string; region: string; address: string | null } | null;
-  rentEndAt: string | null; createdAt: string; updatedAt: string;
+  rentEndAt: string | null; archivedAt: string | null; createdAt: string; updatedAt: string;
 };
 type PickedCustomer = { id: string; name: string; phone: string };
 type PickedProperty = { id: string; code: string | null; title: string; region: string; address: string | null };
@@ -379,9 +379,11 @@ export default function ContractsPreviewPage() {
   const [initialBeMojeb, setInitialBeMojeb] = useState<boolean[]>([]);
   const [formKey, setFormKey] = useState(0);
   const [saved, setSaved] = useState<SavedContract[]>([]);
+  const [archived, setArchived] = useState<SavedContract[]>([]);
+  const [canDelete, setCanDelete] = useState(false);
   const [savedQuery, setSavedQuery] = useState("");
   const [savedPage, setSavedPage] = useState(1);
-  const [view, setView] = useState<"form" | "list">("form");
+  const [view, setView] = useState<"form" | "list" | "archive">("form");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -397,20 +399,21 @@ export default function ContractsPreviewPage() {
   const labelA = tab === "rent" ? "موجر" : "فروشنده";
   const labelB = tab === "rent" ? "مستاجر" : "خریدار";
 
-  async function fetchSaved(): Promise<SavedContract[] | null> {
+  async function fetchContracts(archivedList: boolean): Promise<{ contracts: SavedContract[]; canDelete: boolean } | null> {
     try {
-      const r = await fetch("/api/contracts");
+      const r = await fetch(archivedList ? "/api/contracts?archived=1" : "/api/contracts");
       const j = await r.json().catch(() => null);
-      return r.ok && Array.isArray(j?.contracts) ? j.contracts : null;
+      return r.ok && Array.isArray(j?.contracts) ? { contracts: j.contracts, canDelete: Boolean(j.canDelete) } : null;
     } catch { return null; /* لیست خالی می‌ماند */ }
   }
   async function loadSaved() {
-    const contracts = await fetchSaved();
-    if (contracts) setSaved(contracts);
+    const [active, arch] = await Promise.all([fetchContracts(false), fetchContracts(true)]);
+    if (active) { setSaved(active.contracts); setCanDelete(active.canDelete); }
+    if (arch) setArchived(arch.contracts);
   }
   useEffect(() => {
     let cancelled = false;
-    fetchSaved().then((contracts) => { if (!cancelled && contracts) setSaved(contracts); });
+    fetchContracts(false).then((res) => { if (!cancelled && res) { setSaved(res.contracts); setCanDelete(res.canDelete); } });
     return () => { cancelled = true; };
   }, []);
 
@@ -589,7 +592,25 @@ export default function ContractsPreviewPage() {
       if (currentId === c.id) setCurrentId(null);
       setMsg("حذف شد.");
       loadSaved();
-    } else setMsg("حذف نشد؛ دوباره تلاش کن.");
+    } else {
+      const j = await r.json().catch(() => null);
+      setMsg(j?.error ?? "حذف نشد؛ دوباره تلاش کن.");
+    }
+  }
+
+  // بایگانی و برگرداندن: قرارداد بایگانی‌شده از فهرست اصلی بیرون می‌رود،
+  // در بخش بایگانی دیده می‌شود و یادآوری پایان اجاره‌اش متوقف است.
+  async function archiveContract(c: SavedContract, action: "archive" | "restore") {
+    const r = await fetch(`/api/contracts/${c.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
+    if (r.ok) {
+      if (action === "archive" && currentId === c.id) setCurrentId(null);
+      setMsg(action === "archive" ? "قرارداد بایگانی شد." : "قرارداد از بایگانی برگشت.");
+      loadSaved();
+    } else setMsg(action === "archive" ? "بایگانی نشد؛ دوباره تلاش کن." : "برگرداندن نشد؛ دوباره تلاش کن.");
   }
 
   function newContract() {
@@ -651,6 +672,7 @@ export default function ContractsPreviewPage() {
       <div className="mb-4 flex flex-wrap gap-2 print:hidden">
         <button type="button" onClick={() => setView("form")} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (view === "form" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>نوشتن قرارداد</button>
         <button type="button" onClick={() => { setView("list"); loadSaved(); }} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (view === "list" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>قراردادهای ذخیره‌شده</button>
+        <button type="button" onClick={() => { setView("archive"); loadSaved(); }} className={"rounded-xl px-5 py-2.5 text-[14px] font-bold pressable " + (view === "archive" ? "bg-[var(--ink)] text-white" : "border border-[var(--line)] bg-white text-[var(--ink-2)]")}>بایگانی</button>
       </div>
 
       {view === "form" && (<>
@@ -688,10 +710,11 @@ export default function ContractsPreviewPage() {
       )}
       {msg && <div className="mb-4 rounded-xl border border-[var(--line)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--ink)] print:hidden">{msg}</div>}
       </>)}
-      {view === "list" && (
+      {(view === "list" || view === "archive") && (
         <div className="mb-5 rounded-2xl border border-[var(--line)] bg-white p-4 print:hidden">
+          {msg && <div className="mb-3 rounded-xl border border-[var(--line)] bg-neutral-50 px-4 py-2.5 text-[13px] font-semibold text-[var(--ink)]">{msg}</div>}
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="text-[14px] font-bold text-[var(--ink)]">قراردادهای ذخیره‌شده ({saved.length.toLocaleString("fa-IR")})</span>
+            <span className="text-[14px] font-bold text-[var(--ink)]">{view === "archive" ? "بایگانی قراردادها" : "قراردادهای ذخیره‌شده"} ({(view === "archive" ? archived : saved).length.toLocaleString("fa-IR")})</span>
             <input value={savedQuery} onChange={(e) => { setSavedQuery(convertEventDigitsToFa(e.target)); setSavedPage(1); }} placeholder="جستجو با اسم طرفین یا ملک…" className="w-56 rounded-lg border border-[var(--line)] px-3 py-1.5 text-[13px] outline-none" />
             <span className="flex items-center gap-1 text-[13px]">از تاریخ <input value={dateFrom} onChange={(e) => { setDateFrom(convertEventDigitsToFa(e.target)); setSavedPage(1); }} placeholder="۱۴۰۵/۰۹/۰۱" className="w-28 rounded-lg border border-[var(--line)] px-2 py-1.5 text-center text-[13px] outline-none" /></span>
             <span className="flex items-center gap-1 text-[13px]">تا تاریخ <input value={dateTo} onChange={(e) => { setDateTo(convertEventDigitsToFa(e.target)); setSavedPage(1); }} placeholder="۱۴۰۵/۰۹/۳۰" className="w-28 rounded-lg border border-[var(--line)] px-2 py-1.5 text-center text-[13px] outline-none" /></span>
@@ -703,14 +726,14 @@ export default function ContractsPreviewPage() {
             const toN = dateTo ? toNum(dateTo) : 99999999;
             const jalaliNum = (iso: string) => { const parts = new Intl.DateTimeFormat("en-u-ca-persian-nu-latn", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(iso)); const g = (t: string) => parts.find((x) => x.type === t)?.value ?? "0"; return Number(g("year")) * 10000 + Number(g("month")) * 100 + Number(g("day")); };
             const qNorm = normalizeDigitsForSearch(q);
-            const filtered = saved.filter((c) => (!q || [c.partyAName, c.partyBName, c.property?.title, c.property?.code].some((x) => x != null && normalizeDigitsForSearch(x).includes(qNorm))) && jalaliNum(c.updatedAt) >= fromN && jalaliNum(c.updatedAt) <= toN);
+            const filtered = (view === "archive" ? archived : saved).filter((c) => (!q || [c.partyAName, c.partyBName, c.property?.title, c.property?.code].some((x) => x != null && normalizeDigitsForSearch(x).includes(qNorm))) && jalaliNum(c.updatedAt) >= fromN && jalaliNum(c.updatedAt) <= toN);
             const perPage = 10;
             const pages = Math.max(1, Math.ceil(filtered.length / perPage));
             const page = Math.min(savedPage, pages);
             const rows = filtered.slice((page - 1) * perPage, page * perPage);
             return (<>
           <div className="divide-y divide-neutral-100">
-            {rows.length === 0 && <div className="py-3 text-[13px] text-[var(--ink-3)]">قراردادی با این جستجو پیدا نشد.</div>}
+            {rows.length === 0 && <div className="py-3 text-[13px] text-[var(--ink-3)]">{view === "archive" ? "قرارداد بایگانی‌شده‌ای با این جستجو پیدا نشد." : "قراردادی با این جستجو پیدا نشد."}</div>}
             {rows.map((c) => (
               <div key={c.id} className="flex flex-wrap items-center gap-2 py-2 text-[13px]">
                 <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-bold">{c.kind === "RENT" ? "اجاره‌نامه" : "مبایعه‌نامه"}</span>
@@ -718,9 +741,13 @@ export default function ContractsPreviewPage() {
                 {c.property && <span className="text-[var(--ink-3)]">ملک: {faDigits(c.property.code ?? "")} {c.property.title}</span>}
                 {c.kind === "RENT" && c.rentEndAt && <span className="text-amber-700">پایان اجاره: {faDateShort(c.rentEndAt)}</span>}
                 <span className="text-[var(--ink-3)]">{faDateShort(c.updatedAt)}</span>
-                <span className="mr-auto flex gap-2">
-                  <button type="button" onClick={() => { openContract(c); setView("form"); }} className="rounded-lg border border-[var(--line)] px-3 py-1 font-bold text-[var(--ink-2)]">باز کردن</button>
-                  <HoldToConfirm label="حذف" onConfirm={() => deleteContract(c)} ariaLabel={`حذف قرارداد ${c.partyAName ?? ""} — برای تأیید نگه دارید`} className="rounded-lg border border-red-200 px-3 py-1 font-bold text-red-600" />
+                {view === "archive" && c.archivedAt && <span className="text-[var(--ink-3)]">بایگانی: {faDateShort(c.archivedAt)}</span>}
+                <span className="mr-auto flex flex-wrap gap-2">
+                  {view === "list" && <button type="button" onClick={() => { openContract(c); setView("form"); }} className="rounded-lg border border-[var(--line)] px-3 py-1 font-bold text-[var(--ink-2)]">باز کردن</button>}
+                  {view === "list"
+                    ? <button type="button" onClick={() => archiveContract(c, "archive")} className="rounded-lg border border-[var(--line)] px-3 py-1 font-bold text-[var(--ink-2)]">بایگانی</button>
+                    : <button type="button" onClick={() => archiveContract(c, "restore")} className="rounded-lg border border-emerald-200 px-3 py-1 font-bold text-emerald-700">برگرداندن</button>}
+                  {canDelete && <HoldToConfirm label="حذف" onConfirm={() => deleteContract(c)} ariaLabel={`حذف قرارداد ${c.partyAName ?? ""} — برای تأیید نگه دارید`} className="rounded-lg border border-red-200 px-3 py-1 font-bold text-red-600" />}
                 </span>
               </div>
             ))}

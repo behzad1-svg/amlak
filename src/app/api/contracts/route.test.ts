@@ -7,6 +7,9 @@ const prismaMock = vi.hoisted(() => ({
   contract: { create: vi.fn(), update: vi.fn(), delete: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
   $transaction: vi.fn(),
 }));
+const sessionMock = vi.hoisted(() => ({
+  user: { id: "u-owner", role: "OWNER", isContractManager: true } as { id: string; role: string; isContractManager?: boolean },
+}));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 
 const auditMock = vi.hoisted(() => ({ createAuditLog: vi.fn<(arg: unknown) => Promise<void>>(async () => undefined) }));
@@ -17,7 +20,7 @@ vi.mock("@/lib/contracts", () => ({
   requireContractAccess: async () => ({
     error: null,
     status: 200,
-    session: { user: { id: "u-owner", role: "OWNER" } },
+    session: { user: sessionMock.user },
   }),
   parseContractPayload: (body: Record<string, unknown>) => ({
     payload: {
@@ -34,8 +37,8 @@ vi.mock("@/lib/contracts", () => ({
   validateContractReferences: async () => null,
 }));
 
-import { POST } from "./route";
-import { PUT, DELETE } from "./[id]/route";
+import { GET, POST } from "./route";
+import { PUT, PATCH, DELETE } from "./[id]/route";
 
 const existing = {
   id: "ct1",
@@ -47,6 +50,10 @@ const existing = {
   customerBId: null,
   propertyId: null,
   rentEndAt: null,
+  archivedAt: null,
+  archivedById: null,
+  deletedAt: null,
+  deletedById: null,
 };
 
 function req(method: string, body: Record<string, unknown> = {}) {
@@ -63,6 +70,7 @@ describe("Audit قراردادها", () => {
     vi.clearAllMocks();
     prismaMock.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(prismaMock));
     auditMock.createAuditLog.mockResolvedValue(undefined);
+    sessionMock.user = { id: "u-owner", role: "OWNER", isContractManager: true };
   });
 
   it("ساخت: قرارداد و Audit CONTRACT_CREATED در یک تراکنش، بدون مقدار فرم", async () => {
@@ -96,21 +104,76 @@ describe("Audit قراردادها", () => {
     expect(arg.newValue.partyBName).toBe("مستاجر تازه");
   });
 
-  it("حذف: Audit CONTRACT_DELETED با snapshot قبلی، داخل تراکنش", async () => {
+  it("حذف نرم مدیر قرارداد: update با deletedAt، بدون حذف فیزیکی، Audit داخل تراکنش", async () => {
     prismaMock.contract.findFirst.mockResolvedValue(existing);
-    prismaMock.contract.delete.mockResolvedValue(existing);
+    prismaMock.contract.update.mockResolvedValue({ ...existing, deletedAt: new Date(), deletedById: "u-owner" });
     const res = await DELETE(req("DELETE"), ctx);
     expect(res.status).toBe(200);
+    expect(prismaMock.contract.delete).not.toHaveBeenCalled();
+    const updateArg = prismaMock.contract.update.mock.calls[0][0] as { data: Record<string, unknown> };
+    expect(updateArg.data.deletedAt).toBeInstanceOf(Date);
+    expect(updateArg.data.deletedById).toBe("u-owner");
     expect(auditMock.createAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({ action: "CONTRACT_DELETED", entityId: "ct1", client: prismaMock })
     );
   });
 
-  it("شکست Audit در حذف، خطا را برمی‌گرداند (تراکنش برمی‌گردد)", async () => {
+  it("حذف برای غیر مدیر قرارداد ممنوع است، حتی قرارداد خودش", async () => {
+    sessionMock.user = { id: "u-owner", role: "OWNER", isContractManager: false };
+    const res = await DELETE(req("DELETE"), ctx);
+    expect(res.status).toBe(403);
+    expect(prismaMock.contract.update).not.toHaveBeenCalled();
+    expect(prismaMock.contract.delete).not.toHaveBeenCalled();
+    expect(auditMock.createAuditLog).not.toHaveBeenCalled();
+  });
+
+  it("شکست Audit در حذف نرم، خطا را برمی‌گرداند (تراکنش برمی‌گردد)", async () => {
     prismaMock.contract.findFirst.mockResolvedValue(existing);
-    prismaMock.contract.delete.mockResolvedValue(existing);
+    prismaMock.contract.update.mockResolvedValue({ ...existing, deletedAt: new Date(), deletedById: "u-owner" });
     auditMock.createAuditLog.mockRejectedValue(new Error("audit down"));
     await expect(DELETE(req("DELETE"), ctx)).rejects.toThrow("audit down");
+  });
+
+  it("بایگانی: archivedAt و انجام‌دهنده ثبت و Audit CONTRACT_ARCHIVED نوشته می‌شود", async () => {
+    prismaMock.contract.findFirst.mockResolvedValue(existing);
+    prismaMock.contract.update.mockResolvedValue({ ...existing, archivedAt: new Date(), archivedById: "u-owner" });
+    const res = await PATCH(req("PATCH", { action: "archive" }), ctx);
+    expect(res.status).toBe(200);
+    const findArg = prismaMock.contract.findFirst.mock.calls[0][0] as { where: Record<string, unknown> };
+    expect(findArg.where).toMatchObject({ createdById: "u-owner", deletedAt: null, archivedAt: null });
+    const updateArg = prismaMock.contract.update.mock.calls[0][0] as { data: Record<string, unknown> };
+    expect(updateArg.data.archivedAt).toBeInstanceOf(Date);
+    expect(updateArg.data.archivedById).toBe("u-owner");
+    expect(auditMock.createAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "CONTRACT_ARCHIVED", entityId: "ct1", client: prismaMock })
+    );
+  });
+
+  it("برگرداندن از بایگانی: archivedAt پاک و Audit CONTRACT_RESTORED نوشته می‌شود", async () => {
+    prismaMock.contract.findFirst.mockResolvedValue({ ...existing, archivedAt: new Date(), archivedById: "u-owner" });
+    prismaMock.contract.update.mockResolvedValue(existing);
+    const res = await PATCH(req("PATCH", { action: "restore" }), ctx);
+    expect(res.status).toBe(200);
+    const findArg = prismaMock.contract.findFirst.mock.calls[0][0] as { where: Record<string, unknown> };
+    expect(findArg.where.archivedAt).toEqual({ not: null });
+    const updateArg = prismaMock.contract.update.mock.calls[0][0] as { data: Record<string, unknown> };
+    expect(updateArg.data).toEqual({ archivedAt: null, archivedById: null });
+    expect(auditMock.createAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "CONTRACT_RESTORED", entityId: "ct1", client: prismaMock })
+    );
+  });
+
+  it("فهرست اصلی بایگانی و حذف‌شده را ندارد؛ فهرست بایگانی فقط بایگانی‌هاست", async () => {
+    prismaMock.contract.findMany.mockResolvedValue([]);
+    const res = await GET(new NextRequest("http://localhost/api/contracts"));
+    expect(res.status).toBe(200);
+    let arg = prismaMock.contract.findMany.mock.calls[0][0] as { where: Record<string, unknown> };
+    expect(arg.where).toMatchObject({ createdById: "u-owner", deletedAt: null, archivedAt: null });
+    const body = await res.json();
+    expect(body.canDelete).toBe(true);
+    await GET(new NextRequest("http://localhost/api/contracts?archived=1"));
+    arg = prismaMock.contract.findMany.mock.calls[1][0] as { where: Record<string, unknown> };
+    expect(arg.where).toMatchObject({ createdById: "u-owner", deletedAt: null, archivedAt: { not: null } });
   });
 
   it("قرارداد دیگران پیدا نمی‌شود و Audit هم ثبت نمی‌شود", async () => {
