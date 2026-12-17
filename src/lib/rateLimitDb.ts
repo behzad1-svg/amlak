@@ -124,15 +124,16 @@ async function upsertRateLimitHit(
     // در پنجرهٔ منقضی شمارش از ۱ شروع می‌شود — دو درخواست هم‌زمان دیگر
     // نمی‌توانند هر دو پنجرهٔ تازه با تعداد ۱ بسازند و یک ضربه گم شود.
     const threshold = new Date(now.getTime() - windowMs);
+    // ستون‌ها timestamp بدون منطقه‌اند؛ زمان صریح UTC نوشته می‌شود تا تبدیل منطقهٔ نشست دیتابیس پنجره و زمان تلاش دوباره را جابه‌جا نکند
     const rows = await prisma.$queryRaw<{ count: number; windowStart: Date }[]>`
       INSERT INTO "RateLimitHit" ("key", "windowStart", "count", "updatedAt")
-      VALUES (${key}, ${now}, 1, ${now})
+      VALUES (${key}, ${now}::timestamptz AT TIME ZONE 'UTC', 1, ${now}::timestamptz AT TIME ZONE 'UTC')
       ON CONFLICT ("key") DO UPDATE SET
-        "count" = CASE WHEN "RateLimitHit"."windowStart" >= ${threshold}
+        "count" = CASE WHEN "RateLimitHit"."windowStart" >= ${threshold}::timestamptz AT TIME ZONE 'UTC'
           THEN "RateLimitHit"."count" + 1 ELSE 1 END,
-        "windowStart" = CASE WHEN "RateLimitHit"."windowStart" >= ${threshold}
-          THEN "RateLimitHit"."windowStart" ELSE ${now} END,
-        "updatedAt" = ${now}
+        "windowStart" = CASE WHEN "RateLimitHit"."windowStart" >= ${threshold}::timestamptz AT TIME ZONE 'UTC'
+          THEN "RateLimitHit"."windowStart" ELSE ${now}::timestamptz AT TIME ZONE 'UTC' END,
+        "updatedAt" = ${now}::timestamptz AT TIME ZONE 'UTC'
       RETURNING "count", "windowStart"
     `;
     if (rows[0]) return { count: rows[0].count, windowStart: new Date(rows[0].windowStart) };
