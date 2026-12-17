@@ -90,6 +90,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
   const d = parsed.data;
+
+  // محافظ هم‌زمانی: اگر معامله از وقتی کاربر آن را دیده عوض شده، ذخیره
+  // متوقف می‌شود و مقدار تازه برمی‌گردد.
+  const expectedUpdatedAt = d.expectedUpdatedAt ? new Date(d.expectedUpdatedAt) : null;
+  if (expectedUpdatedAt && existing.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+    return NextResponse.json(
+      {
+        error: "این معامله در این فاصله توسط کاربر دیگری تغییر کرده است؛ مقدار تازه را ببینید و دوباره ذخیره کنید",
+        code: "CONFLICT",
+        current: serializeBigInt(existing),
+      },
+      { status: 409 }
+    );
+  }
   // قطعی‌کردن، لغوکردن و تغییر قیمت فقط مدیر و مشاور معامله؛ سهم‌دار
   // فقط‌خواندنی است و مشاور مشتری منتقل‌شده فقط ویرایش عادی دارد.
   const wantsStatusOrPrice =
@@ -565,8 +579,24 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     data.taxRatePct = await getTaxRatePct();
   }
 
-  const deal = await prisma.$transaction(async (tx) => {
-    const updated = await tx.deal.update({ where: { id }, data });
+  let deal;
+  try {
+    deal = await prisma.$transaction(async (tx) => {
+    // به‌روزرسانی شرطی و اتمیک روی وضعیت خوانده‌شده (و نسخه دیده‌شده اگر
+    // فرستاده شده): دو نهایی‌کردن هم‌زمان فقط یکی برنده می‌شود و دومی
+    // تعارض می‌گیرد، پس کمیسیون/تسویه دوبار ساخته نمی‌شود.
+    const res = await tx.deal.updateMany({
+      where: {
+        id,
+        status: existing.status,
+        ...(expectedUpdatedAt ? { updatedAt: expectedUpdatedAt } : {}),
+      },
+      data,
+    });
+    if (res.count === 0) {
+      throw Object.assign(new Error("DEAL_CONFLICT"), { code: "DEAL_CONFLICT" });
+    }
+    const updated = await tx.deal.findUniqueOrThrow({ where: { id } });
 
     // سهم‌بندی تازه جایگزین سهم‌های قبلی می‌شود (سهم تسویه‌شده‌ای نیست — بالاتر قفل شده)
     if (shareRows) {
@@ -638,7 +668,25 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     });
 
     return updated;
-  });
+    });
+  } catch (e) {
+    if ((e as { code?: string }).code === "DEAL_CONFLICT") {
+      const fresh = await prisma.deal.findUnique({
+        where: { id },
+        include: { property: true, customer: true, shares: true },
+      });
+      if (!fresh) return NextResponse.json({ error: "یافت نشد" }, { status: 404 });
+      return NextResponse.json(
+        {
+          error: "این معامله در این فاصله توسط کاربر دیگری تغییر کرده است؛ مقدار تازه را ببینید و دوباره ذخیره کنید",
+          code: "CONFLICT",
+          current: serializeBigInt(fresh),
+        },
+        { status: 409 }
+      );
+    }
+    throw e;
+  }
 
   return NextResponse.json(serializeBigInt(deal));
 }

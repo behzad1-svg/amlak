@@ -61,6 +61,7 @@ function dealRow() {
     customerId: "c1",
     propertyId: "p1",
     status: "PENDING",
+    updatedAt: new Date("2026-12-17T10:00:00.000Z"),
     customer: { id: "c1", name: "مشتری تست", phone: "09170000001" },
     property: { id: "p1", title: "ویلای تست", dealType: "SALE", region: "تنگک" },
     agent: { id: AGENT_A.id, name: "دانیال عباسی" },
@@ -228,10 +229,8 @@ describe("PATCH /api/deals/[id] — M2/m-12/m-13: هویت دریافتی و س�
     prismaMock.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
       fn({
         deal: {
-          update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
-            ...moneyDealRow(),
-            ...data,
-          })),
+          updateMany: vi.fn(async () => ({ count: 1 })),
+          findUniqueOrThrow: vi.fn(async () => moneyDealRow()),
         },
         dealShare: { deleteMany: vi.fn(), createMany: vi.fn() },
         property: { update: vi.fn() },
@@ -341,7 +340,8 @@ describe("PATCH /api/deals/[id] — قطعی/لغو/قیمت فقط مدیر و 
     prismaMock.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
       fn({
         deal: {
-          update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ ...row(), ...data })),
+          updateMany: vi.fn(async () => ({ count: 1 })),
+          findUniqueOrThrow: vi.fn(async () => row()),
           findFirst: vi.fn(async () => null),
         },
         dealShare: { deleteMany: vi.fn(), createMany: vi.fn() },
@@ -386,5 +386,67 @@ describe("PATCH /api/deals/[id] — قطعی/لغو/قیمت فقط مدیر و 
     setSession(OWNER);
     prismaMock.deal.findUnique.mockResolvedValue(row());
     expect((await patch({ status: "CANCELED" })).status).toBe(200);
+  });
+});
+
+describe("PATCH /api/deals/[id] — محافظ هم‌زمانی", () => {
+  function row(over: Record<string, unknown> = {}) {
+    return {
+      ...dealRow(),
+      commissionToman: null, commissionPercent: null,
+      sellerCommissionToman: null, sellerCommissionPercent: null,
+      buyerCommissionToman: null, buyerCommissionPercent: null,
+      sellerReceivedToman: null, buyerReceivedToman: null,
+      sellerDiscountToman: null, buyerDiscountToman: null,
+      sellerShiriniToman: null, buyerShiriniToman: null,
+      discountToman: null, taxRatePct: null,
+      dealSalePriceToman: BigInt(10_000_000_000),
+      dealDepositToman: null, dealMonthlyRentToman: null,
+      commissionPaid: false, contractAt: null, notes: null,
+      customer: { id: "c1", name: "مشتری تست", phone: "09170000001", assignedAgentId: "u-a", stage: "NEW" },
+      property: { id: "p1", title: "ویلای تست", dealType: "SALE", region: "تنگک", status: "ACTIVE" },
+      shares: [],
+      ...over,
+    };
+  }
+  function patch(body: Record<string, unknown>) {
+    return PATCH(
+      new NextRequest("http://localhost/api/deals/d1", { method: "PATCH", body: JSON.stringify(body) }),
+      { params: Promise.resolve({ id: "d1" }) }
+    );
+  }
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setSession(OWNER);
+    prismaMock.deal.findUnique.mockResolvedValue(row());
+    (prismaMock.deal as Record<string, unknown>).findFirst = vi.fn(async () => null);
+  });
+
+  it("نسخه دیده‌شده قدیمی است: ذخیره متوقف و مقدار تازه برمی‌گردد", async () => {
+    const res = await patch({ notes: "x", expectedUpdatedAt: "2026-12-17T09:00:00.000Z" });
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.code).toBe("CONFLICT");
+    expect(body.current.id).toBe("d1");
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("نهایی‌کردن هم‌زمان دوم: به‌روزرسانی شرطی صفر و تعارض ۴۰۹، بدون اثر جانبی", async () => {
+    const propertyUpdate = vi.fn();
+    prismaMock.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
+      fn({
+        deal: { updateMany: vi.fn(async () => ({ count: 0 })), findFirst: vi.fn(async () => null) },
+        dealShare: { deleteMany: vi.fn(), createMany: vi.fn() },
+        property: { update: propertyUpdate },
+        customer: { update: vi.fn() },
+      })
+    );
+    prismaMock.deal.findUnique
+      .mockResolvedValueOnce(row())
+      .mockResolvedValueOnce(row({ status: "COMPLETED" }));
+    const res = await patch({ status: "COMPLETED", expectedUpdatedAt: "2026-12-17T10:00:00.000Z" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).current.status).toBe("COMPLETED");
+    expect(propertyUpdate).not.toHaveBeenCalled();
   });
 });

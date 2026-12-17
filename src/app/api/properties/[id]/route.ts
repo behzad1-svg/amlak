@@ -221,7 +221,11 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params;
   const existing = await prisma.property.findUnique({ where: { id } });
   if (!existing || existing.deletedAt) return NextResponse.json({ error: "یافت نشد" }, { status: 404 });
-  await prisma.property.update({ where: { id }, data: { deletedAt: new Date() } });
+  const delRes = await prisma.property.updateMany({
+    where: { id, deletedAt: null },
+    data: { deletedAt: new Date() },
+  });
+  if (delRes.count === 0) return NextResponse.json({ error: "یافت نشد" }, { status: 404 });
   await createAuditLog({ actorId: session.user.id, action: "PROPERTY_DELETED", entityType: "Property", entityId: id });
   try {
     await deleteMatchNotificationsForSource(prisma as never, "property", id);

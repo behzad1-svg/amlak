@@ -146,7 +146,11 @@ export const customerCreateSchema = z.object({
   assignedAgentId: z.string().optional(),
 });
 
-export const customerUpdateSchema = customerCreateSchema.partial();
+export const customerUpdateSchema = customerCreateSchema.partial().extend({
+  /// محافظ هم‌زمانی: زمان آخرین تغییری که کاربر دیده است؛ اگر رکورد در این
+  /// فاصله عوض شده باشد ذخیره متوقف و مقدار تازه برگردانده می‌شود.
+  expectedUpdatedAt: z.string().datetime().optional(),
+});
 
 /// Phonebook (Didar-style): name + mobile required, like Didar's family-name rule.
 export const phonebookCreateSchema = z.object({
@@ -342,6 +346,8 @@ export const dealUpdateSchema = z.object({
   officePct: z.number().min(0, "سهم دفتر باید بین ۰ تا ۱۰۰ باشد").max(100, "سهم دفتر باید بین ۰ تا ۱۰۰ باشد").optional(),
   officeShiriniPct: z.number().min(0, "سهم دفتر از شیرینی باید بین ۰ تا ۱۰۰ باشد").max(100, "سهم دفتر از شیرینی باید بین ۰ تا ۱۰۰ باشد").optional(),
   shares: z.array(dealShareInputSchema).max(10, "حداکثر ۱۰ سهم").optional(),
+  /// محافظ هم‌زمانی: زمان آخرین تغییری که کاربر دیده است.
+  expectedUpdatedAt: z.string().datetime().optional(),
 });
 
 export const cashboxEntrySchema = z.object({

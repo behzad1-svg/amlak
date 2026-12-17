@@ -8,7 +8,7 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Modal } from "@/components/ui/Modal";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { useRole } from "@/hooks/useRole";
-import { apiFetch, apiJson, errorMessage } from "@/lib/api";
+import { ApiError, apiFetch, apiJson, errorMessage } from "@/lib/api";
 import { formatDate, formatToman, toEnDigits, toFaDigits } from "@/lib/utils";
 import { isValidJalaliDate, jalaliToGregorian } from "@/lib/jalali";
 import { DEFAULT_TAX_RATE_PCT } from "@/lib/constants";
@@ -63,6 +63,7 @@ type CommissionDeal = {
   status: string;
   contractAt: string | null;
   createdAt: string;
+  updatedAt: string;
   commissionToman: string | null;
   commissionPercent: number | null;
   /** نرخ مالیات مهرشدهٔ معامله (٪)؛ خالی یعنی نرخ جاری — از API کمیسیون‌ها می‌آید */
@@ -295,6 +296,7 @@ export default function AccountingPage() {
   const [editBuyerDiscount, setEditBuyerDiscount] = useState("");
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState("");
+  const [editConflict, setEditConflict] = useState<Record<string, unknown> | null>(null);
 
   // سهم‌بندی در مودال ویرایش (فقط مدیر)
   const [editOfficePct, setEditOfficePct] = useState("50");
@@ -918,14 +920,19 @@ export default function AccountingPage() {
         body.dealDepositToman = editDeposit === "" ? null : toEnDigits(editDeposit).replace(/[^0-9]/g, "");
         body.dealMonthlyRentToman = editRent === "" ? null : toEnDigits(editRent).replace(/[^0-9]/g, "");
       }
+      if (editingDeal.updatedAt) body.expectedUpdatedAt = editingDeal.updatedAt;
       await apiFetch(`/api/deals/${editingDeal.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
       setEditingDeal(null);
+      setEditConflict(null);
       await loadBase();
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409 && err.data?.code === "CONFLICT" && err.data.current) {
+        setEditConflict(err.data.current as Record<string, unknown>);
+      }
       setEditError(errorMessage(err));
     } finally {
       setEditSaving(false);
@@ -1899,6 +1906,23 @@ export default function AccountingPage() {
                   </div>
                 )}
                 {editError && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{editError}</div>}
+                {editConflict && (
+                  <div className="rounded-lg border border-[var(--amber-line)] bg-[var(--amber-soft)] px-3 py-2 text-sm text-[var(--amber)]" role="alert">
+                    <p className="font-bold">مقدار تازه معامله:</p>
+                    <p>
+                      وضعیت: {String(editConflict.status ?? "—")}
+                      {editConflict.dealSalePriceToman ? <> — قیمت فروش: {formatToman(String(editConflict.dealSalePriceToman))}</> : null}
+                      {editConflict.commissionToman ? <> — کمیسیون: {formatToman(String(editConflict.commissionToman))}</> : null}
+                    </p>
+                    <p>ویرایش‌های شما در فرم مانده است؛ مقدار تازه را ببینید، فرم را اصلاح کنید و دوباره ذخیره کنید.</p>
+                    <button type="button" className="font-bold underline" onClick={() => {
+                      setEditingDeal((prev) => prev ? { ...prev, updatedAt: String(editConflict.updatedAt ?? prev.updatedAt) } : prev);
+                      setEditConflict(null); setEditError("");
+                    }}>
+                      مبنای ذخیره را مقدار تازه بگذار
+                    </button>
+                  </div>
+                )}
                 <div className="flex gap-2 pt-1">
                   <Button type="submit" disabled={editSaving || editDiscountOverGross || editSellerDiscountOver || editBuyerDiscountOver}>
                     {editSaving ? "در حال ذخیره..." : "ذخیره"}

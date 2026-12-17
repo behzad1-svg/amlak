@@ -50,6 +50,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   const d = parsed.data;
 
+  // محافظ هم‌زمانی: اگر رکورد از وقتی کاربر آن را دیده عوض شده، ذخیره
+  // متوقف می‌شود و مقدار تازه برمی‌گردد تا کاربر دوباره تصمیم بگیرد.
+  const expectedUpdatedAt = d.expectedUpdatedAt ? new Date(d.expectedUpdatedAt) : null;
+  if (expectedUpdatedAt && existing.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+    return NextResponse.json(
+      {
+        error: "این مشتری در این فاصله توسط کاربر دیگری تغییر کرده است؛ مقدار تازه را ببینید و دوباره ذخیره کنید",
+        code: "CONFLICT",
+        current: serializeBigInt(existing),
+      },
+      { status: 409 }
+    );
+  }
+
   // یکتایی تلفن فقط وقتی تلفن عوض می‌شد چک می‌شد؛ تغییر نوع (مثلاً خریدار به
   // مالک) بدون عوض‌کردن تلفن از چک در می‌رفت — یا 500 کنترل‌نشده (P2002)
   // می‌داد یا دو مالک تکراری می‌ساخت. نوع تازه هم باید چک شود.
@@ -140,7 +154,30 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   let customer;
   try {
-    customer = await prisma.customer.update({ where: { id }, data: updateData });
+    // به‌روزرسانی شرطی و اتمیک: فقط اگر رکورد هنوز حذف نشده و (وقتی نسخه
+    // دیده‌شده فرستاده شده) از آن نسخه عوض نشده باشد. حذف/ویرایش هم‌زمان
+    // دوم اینجا متوقف می‌شود، نه با خواندن قبلی.
+    const res = await prisma.customer.updateMany({
+      where: {
+        id,
+        deletedAt: null,
+        ...(expectedUpdatedAt ? { updatedAt: expectedUpdatedAt } : {}),
+      },
+      data: updateData,
+    });
+    if (res.count === 0) {
+      const fresh = await prisma.customer.findUnique({ where: { id } });
+      if (!fresh || fresh.deletedAt) return NextResponse.json({ error: "یافت نشد" }, { status: 404 });
+      return NextResponse.json(
+        {
+          error: "این مشتری در این فاصله توسط کاربر دیگری تغییر کرده است؛ مقدار تازه را ببینید و دوباره ذخیره کنید",
+          code: "CONFLICT",
+          current: serializeBigInt(fresh),
+        },
+        { status: 409 }
+      );
+    }
+    customer = await prisma.customer.findUniqueOrThrow({ where: { id } });
   } catch (e) {
     // مسابقه هم‌زمانی یا ایندکس جزئی (phone, type, assignedAgentId): تداخل یعنی 409، نه 500
     if ((e as { code?: string }).code === "P2002") {
@@ -203,7 +240,13 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params;
   const existing = await prisma.customer.findUnique({ where: { id } });
   if (!existing || existing.deletedAt) return NextResponse.json({ error: "یافت نشد" }, { status: 404 });
-  await prisma.customer.update({ where: { id }, data: { deletedAt: new Date() } });
+  // حذف شرطی: اگر ویرایش/حذف هم‌زمان زودتر رسیده باشد، این حذف دوم
+  // بی‌صدا روی آن نمی‌نشیند.
+  const delRes = await prisma.customer.updateMany({
+    where: { id, deletedAt: null },
+    data: { deletedAt: new Date() },
+  });
+  if (delRes.count === 0) return NextResponse.json({ error: "یافت نشد" }, { status: 404 });
   await createAuditLog({
     actorId: session.user.id, action: "CUSTOMER_DELETED", entityType: "Customer", entityId: id,
     oldValue: { name: existing.name, phoneMasked: maskPhoneForAudit(existing.phone), type: existing.type, stage: existing.stage },

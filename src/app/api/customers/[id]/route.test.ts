@@ -27,7 +27,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 const prismaMock = vi.hoisted(() => ({
-  customer: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+  customer: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn() },
   followUp: { findFirst: vi.fn(), update: vi.fn(), create: vi.fn() },
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
@@ -60,6 +60,7 @@ function existingCustomer() {
     stage: "INITIAL_CONTACT",
     assignedAgentId: OWNER.id,
     deletedAt: null,
+    updatedAt: new Date("2026-12-17T10:00:00.000Z"),
     needsManagerReview: false,
     lostReasonCategory: null,
   };
@@ -81,10 +82,8 @@ describe("PATCH /api/customers/[id] — یکتایی تلفن با تغییر ن
     setSession(OWNER);
     prismaMock.customer.findUnique.mockResolvedValue(existingCustomer());
     prismaMock.customer.findFirst.mockResolvedValue(null);
-    prismaMock.customer.update.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
-      ...existingCustomer(),
-      ...data,
-    }));
+    prismaMock.customer.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.customer.findUniqueOrThrow.mockResolvedValue(existingCustomer());
   });
 
   it("تغییر نوع خریدار به مالک بدون عوض‌کردن تلفن، وقتی مالکی با همان شماره هست 409 می‌دهد", async () => {
@@ -97,20 +96,57 @@ describe("PATCH /api/customers/[id] — یکتایی تلفن با تغییر ن
         where: expect.objectContaining({ phone: "09170000001", type: "OWNER" }),
       })
     );
-    expect(prismaMock.customer.update).not.toHaveBeenCalled();
+    expect(prismaMock.customer.updateMany).not.toHaveBeenCalled();
   });
 
   it("تغییر نوع وقتی تداخلی نیست، موفق است", async () => {
     const res = await patchCustomer({ type: "OWNER" });
     expect(res.status).toBe(200);
-    expect(prismaMock.customer.update).toHaveBeenCalled();
+    expect(prismaMock.customer.updateMany).toHaveBeenCalled();
   });
 
   it("تداخل در سطح دیتابیس (P2002) به‌جای 500، 409 برمی‌گرداند", async () => {
-    prismaMock.customer.update.mockRejectedValue(
+    prismaMock.customer.updateMany.mockRejectedValue(
       Object.assign(new Error("Unique constraint failed"), { code: "P2002" })
     );
     const res = await patchCustomer({ type: "OWNER" });
     expect(res.status).toBe(409);
+  });
+});
+
+describe("PATCH /api/customers/[id] — محافظ هم‌زمانی", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setSession(OWNER);
+    prismaMock.customer.findUnique.mockResolvedValue(existingCustomer());
+    prismaMock.customer.findFirst.mockResolvedValue(null);
+    prismaMock.customer.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.customer.findUniqueOrThrow.mockResolvedValue(existingCustomer());
+  });
+
+  it("نسخه دیده‌شده قدیمی است: ذخیره متوقف و مقدار تازه برمی‌گردد", async () => {
+    const res = await patchCustomer({ name: "نام تازه", expectedUpdatedAt: "2026-12-17T09:00:00.000Z" });
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.code).toBe("CONFLICT");
+    expect(body.current.name).toBe("مشتری تست");
+    expect(prismaMock.customer.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("حذف هم‌زمان زودتر رسیده: به‌روزرسانی شرطی صفر و پاسخ ۴۰۴", async () => {
+    prismaMock.customer.updateMany.mockResolvedValue({ count: 0 });
+    prismaMock.customer.findUnique
+      .mockResolvedValueOnce(existingCustomer())
+      .mockResolvedValueOnce({ ...existingCustomer(), deletedAt: new Date() });
+    const res = await patchCustomer({ name: "نام تازه", expectedUpdatedAt: "2026-12-17T10:00:00.000Z" });
+    expect(res.status).toBe(404);
+  });
+
+  it("نسخه دیده‌شده درست است: ذخیره انجام می‌شود", async () => {
+    const res = await patchCustomer({ name: "نام تازه", expectedUpdatedAt: "2026-12-17T10:00:00.000Z" });
+    expect(res.status).toBe(200);
+    expect(prismaMock.customer.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ deletedAt: null }) })
+    );
   });
 });

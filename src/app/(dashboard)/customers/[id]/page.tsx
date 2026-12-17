@@ -17,7 +17,7 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { SearchSelect, type SearchOption } from "@/components/ui/SearchSelect";
 import { MultiRegionPicker } from "@/components/ui/MultiRegionPicker";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
-import { apiFetch, apiJson, errorMessage } from "@/lib/api";
+import { ApiError, apiFetch, apiJson, errorMessage } from "@/lib/api";
 import { VisitReportButtons, VisitRatingPicker, type VisitRating } from "@/components/viewings/VisitReport";
 
 // نقد ۹ — مودال و انتخابگر تاریخ با next/dynamic تنبل بارگذاری می‌شوند
@@ -85,7 +85,7 @@ type Customer = Record<string, unknown> & {
   nextFollowUpAt: string | null; needsManagerReview: boolean; managerReviewReason: string | null;
   lostReasonCategory: string | null; lostReasonDetail: string | null;
   assignedAgent: { id: string; name: string } | null;
-  createdAt: string;
+  createdAt: string; updatedAt: string;
   transfers?: TransferHistory[];
 };
 
@@ -154,6 +154,7 @@ export default function CustomerDetailPage() {
     needsManagerReview: "false", managerReviewReason: "",
   });
   const [error, setError] = useState("");
+  const [conflict, setConflict] = useState<Customer | null>(null);
   // خطای بارگذاری‌های ثانویه (تنظیمات/مشاورها) — صفحه اصلی را نمی‌اندازد، ولی بی‌صدا هم رد نمی‌شود
   const [secondaryErrors, setSecondaryErrors] = useState<string[]>([]);
   // خرابی بررسی شماره تکراری — هشدار تکراری نمی‌آید، ولی کاربر باید بداند بررسی انجام نشده
@@ -381,9 +382,18 @@ export default function CustomerDetailPage() {
     };
     if (form.stage === "LOST" && !form.lostReasonCategory) { setError("دلیل از دست رفتن الزامی است"); return; }
     if (form.lostReasonCategory) { body.lostReasonCategory = form.lostReasonCategory; body.lostReasonDetail = form.lostReasonDetail || null; }
+    // محافظ هم‌زمانی: ذخیره بر اساس نسخه‌ای که کاربر دیده است
+    if (c?.updatedAt) body.expectedUpdatedAt = c.updatedAt;
     try {
       await apiFetch(`/api/customers/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    } catch (e) { setError(errorMessage(e)); return; }
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409 && e.data?.code === "CONFLICT" && e.data.current) {
+        // ذخیره متوقف شد؛ مقدار تازه نشان داده می‌شود و ورودی کاربر می‌ماند
+        setConflict(e.data.current as Customer);
+      }
+      setError(errorMessage(e)); return;
+    }
+    setConflict(null);
     setEditing(false); load();
   }
 
@@ -643,6 +653,16 @@ export default function CustomerDetailPage() {
       />
 
       {error && <div className="mx-4 sm:mx-6 mt-4 rounded-[12px] bg-[var(--pomegranate-soft)] px-3 py-2 text-sm text-[var(--pomegranate)]">{error}</div>}
+      {conflict && (
+        <div className="mx-4 sm:mx-6 mt-4 rounded-[12px] border border-[var(--amber-line)] bg-[var(--amber-soft)] px-3 py-2 text-sm text-[var(--amber)]" role="alert">
+          <p className="font-bold">مقدار تازه مشتری:</p>
+          <p>نام: {conflict.name} — تلفن: {toFaDigits(conflict.phone)} — مرحله: {CUSTOMER_STAGE_LABELS[conflict.stage] ?? conflict.stage}{conflict.budgetMax ? <> — سقف بودجه: <MoneyText value={conflict.budgetMax} /></> : null}</p>
+          <p>ویرایش‌های شما در فرم مانده است؛ مقدار تازه را ببینید، فرم را اصلاح کنید و دوباره ذخیره کنید.</p>
+          <button type="button" className="font-bold underline" onClick={() => { setC((prev) => prev ? { ...prev, ...conflict, assignedAgent: prev.assignedAgent, transfers: prev.transfers } : prev); setConflict(null); setError(""); }}>
+            مبنای ذخیره را مقدار تازه بگذار
+          </button>
+        </div>
+      )}
       {secondaryErrors.length > 0 && (
         <div className="mx-4 sm:mx-6 mt-4 flex flex-wrap items-center gap-2 rounded-[12px] border border-[var(--amber-line)] bg-[var(--amber-soft)] px-3 py-2 text-sm text-[var(--amber)]" role="alert">
           <span>{secondaryErrors.join(" ")}</span>
