@@ -27,10 +27,10 @@ vi.mock("@/lib/auth", () => ({
   COOKIE_NAME_EXPORT: "saj_token",
 }));
 
-const smsMock = vi.hoisted(() => ({ sendSms: vi.fn() }));
+const smsMock = vi.hoisted(() => ({ sendSessionCardSms: vi.fn() }));
 vi.mock("@/lib/sms", async (importOriginal) => ({
   ...((await importOriginal()) as Record<string, unknown>),
-  sendSms: smsMock.sendSms,
+  sendSessionCardSms: smsMock.sendSessionCardSms,
 }));
 vi.mock("@/lib/audit", () => ({ createAuditLog: vi.fn() }));
 
@@ -47,7 +47,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 const OWNER = { id: "u-owner", name: "مدیر ساج", role: "OWNER" };
 const MANAGER = { id: "u-mgr", name: "مدیر قرارداد", active: true, isContractManager: true, phone: "09170000001" };
 const ADIM = { id: "u-adim", name: "محمد ادیم", active: true, isContractManager: true, phone: "09173700135" };
-const SMS_TEXT = "مدیر ساج کارت جلسه ثبت کرد لطفا سایت رو چک کنید — املاک ساج";
+const SMS_TEXT = "مدیر ساج"; // نام سازندهٔ کارت؛ متن کامل در قالب خدماتی/متن پیامک ساخته می‌شود
 
 function setSession() {
   authSession.current = {
@@ -71,7 +71,7 @@ describe("POST /api/session-cards — two SMS: main manager + contract manager",
     // SEC-05: شمارهٔ مدیر اصلی از env خوانده می‌شود؛ در تست همان شمارهٔ قبلی است.
     process.env.MAIN_MANAGER_PHONE = ADIM.phone;
     prismaMock.sessionCard.count.mockResolvedValue(0);
-    smsMock.sendSms.mockResolvedValue(undefined);
+    smsMock.sendSessionCardSms.mockResolvedValue(undefined);
     prismaMock.customer.findUnique.mockResolvedValue({
       id: "c1", name: "مشتری یک", deletedAt: null, assignedAgentId: OWNER.id,
     });
@@ -93,16 +93,16 @@ describe("POST /api/session-cards — two SMS: main manager + contract manager",
   it("sends two SMS with the exact text — to the main manager and the selected contract manager", async () => {
     const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00", contractManagerId: MANAGER.id }));
     expect(res.status).toBe(201);
-    expect(smsMock.sendSms).toHaveBeenCalledTimes(2);
-    expect(smsMock.sendSms).toHaveBeenCalledWith(ADIM.phone, SMS_TEXT);
-    expect(smsMock.sendSms).toHaveBeenCalledWith(MANAGER.phone, SMS_TEXT);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledTimes(2);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledWith(ADIM.phone, SMS_TEXT);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledWith(MANAGER.phone, SMS_TEXT);
   });
 
   it("sends only the main-manager SMS when no contract manager is selected", async () => {
     const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00" }));
     expect(res.status).toBe(201);
-    expect(smsMock.sendSms).toHaveBeenCalledTimes(1);
-    expect(smsMock.sendSms).toHaveBeenCalledWith(ADIM.phone, SMS_TEXT);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledTimes(1);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledWith(ADIM.phone, SMS_TEXT);
   });
 
   it("sends only to the main manager when the contract manager has no phone", async () => {
@@ -113,15 +113,15 @@ describe("POST /api/session-cards — two SMS: main manager + contract manager",
     });
     const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00", contractManagerId: MANAGER.id }));
     expect(res.status).toBe(201);
-    expect(smsMock.sendSms).toHaveBeenCalledTimes(1);
-    expect(smsMock.sendSms).toHaveBeenCalledWith(ADIM.phone, SMS_TEXT);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledTimes(1);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledWith(ADIM.phone, SMS_TEXT);
   });
 
   it("sends only once when the contract manager is the main manager", async () => {
     const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00", contractManagerId: ADIM.id }));
     expect(res.status).toBe(201);
-    expect(smsMock.sendSms).toHaveBeenCalledTimes(1);
-    expect(smsMock.sendSms).toHaveBeenCalledWith(ADIM.phone, SMS_TEXT);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledTimes(1);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledWith(ADIM.phone, SMS_TEXT);
   });
 
   it("sends only to the contract manager when the main manager is not found", async () => {
@@ -131,8 +131,8 @@ describe("POST /api/session-cards — two SMS: main manager + contract manager",
     });
     const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00", contractManagerId: MANAGER.id }));
     expect(res.status).toBe(201);
-    expect(smsMock.sendSms).toHaveBeenCalledTimes(1);
-    expect(smsMock.sendSms).toHaveBeenCalledWith(MANAGER.phone, SMS_TEXT);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledTimes(1);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledWith(MANAGER.phone, SMS_TEXT);
   });
 
   it("sends only to the contract manager when the main manager is inactive", async () => {
@@ -143,16 +143,16 @@ describe("POST /api/session-cards — two SMS: main manager + contract manager",
     });
     const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00", contractManagerId: MANAGER.id }));
     expect(res.status).toBe(201);
-    expect(smsMock.sendSms).toHaveBeenCalledTimes(1);
-    expect(smsMock.sendSms).toHaveBeenCalledWith(MANAGER.phone, SMS_TEXT);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledTimes(1);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledWith(MANAGER.phone, SMS_TEXT);
   });
 
   it("card is still created (201) and the other SMS still goes out when one SMS send fails", async () => {
-    smsMock.sendSms.mockRejectedValueOnce(new Error("sms.ir down"));
+    smsMock.sendSessionCardSms.mockRejectedValueOnce(new Error("sms.ir down"));
     const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00", contractManagerId: MANAGER.id }));
     expect(res.status).toBe(201);
     expect(prismaMock.sessionCard.create).toHaveBeenCalled();
-    expect(smsMock.sendSms).toHaveBeenCalledTimes(2);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledTimes(2);
   });
 
   it("stores the deposit method when the deposit is paid", async () => {
@@ -297,7 +297,7 @@ describe("POST /api/session-cards — two SMS: main manager + contract manager",
     authSession.current = null;
     const res = await POST(postReq({ customerId: "c1", scheduledAt: "2026-11-25T10:00:00" }));
     expect(res.status).toBe(401);
-    expect(smsMock.sendSms).not.toHaveBeenCalled();
+    expect(smsMock.sendSessionCardSms).not.toHaveBeenCalled();
   });
 });
 
@@ -306,7 +306,7 @@ describe("POST /api/session-cards — daily cap (SEC-02)", () => {
     vi.clearAllMocks();
     setSession();
     process.env.MAIN_MANAGER_PHONE = ADIM.phone;
-    smsMock.sendSms.mockResolvedValue(undefined);
+    smsMock.sendSessionCardSms.mockResolvedValue(undefined);
     prismaMock.customer.findUnique.mockResolvedValue({
       id: "c1", name: "مشتری یک", deletedAt: null, assignedAgentId: OWNER.id,
     });
@@ -361,7 +361,7 @@ describe("POST /api/session-cards — main manager phone from env (SEC-05)", () 
     setSession();
     process.env.MAIN_MANAGER_PHONE = ADIM.phone;
     prismaMock.sessionCard.count.mockResolvedValue(0);
-    smsMock.sendSms.mockResolvedValue(undefined);
+    smsMock.sendSessionCardSms.mockResolvedValue(undefined);
     prismaMock.customer.findUnique.mockResolvedValue({
       id: "c1", name: "مشتری یک", deletedAt: null, assignedAgentId: OWNER.id,
     });
@@ -384,7 +384,7 @@ describe("POST /api/session-cards — main manager phone from env (SEC-05)", () 
     expect(prismaMock.user.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { phone: ADIM.phone } })
     );
-    expect(smsMock.sendSms).toHaveBeenCalledWith(ADIM.phone, SMS_TEXT);
+    expect(smsMock.sendSessionCardSms).toHaveBeenCalledWith(ADIM.phone, SMS_TEXT);
   });
 
   it("fails loudly when MAIN_MANAGER_PHONE is unset — no silent SMS skip", async () => {

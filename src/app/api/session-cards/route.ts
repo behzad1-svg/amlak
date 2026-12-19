@@ -8,7 +8,7 @@ import { getMainManagerPhone, MAX_SESSION_CARDS_PER_DAY, normalizeCoAdvisorIds, 
 import { tehranDayBounds } from "@/lib/jalali";
 import { canAccessCustomer, hasRestrictedAccess } from "@/lib/access";
 import { createAuditLog } from "@/lib/audit";
-import { sendSms, sessionCardSmsText } from "@/lib/sms";
+import { sendSessionCardSms } from "@/lib/sms";
 import { listHeaders } from "@/lib/pagination";
 
 const CARD_INCLUDE = {
@@ -203,7 +203,7 @@ export async function POST(req: NextRequest) {
   if (contractManager?.phone) smsRecipients.add(contractManager.phone);
   for (const mobile of smsRecipients) {
     try {
-      await sendSms(mobile, sessionCardSmsText(session.user.name));
+      await sendSessionCardSms(mobile, session.user.name);
     } catch (e) {
       console.error("[session-card-sms] failed:", e instanceof Error ? e.message : "");
     }

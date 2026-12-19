@@ -86,3 +86,33 @@ export async function sendVerificationCode(
 export function sessionCardSmsText(advisorName: string): string {
   return `${advisorName} کارت جلسه ثبت کرد لطفا سایت رو چک کنید — املاک ساج`;
 }
+
+/** شناسهٔ قالب خدماتی «کارت جلسه» در پنل SMS.ir — از متغیر محیطی
+ *  SMS_IR_SESSION_TEMPLATE_ID می‌آید؛ تا وقتی قالب تایید و این متغیر
+ *  ست نشده، null است و ارسال از خط تبلیغاتی انجام می‌شود. */
+export function smsSessionTemplateId(): number | null {
+  const raw = process.env.SMS_IR_SESSION_TEMPLATE_ID;
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** پیامک کارت جلسه: اگر قالب خدماتی تنظیم شده باشد از مسیر ارسال سریع
+ *  (خدماتی، می‌رسد به لیست سیاه) با پارامتر Advisor می‌رود؛ وگرنه از
+ *  خط تبلیغاتی فعلی. متن قالب: «#Advisor# کارت جلسه ثبت کرد، لطفا سایت
+ *  رو چک کنید — املاک ساج». */
+export async function sendSessionCardSms(
+  mobile: string,
+  advisorName: string,
+  fetchFn: typeof fetch = fetch
+): Promise<SmsSendResult> {
+  const templateId = smsSessionTemplateId();
+  if (templateId === null) return sendSms(mobile, sessionCardSmsText(advisorName), fetchFn);
+  const r = await postJson(
+    "/send/verify",
+    { mobile, templateId, parameters: [{ name: "Advisor", value: advisorName }] },
+    fetchFn
+  );
+  const d = (r.data ?? {}) as { messageId?: number; cost?: number };
+  return { messageId: d.messageId, cost: d.cost };
+}

@@ -1,7 +1,7 @@
 // پیامک SMS.ir — بدنهٔ درخواست، سربرگ احراز هویت و مدیریت خطا،
 // بدون اینکه کلید واقعی جایی دیده شود (مقدار تستی ساختگی است).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { SMS_IR_LINE_NUMBER, sendSms, sendVerificationCode, sessionCardSmsText, smsVerifyTemplateId } from "./sms";
+import { SMS_IR_LINE_NUMBER, sendSessionCardSms, sendSms, sendVerificationCode, sessionCardSmsText, smsVerifyTemplateId } from "./sms";
 
 function okResponse(body: unknown) {
   return { ok: true, status: 200, json: async () => body } as unknown as Response;
@@ -97,5 +97,40 @@ describe("sendVerificationCode", () => {
 describe("sessionCardSmsText", () => {
   it("builds the exact message Behzad specified", () => {
     expect(sessionCardSmsText("بهزاد افشار")).toBe("بهزاد افشار کارت جلسه ثبت کرد لطفا سایت رو چک کنید — املاک ساج");
+  });
+});
+
+describe("sendSessionCardSms", () => {
+  beforeEach(() => {
+    process.env.SMS_IR_API_KEY = "test-key";
+  });
+  afterEach(() => {
+    delete process.env.SMS_IR_API_KEY;
+    delete process.env.SMS_IR_SESSION_TEMPLATE_ID;
+    vi.restoreAllMocks();
+  });
+
+  it("uses the service template with an Advisor parameter when configured", async () => {
+    process.env.SMS_IR_SESSION_TEMPLATE_ID = "222103";
+    const fetchFn = vi.fn().mockResolvedValue(okResponse({ status: 1, message: "ok", data: { messageId: 789, cost: 200 } }));
+    const r = await sendSessionCardSms("09170000001", "بهزاد", fetchFn);
+    expect(r).toEqual({ messageId: 789, cost: 200 });
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.sms.ir/v1/send/verify");
+    expect(JSON.parse(init.body as string)).toEqual({
+      mobile: "09170000001",
+      templateId: 222103,
+      parameters: [{ name: "Advisor", value: "بهزاد" }],
+    });
+  });
+
+  it("falls back to the advertising line when no template is configured", async () => {
+    delete process.env.SMS_IR_SESSION_TEMPLATE_ID;
+    const fetchFn = vi.fn().mockResolvedValue(okResponse({ status: 1, message: "ok", data: { messageIds: [321], cost: 260 } }));
+    const r = await sendSessionCardSms("09170000001", "بهزاد", fetchFn);
+    expect(r).toEqual({ messageId: 321, cost: 260 });
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.sms.ir/v1/send/bulk");
+    expect(JSON.parse(init.body as string).messageText).toBe(sessionCardSmsText("بهزاد"));
   });
 });
