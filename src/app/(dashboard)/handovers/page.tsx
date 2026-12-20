@@ -147,8 +147,11 @@ export default function HandoversPage() {
   useEffect(() => {
     const t = setTimeout(async () => {
       try {
-        const cs = await apiJson<{ id: string; name: string; phone: string }[]>(`/api/customers?limit=50&search=${encodeURIComponent(custSearch)}`);
-        setCustomerOptions(cs.map((c) => ({ id: c.id, label: c.name, sub: toFaDigits(c.phone) })));
+        const params = new URLSearchParams({ limit: "50" });
+        if (custSearch.trim()) params.set("search", custSearch.trim());
+        const d = await apiJson<{ customers?: { id: string; name: string; phone?: string }[] } | { id: string; name: string; phone?: string }[]>(`/api/customers?${params.toString()}`);
+        const cs = Array.isArray(d) ? d : d.customers ?? [];
+        setCustomerOptions(cs.map((c) => ({ id: c.id, label: c.name, sub: c.phone ? toFaDigits(c.phone) : undefined })));
       } catch { /* جستجو اختیاری است */ }
     }, 300);
     return () => clearTimeout(t);
@@ -156,7 +159,10 @@ export default function HandoversPage() {
   useEffect(() => {
     const t = setTimeout(async () => {
       try {
-        const ps = await apiJson<{ id: string; title: string; code: string | null; region: string; address: string | null }[]>(`/api/properties?limit=50&search=${encodeURIComponent(propSearch)}`);
+        const params = new URLSearchParams({ limit: "50" });
+        if (propSearch.trim()) params.set("search", propSearch.trim());
+        const d = await apiJson<{ properties?: { id: string; title: string; code?: string | null; region?: string; address?: string | null }[] } | { id: string; title: string; code?: string | null; region?: string; address?: string | null }[]>(`/api/properties?${params.toString()}`);
+        const ps = Array.isArray(d) ? d : d.properties ?? [];
         setPropertyOptions(ps.map((p) => ({ id: p.id, label: `${p.code ? toFaDigits(p.code) + " — " : ""}${p.title}`, sub: p.address || p.region })));
       } catch { /* جستجو اختیاری است */ }
     }, 300);
