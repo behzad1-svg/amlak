@@ -278,9 +278,9 @@ export default function HandoversPage() {
   return (
     <div>
       <Header
-        title="کارت جلسه و تحویل"
+        title="کارت تحویل"
         subtitle="چک‌لیست تحویل ملک و صورتجلسه تخلیه"
-        action={view === "list" ? <Button onClick={() => { resetForm(); setView("form"); }}>تحویل تازه</Button> : undefined}
+        action={view === "list" ? <Button onClick={() => { resetForm(); setView("form"); }}>+ تحویل تازه</Button> : undefined}
       />
       <div className="mx-auto max-w-3xl space-y-3 p-4 sm:p-6">
         {actionError && <div className="rounded-xl bg-red-50 p-3 text-[13px] text-red-700">{actionError}</div>}

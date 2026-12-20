@@ -11,7 +11,7 @@ const nav = [
   { href: "/notifications", label: "اعلان‌ها", icon: Bell },
   { href: "/matching", label: "تطبیق", icon: GitMerge },
   { href: "/session-cards", label: "کارت جلسه", icon: CalendarClock },
-  { href: "/handovers", label: "کارت جلسه و تحویل", icon: KeyRound },
+  { href: "/handovers", label: "کارت تحویل", icon: KeyRound },
   { href: "/accounting", label: "حسابداری", icon: Wallet },
   { href: "/phonebook", label: "دفترچه تلفن", icon: BookUser },
   { href: "/contracts", label: "قراردادها", icon: FileText },

@@ -10,8 +10,8 @@ const nav = [
   { href: "/properties", icon: Building2 },
   { href: "/notifications", icon: Bell },
   { href: "/matching", icon: GitMerge },
-  { href: "/session-cards", icon: CalendarClock },
-  { href: "/handovers", icon: KeyRound },
+  { href: "/session-cards", icon: CalendarClock, title: "کارت جلسه" },
+  { href: "/handovers", icon: KeyRound, title: "کارت تحویل" },
   { href: "/accounting", icon: Wallet },
   { href: "/phonebook", icon: BookUser },
   { href: "/contracts", icon: FileText },
@@ -30,7 +30,7 @@ export function SidebarMini({ role, userName, unreadCount, unreadMatchCount, pen
         {nav.filter((item) => item.href !== "/contracts" || canContracts).map((item) => {
           const active = pathname?.startsWith(item.href);
           return (
-            <Link key={item.href} href={item.href} className={cn("relative flex h-9 w-9 items-center justify-center rounded-[12px] border", active ? "bg-[var(--ink)] text-white border-[var(--ink)]" : "bg-white border-[var(--line)] text-[var(--ink-3)] hover:bg-[var(--paper-2)]")}>
+            <Link key={item.href} href={item.href} title={item.title} aria-label={item.title} className={cn("relative flex h-9 w-9 items-center justify-center rounded-[12px] border", active ? "bg-[var(--ink)] text-white border-[var(--ink)]" : "bg-white border-[var(--line)] text-[var(--ink-3)] hover:bg-[var(--paper-2)]")}>
               <item.icon className="h-[18px] w-[18px]" />
               {item.href === "/notifications" && unreadCount ? <span className="absolute -top-1 -left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pomegranate)] px-1 text-[10px] font-bold text-white">{toFaDigits(unreadCount > 9 ? "9+" : String(unreadCount))}</span> : null}
               {item.href === "/matching" && unreadMatchCount ? <span className="absolute -top-1 -left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pomegranate)] px-1 text-[10px] font-bold text-white">{toFaDigits(unreadMatchCount > 9 ? "9+" : String(unreadMatchCount))}</span> : null}
