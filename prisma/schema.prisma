@@ -162,66 +162,67 @@ enum AttendanceSession {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  name         String
-  phone        String   @unique
-  passwordHash String
-  role         UserRole @default(AGENT)
-  active       Boolean  @default(true)
-  isContractManager Boolean @default(false)
-  permissions  Json     @default("{}")
-  tokenVersion Int      @default(1)
+  id                String    @id @default(cuid())
+  name              String
+  phone             String    @unique
+  passwordHash      String
+  role              UserRole  @default(AGENT)
+  active            Boolean   @default(true)
+  isContractManager Boolean   @default(false)
+  permissions       Json      @default("{}")
+  tokenVersion      Int       @default(1)
   // SEC-01: آخرین فعالیت سمت سرور — validateSession نشست را بعد از ۲۰ دقیقه بی‌فعالیتی رد می‌کند؛ با throttle پنج‌دقیقه‌ای به‌روز می‌شود تا هر درخواست یک نوشتن در دیتابیس نشود. نیازمند prisma db push در دیپلوی است.
-  lastActivityAt DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  lastActivityAt    DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  customersManaged Customer[]          @relation("CustomerAgent")
-  listedProperties Property[]          @relation("PropertyLister")
-  appraisedProperties Property[]       @relation("PropertyAppraiser")
-  propertyAccess   PropertyAccess[]
-  accessGranted    PropertyAccess[]    @relation("AccessGrantedBy")
-  viewings         Viewing[]           @relation("ViewingAgent")
-  deals            Deal[]              @relation("DealAgent")
-  dealShares       DealShare[]         @relation("DealShareUser")
-  tasks            Task[]              @relation("TaskAgent")
-  notifications    Notification[]
-  activities       Activity[]
-  auditLogs        AuditLog[]
-  cashboxEntries CashboxEntry[] @relation("CashboxCreatedBy")
-  transfersFrom  CustomerTransfer[] @relation("TransferFrom")
-  transfersTo    CustomerTransfer[] @relation("TransferTo")
-  transfersBy    CustomerTransfer[] @relation("TransferBy")
-  matchDismissals MatchDismissal[] @relation("MatchDismissedBy")
-  priceHistoryChanges PriceHistory[] @relation("PriceHistoryChangedBy")
-  sessionCards   SessionCard[]      @relation("SessionCardAdvisor")
-  sessionCardCoAdvising SessionCardCoAdvisor[] @relation("SessionCardCoAdvisorUser")
-  contractManagedSessionCards SessionCard[] @relation("SessionCardContractManager")
-  phonebookContacts PhonebookContact[] @relation("PhonebookOwner")
-  attendances    Attendance[]
-  leaves         Leave[]
-  learnedOfficeIps LearnedOfficeIp[]
-  notes          Note[]
-  contractsCreated Contract[] @relation("ContractCreatedBy")
-  contractsArchived Contract[] @relation("ContractArchivedBy")
-  contractsDeleted Contract[] @relation("ContractDeletedBy")
+  customersManaged            Customer[]             @relation("CustomerAgent")
+  listedProperties            Property[]             @relation("PropertyLister")
+  appraisedProperties         Property[]             @relation("PropertyAppraiser")
+  propertyAccess              PropertyAccess[]
+  accessGranted               PropertyAccess[]       @relation("AccessGrantedBy")
+  viewings                    Viewing[]              @relation("ViewingAgent")
+  deals                       Deal[]                 @relation("DealAgent")
+  dealShares                  DealShare[]            @relation("DealShareUser")
+  tasks                       Task[]                 @relation("TaskAgent")
+  notifications               Notification[]
+  activities                  Activity[]
+  auditLogs                   AuditLog[]
+  cashboxEntries              CashboxEntry[]         @relation("CashboxCreatedBy")
+  transfersFrom               CustomerTransfer[]     @relation("TransferFrom")
+  transfersTo                 CustomerTransfer[]     @relation("TransferTo")
+  transfersBy                 CustomerTransfer[]     @relation("TransferBy")
+  matchDismissals             MatchDismissal[]       @relation("MatchDismissedBy")
+  priceHistoryChanges         PriceHistory[]         @relation("PriceHistoryChangedBy")
+  sessionCards                SessionCard[]          @relation("SessionCardAdvisor")
+  sessionCardCoAdvising       SessionCardCoAdvisor[] @relation("SessionCardCoAdvisorUser")
+  contractManagedSessionCards SessionCard[]          @relation("SessionCardContractManager")
+  phonebookContacts           PhonebookContact[]     @relation("PhonebookOwner")
+  attendances                 Attendance[]
+  leaves                      Leave[]
+  learnedOfficeIps            LearnedOfficeIp[]
+  notes                       Note[]
+  contractsCreated            Contract[]             @relation("ContractCreatedBy")
+  contractsArchived           Contract[]             @relation("ContractArchivedBy")
+  contractsDeleted            Contract[]             @relation("ContractDeletedBy")
+  handoversCreated            Handover[]             @relation("HandoverAdvisor")
 }
 
 model Customer {
-  id              String               @id @default(cuid())
-  name            String
-  phone           String
-  type            CustomerType
-  stage           CustomerPipelineStage @default(NEW)
-  temperature     CustomerTemperature  @default(WARM)
-  source          CustomerSource?
-  tags            String[] @default([])
-  notes           String?
+  id          String                @id @default(cuid())
+  name        String
+  phone       String
+  type        CustomerType
+  stage       CustomerPipelineStage @default(NEW)
+  temperature CustomerTemperature   @default(WARM)
+  source      CustomerSource?
+  tags        String[]              @default([])
+  notes       String?
 
   preferredType     String?
   preferredDealType PropertyDealType?
   preferredArea     String?
-  preferredAreas    String[] @default([])
+  preferredAreas    String[]          @default([])
   preferredBeds     Int?
   preferredSizeMin  Float?
   preferredSizeMax  Float?
@@ -231,7 +232,7 @@ model Customer {
   budgetMaxMonthly  BigInt?
   description       String?
 
-  nextFollowUpAt  DateTime?
+  nextFollowUpAt DateTime?
 
   needsManagerReview       Boolean   @default(false)
   managerReviewReason      String?
@@ -244,20 +245,24 @@ model Customer {
   deletedAt DateTime?
 
   assignedAgentId String
-  assignedAgent   User                 @relation("CustomerAgent", fields: [assignedAgentId], references: [id])
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
+  assignedAgent   User     @relation("CustomerAgent", fields: [assignedAgentId], references: [id])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  ownedProperties Property[]           @relation("PropertyOwner")
-  viewings        Viewing[]
-  deals           Deal[]
-  tasks           Task[]
-  activities      Activity[]
-  followUps       FollowUp[]
-  transfers       CustomerTransfer[] @relation("CustomerTransfers")
-  sessionCards    SessionCard[]
-  contractsAsPartyA Contract[] @relation("ContractCustomerA")
-  contractsAsPartyB Contract[] @relation("ContractCustomerB")
+  ownedProperties   Property[]         @relation("PropertyOwner")
+  viewings          Viewing[]
+  deals             Deal[]
+  tasks             Task[]
+  activities        Activity[]
+  followUps         FollowUp[]
+  transfers         CustomerTransfer[] @relation("CustomerTransfers")
+  sessionCards      SessionCard[]
+  contractsAsPartyA Contract[]         @relation("ContractCustomerA")
+  contractsAsPartyB Contract[]         @relation("ContractCustomerB")
+  handovers         Handover[]
+  // یک شماره در هر دسته (مالک / مشتری) یک بار برای رکوردهای فعال —
+  // یکتایی با partial unique index در دیتابیس است (prisma/partial-unique-customer-phone.sql)؛
+  // db push نمی‌تواند partial index بسازد، پس @@unique اینجا نیست
 
   @@index([assignedAgentId])
   @@index([stage])
@@ -266,9 +271,6 @@ model Customer {
   @@index([assignedAgentId, deletedAt, stage])
   @@index([nextFollowUpAt])
   @@index([deletedAt, createdAt])
-  // یک شماره در هر دسته (مالک / مشتری) یک بار برای رکوردهای فعال —
-  // یکتایی با partial unique index در دیتابیس است (prisma/partial-unique-customer-phone.sql)؛
-  // db push نمی‌تواند partial index بسازد، پس @@unique اینجا نیست
 }
 
 // Phonebook (Didar-style): general contacts (builders, owners, colleagues),
@@ -288,9 +290,9 @@ model PhonebookContact {
   deletedAt DateTime?
 
   ownerId   String
-  owner     User           @relation("PhonebookOwner", fields: [ownerId], references: [id])
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+  owner     User     @relation("PhonebookOwner", fields: [ownerId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([ownerId])
   @@index([group])
@@ -396,83 +398,84 @@ model Attendance {
 }
 
 model Property {
-  id          String             @id @default(cuid())
+  id       String           @id @default(cuid())
   /// کد فایل — یکتا، برای ارجاع سریع در بنگاه (مثلا F-0001)
-  code        String?            @unique
-  title       String
-  type        String
-  dealType    PropertyDealType
+  code     String?          @unique
+  title    String
+  type     String
+  dealType PropertyDealType
 
-  salePriceToman     BigInt?
-  depositToman        BigInt?
-  monthlyRentToman    BigInt?
+  salePriceToman   BigInt?
+  depositToman     BigInt?
+  monthlyRentToman BigInt?
 
-  status      PropertyStatus     @default(ACTIVE)
+  status           PropertyStatus  @default(ACTIVE)
   /// منبع فایل — از کجا پیدا شده (دیوار، فایل‌یابی، ...)
-  source      CustomerSource?
-  sizeSqm     Float?
-  beds        Int?
-  builtYear   Int?
-  floor       Int?
-  totalFloors Int?
+  source           CustomerSource?
+  sizeSqm          Float?
+  beds             Int?
+  builtYear        Int?
+  floor            Int?
+  totalFloors      Int?
   /// تعداد واحد در هر طبقه (آپارتمان)
-  unitsPerFloor Int?
+  unitsPerFloor    Int?
   /// تعداد کل واحدها (آپارتمان)
-  unitCount     Int?
+  unitCount        Int?
   /// متراژ زمین — ویلا/کلنگی/زمین
-  landSizeSqm   Float?
+  landSizeSqm      Float?
   /// عرض گذر (متر)
-  passageWidth  Float?
+  passageWidth     Float?
   /// برِ ملک (متر)
   buildingFrontage Float?
   /// تعداد طبقات بنا — ویلا/کلنگی
   buildingFloors   Int?
 
-  hasParking  Boolean            @default(false)
-  hasStorage  Boolean            @default(false)
-  hasElevator Boolean            @default(false)
-  hasTerrace  Boolean            @default(false)
+  hasParking   Boolean @default(false)
+  hasStorage   Boolean @default(false)
+  hasElevator  Boolean @default(false)
+  hasTerrace   Boolean @default(false)
   /// بازسازی‌شده — برای جستجوی بعدی
-  hasRenovated Boolean           @default(false)
+  hasRenovated Boolean @default(false)
   /// نوساز — برای جستجوی بعدی
-  isNewBuild   Boolean           @default(false)
+  isNewBuild   Boolean @default(false)
 
   region      String
   address     String?
   /// توضیحات/نکات فایل — «مالک عجله دارد»، «قیمت قابل مذاکره است» و...
   description String?
-  images      String[]           @default([])
+  images      String[] @default([])
 
   isAdvertised        Boolean   @default(false)
   nextOwnerFollowUpAt DateTime?
 
   /// آیا مشاور فایل را حضوری کارشناسی کرده؟
-  isAppraised     Boolean    @default(false)
-  appraisedById   String?
-  appraisedBy     User?      @relation("PropertyAppraiser", fields: [appraisedById], references: [id])
-  appraisedAt     DateTime?
+  isAppraised   Boolean   @default(false)
+  appraisedById String?
+  appraisedBy   User?     @relation("PropertyAppraiser", fields: [appraisedById], references: [id])
+  appraisedAt   DateTime?
 
-  ownerId     String
-  owner       Customer           @relation("PropertyOwner", fields: [ownerId], references: [id])
+  ownerId String
+  owner   Customer @relation("PropertyOwner", fields: [ownerId], references: [id])
 
-  listedById  String
-  listedBy    User               @relation("PropertyLister", fields: [listedById], references: [id])
+  listedById String
+  listedBy   User   @relation("PropertyLister", fields: [listedById], references: [id])
 
-  visibility  PropertyVisibility @default(TEAM_VISIBLE)
+  visibility   PropertyVisibility @default(TEAM_VISIBLE)
   /// فایل دفتر — همه مشاورها به اطلاعات کامل فایل دسترسی دارند
-  isOfficeFile Boolean @default(false)
-  accessList  PropertyAccess[]
+  isOfficeFile Boolean            @default(false)
+  accessList   PropertyAccess[]
 
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
-  deletedAt   DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
-  viewings Viewing[]
-  deals    Deal[]
-  activities Activity[]
+  viewings     Viewing[]
+  deals        Deal[]
+  activities   Activity[]
   sessionCards SessionCard[]
   priceHistory PriceHistory[]
   contracts    Contract[]
+  handovers    Handover[]
 
   @@index([listedById])
   @@index([region])
@@ -521,23 +524,23 @@ model AuditLog {
 }
 
 model Viewing {
-  id         String        @id @default(cuid())
-  customerId String
-  customer   Customer      @relation(fields: [customerId], references: [id])
-  propertyId String
-  property   Property      @relation(fields: [propertyId], references: [id])
-  agentId    String
-  agent      User          @relation("ViewingAgent", fields: [agentId], references: [id])
-  startAt    DateTime
-  endAt      DateTime?
-  status     ViewingStatus @default(SCHEDULED)
-  feedback   String?
+  id            String        @id @default(cuid())
+  customerId    String
+  customer      Customer      @relation(fields: [customerId], references: [id])
+  propertyId    String
+  property      Property      @relation(fields: [propertyId], references: [id])
+  agentId       String
+  agent         User          @relation("ViewingAgent", fields: [agentId], references: [id])
+  startAt       DateTime
+  endAt         DateTime?
+  status        ViewingStatus @default(SCHEDULED)
+  feedback      String?
   /// گزارش سه‌ضربه‌ای بازدید (بعد از انجام بازدید ثبت می‌شود)
   rating        VisitRating?
   reportComment String?
   reportedAt    DateTime?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   @@index([agentId])
   @@index([propertyId])
@@ -548,16 +551,16 @@ model Viewing {
 /// کارت جلسه — هماهنگی پیش از قرارداد بین مشاور و مدیر؛
 /// پیش‌تر روی کاغذ پر می‌شد، حالا داخل سایت با اعلان فوری برای مدیر.
 model SessionCard {
-  id                 String            @id @default(cuid())
+  id                 String                 @id @default(cuid())
   customerId         String
-  customer           Customer          @relation(fields: [customerId], references: [id])
+  customer           Customer               @relation(fields: [customerId], references: [id])
   propertyId         String?
-  property           Property?         @relation(fields: [propertyId], references: [id])
+  property           Property?              @relation(fields: [propertyId], references: [id])
   advisorId          String
-  advisor            User              @relation("SessionCardAdvisor", fields: [advisorId], references: [id])
-  coAdvisors           SessionCardCoAdvisor[]
-  contractManagerId    String?
-  contractManager      User?             @relation("SessionCardContractManager", fields: [contractManagerId], references: [id])
+  advisor            User                   @relation("SessionCardAdvisor", fields: [advisorId], references: [id])
+  coAdvisors         SessionCardCoAdvisor[]
+  contractManagerId  String?
+  contractManager    User?                  @relation("SessionCardContractManager", fields: [contractManagerId], references: [id])
   scheduledAt        DateTime
   cashAmountToman    BigInt?
   depositAmountToman BigInt?
@@ -569,11 +572,11 @@ model SessionCard {
   commissionToman    BigInt?
   paymentTerms       String?
   notes              String?
-  status             SessionCardStatus @default(PENDING)
+  status             SessionCardStatus      @default(PENDING)
   outcome            SessionCardOutcome?
   managerNote        String?
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
 
   @@index([advisorId])
   @@index([contractManagerId])
@@ -607,26 +610,26 @@ enum CashboxType {
 }
 
 model Deal {
-  id         String     @id @default(cuid())
-  customerId String
-  customer   Customer   @relation(fields: [customerId], references: [id])
-  propertyId String
-  property   Property   @relation(fields: [propertyId], references: [id])
-  agentId    String
-  agent      User       @relation("DealAgent", fields: [agentId], references: [id])
-  shares     DealShare[]
+  id             String         @id @default(cuid())
+  customerId     String
+  customer       Customer       @relation(fields: [customerId], references: [id])
+  propertyId     String
+  property       Property       @relation(fields: [propertyId], references: [id])
+  agentId        String
+  agent          User           @relation("DealAgent", fields: [agentId], references: [id])
+  shares         DealShare[]
   cashboxEntries CashboxEntry[]
 
-  status      DealStatus @default(PENDING)
-  contractAt  DateTime?
-  notes       String?
-  commissionToman   BigInt?
-  commissionPercent Float?
+  status                  DealStatus @default(PENDING)
+  contractAt              DateTime?
+  notes                   String?
+  commissionToman         BigInt?
+  commissionPercent       Float?
   /// نرخ مالیات (٪) مهرشده در لحظه ثبت کمیسیون؛ تغییر نرخ جاری روی آن اثر ندارد
-  taxRatePct        Float?
-  sellerShiriniToman BigInt?
-  buyerShiriniToman  BigInt?
-  discountToman      BigInt?
+  taxRatePct              Float?
+  sellerShiriniToman      BigInt?
+  buyerShiriniToman       BigInt?
+  discountToman           BigInt?
   /// کمیسیون و مالیات دوطرفه (از ۲ آذر ۱۴۰۵): هر طرف جدا حساب می‌شود —
   /// فروش: فروشنده/خریدار، اجاره: مالک/مستاجر. commissionToman جمع دو طرف
   /// است (برای سازگاری با گزارش‌های قدیمی) و discountToman جمع تخفیف دو طرف؛
@@ -639,20 +642,20 @@ model Deal {
   buyerReceivedToman      BigInt?
   sellerDiscountToman     BigInt?
   buyerDiscountToman      BigInt?
-  commissionPaid    Boolean  @default(false)
-  commissionPaidAt  DateTime?
-  officePct         Decimal  @default(50) @db.Decimal(5, 2)
+  commissionPaid          Boolean    @default(false)
+  commissionPaidAt        DateTime?
+  officePct               Decimal    @default(50) @db.Decimal(5, 2)
   /// سهم دفتر از شیرینی (٪) — جدا از سهم دفتر از کمیسیون (officePct)؛ خالی
   /// یعنی همان officePct (معامله‌های قدیمی دقیقاً همان مبلغ قبلی را می‌بینند).
-  officeShiriniPct  Decimal? @db.Decimal(5, 2)
+  officeShiriniPct        Decimal?   @db.Decimal(5, 2)
 
   dealSalePriceToman   BigInt?
   dealDepositToman     BigInt?
   dealMonthlyRentToman BigInt?
 
   canceledAt DateTime?
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   @@index([customerId, status])
   @@index([propertyId, status])
@@ -661,20 +664,20 @@ model Deal {
 }
 
 model DealShare {
-  id        String   @id @default(cuid())
-  dealId    String
-  deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  id             String         @id @default(cuid())
+  dealId         String
+  deal           Deal           @relation(fields: [dealId], references: [id], onDelete: Cascade)
   cashboxEntries CashboxEntry[]
-  userId    String?
-  user      User?    @relation("DealShareUser", fields: [userId], references: [id], onDelete: SetNull)
-  name      String
-  pct       Decimal  @db.Decimal(5, 2)
+  userId         String?
+  user           User?          @relation("DealShareUser", fields: [userId], references: [id], onDelete: SetNull)
+  name           String
+  pct            Decimal        @db.Decimal(5, 2)
   /// سهم این ردیف از شیرینی (٪) — جدا از سهم از کمیسیون (pct)؛ خالی یعنی همان pct.
-  shiriniPct Decimal? @db.Decimal(5, 2)
-  settled   Boolean  @default(false)
-  settledAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  shiriniPct     Decimal?       @db.Decimal(5, 2)
+  settled        Boolean        @default(false)
+  settledAt      DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   @@index([dealId])
   @@index([userId])
@@ -691,9 +694,9 @@ model CashboxEntry {
   createdBy   User        @relation("CashboxCreatedBy", fields: [createdById], references: [id])
   createdAt   DateTime    @default(now())
   dealId      String?
-  deal        Deal?      @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  deal        Deal?       @relation(fields: [dealId], references: [id], onDelete: SetNull)
   shareId     String?
-  share       DealShare? @relation(fields: [shareId], references: [id], onDelete: SetNull)
+  share       DealShare?  @relation(fields: [shareId], references: [id], onDelete: SetNull)
 
   @@index([occurredAt])
   @@index([createdById])
@@ -702,15 +705,15 @@ model CashboxEntry {
 }
 
 model FollowUp {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   customerId String
-  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
   dueAt      DateTime
   note       String?
-  done       Boolean  @default(false)
+  done       Boolean   @default(false)
   doneAt     DateTime?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   @@index([customerId, done, dueAt])
   @@index([customerId, dueAt])
@@ -734,15 +737,15 @@ model Task {
 }
 
 model Note {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title     String   @default("")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String    @default("")
   content   String
   remindAt  DateTime?
-  done      Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  done      Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@index([userId])
 }
@@ -783,7 +786,6 @@ model Activity {
   @@index([customerId, createdAt])
   @@index([propertyId, createdAt])
 }
-
 
 /// «علاقه‌ای ندارد» روی یک تطبیق — تطبیق از لیست‌ها پنهان می‌شود، ولی داده
 /// پاک نمی‌شود؛ با لغو رد، تطبیق دوباره دیده می‌شود.
@@ -836,13 +838,13 @@ model ApiErrorLog {
 /// ذخیره می‌شود، ۱۰ دقیقه اعتبار دارد، یک بار مصرف است و پس از ۵ تلاش
 /// ناموفق باطل می‌شود.
 model PasswordResetCode {
-  phone      String   @id
+  phone      String    @id
   codeHash   String
   expiresAt  DateTime
-  attempts   Int      @default(0)
+  attempts   Int       @default(0)
   verifiedAt DateTime?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 }
 
 /// شمارندهٔ محدودیت نرخ ورود (نقد ۱۳) — جایگزین دیتابیسیِ محدودیت درون‌حافظه‌ای.
@@ -930,4 +932,43 @@ model Contract {
   @@index([createdById, archivedAt, deletedAt])
   @@index([archivedById])
   @@index([deletedById])
+}
+
+enum HandoverKind {
+  TENANT
+  BUYER
+  RETURN
+}
+
+// چک‌لیست تحویل ملک: صورتجلسه تحویل به مستاجر/خریدار و تخلیه (RETURN با parentId به تحویل اول وصل است).
+// اقلام، عکس‌ها (حداکثر دو عکس اختیاری برای هر قلم) و امضاها در items/signatures به‌صورت JSON نگه داشته می‌شوند.
+model Handover {
+  id                 String       @id @default(cuid())
+  kind               HandoverKind @default(TENANT)
+  parentId           String?
+  parent             Handover?    @relation("HandoverReturn", fields: [parentId], references: [id], onDelete: SetNull)
+  returns            Handover[]   @relation("HandoverReturn")
+  advisorId          String
+  advisor            User         @relation("HandoverAdvisor", fields: [advisorId], references: [id])
+  customerId         String?
+  customer           Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  propertyId         String?
+  property           Property?    @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  address            String?
+  delivererName      String
+  delivererPhone     String?
+  receiverName       String
+  receiverPhone      String?
+  items              Json
+  delivererSignature String?
+  receiverSignature  String?
+  notes              String?
+  handedAt           DateTime     @default(now())
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([advisorId, createdAt])
+  @@index([customerId])
+  @@index([propertyId])
+  @@index([parentId])
 }

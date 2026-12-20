@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Users, BookUser, Building2, Bell, GitMerge, CalendarClock, LogOut, BarChart3, Settings, UserCog, TrendingUp, Wallet, Clock3, X, FileText } from "lucide-react";
+import { LayoutDashboard, Users, BookUser, Building2, Bell, GitMerge, CalendarClock, KeyRound, LogOut, BarChart3, Settings, UserCog, TrendingUp, Wallet, Clock3, X, FileText } from "lucide-react";
 import { cn, toFaDigits } from "@/lib/utils";
 
 const nav = [
@@ -11,6 +11,7 @@ const nav = [
   { href: "/notifications", label: "اعلان‌ها", icon: Bell },
   { href: "/matching", label: "تطبیق", icon: GitMerge },
   { href: "/session-cards", label: "کارت جلسه", icon: CalendarClock },
+  { href: "/handovers", label: "کارت جلسه و تحویل", icon: KeyRound },
   { href: "/accounting", label: "حسابداری", icon: Wallet },
   { href: "/phonebook", label: "دفترچه تلفن", icon: BookUser },
   { href: "/contracts", label: "قراردادها", icon: FileText },

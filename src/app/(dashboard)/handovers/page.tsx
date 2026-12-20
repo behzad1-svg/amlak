@@ -1,0 +1,530 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Header } from "@/components/layout/Header";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input, Label } from "@/components/ui/Input";
+import { SearchSelect, type SearchOption } from "@/components/ui/SearchSelect";
+import { PageSkeleton, PageError } from "@/components/ui/LoadState";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { apiJson, errorMessage } from "@/lib/api";
+import { toFaDigits } from "@/lib/utils";
+import { formatJalali } from "@/lib/jalali";
+import { useRole } from "@/hooks/useRole";
+import {
+  HANDOVER_TEMPLATE, emptyHandoverItems, diffHandoverItems, STATUS_LABELS,
+  type HandoverItem, type HandoverItemStatus,
+} from "@/lib/handover";
+
+type Kind = "TENANT" | "BUYER" | "RETURN";
+const KIND_LABELS: Record<Kind, string> = { TENANT: "تحویل به مستاجر", BUYER: "تحویل به خریدار", RETURN: "تخلیه و تحویل برگشتی" };
+
+interface HandoverRow {
+  id: string; kind: Kind; parentId: string | null; advisorId: string;
+  customerId: string | null; propertyId: string | null; address: string | null;
+  delivererName: string; delivererPhone: string | null;
+  receiverName: string; receiverPhone: string | null;
+  items: HandoverItem[]; delivererSignature: string | null; receiverSignature: string | null;
+  notes: string | null; handedAt: string; createdAt: string;
+  advisor: { id: string; name: string };
+  customer: { id: string; name: string; phone: string } | null;
+  property: { id: string; title: string; code: string | null; address: string | null; region: string } | null;
+  parent?: { id: string; items: HandoverItem[]; receiverName: string; handedAt: string } | null;
+  returns?: { id: string; createdAt: string }[];
+}
+
+function compressPhoto(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, 1000 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.7));
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+function SignaturePad({ value, onChange, label }: { value: string | null; onChange: (v: string | null) => void; label: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef(false);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (value) {
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      img.src = value;
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  function pos(e: React.PointerEvent) {
+    const canvas = canvasRef.current!;
+    const rect = canvas.getBoundingClientRect();
+    return { x: ((e.clientX - rect.left) / rect.width) * canvas.width, y: ((e.clientY - rect.top) / rect.height) * canvas.height };
+  }
+  return (
+    <div>
+      <Label>{label}</Label>
+      <canvas
+        ref={canvasRef} width={600} height={200}
+        className="h-28 w-full touch-none rounded-xl border border-[var(--line)] bg-white"
+        onPointerDown={(e) => { drawing.current = true; const ctx = canvasRef.current!.getContext("2d")!; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }}
+        onPointerMove={(e) => { if (!drawing.current) return; const ctx = canvasRef.current!.getContext("2d")!; ctx.strokeStyle = "#111"; ctx.lineWidth = 3; ctx.lineCap = "round"; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }}
+        onPointerUp={() => { drawing.current = false; onChange(canvasRef.current!.toDataURL("image/png")); }}
+        onPointerLeave={() => { drawing.current = false; }}
+      />
+      <button type="button" className="mt-1 text-[12px] text-[var(--pomegranate)]" onClick={() => {
+        const canvas = canvasRef.current!;
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        onChange(null);
+      }}>پاک کردن امضا</button>
+    </div>
+  );
+}
+
+const STATUS_BTNS: { value: Exclude<HandoverItemStatus, null>; label: string; cls: string }[] = [
+  { value: "OK", label: "سالم ✓", cls: "bg-emerald-600 text-white" },
+  { value: "DEFECTIVE", label: "معیوب ✕", cls: "bg-red-600 text-white" },
+  { value: "MISSING", label: "ندارد —", cls: "bg-neutral-500 text-white" },
+];
+
+export default function HandoversPage() {
+  const { isOwner } = useRole();
+  const [rows, setRows] = useState<HandoverRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [actionOk, setActionOk] = useState("");
+  const [view, setView] = useState<"list" | "form" | "detail">("list");
+  const [detail, setDetail] = useState<HandoverRow | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [parentId, setParentId] = useState<string | null>(null);
+  const [parentItems, setParentItems] = useState<HandoverItem[] | null>(null);
+  const [kind, setKind] = useState<Kind>("TENANT");
+  const [customerId, setCustomerId] = useState("");
+  const [propertyId, setPropertyId] = useState("");
+  const [address, setAddress] = useState("");
+  const [delivererName, setDelivererName] = useState("");
+  const [delivererPhone, setDelivererPhone] = useState("");
+  const [receiverName, setReceiverName] = useState("");
+  const [receiverPhone, setReceiverPhone] = useState("");
+  const [items, setItems] = useState<HandoverItem[]>(emptyHandoverItems());
+  const [delivererSignature, setDelivererSignature] = useState<string | null>(null);
+  const [receiverSignature, setReceiverSignature] = useState<string | null>(null);
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [custSearch, setCustSearch] = useState("");
+  const [propSearch, setPropSearch] = useState("");
+  const [customerOptions, setCustomerOptions] = useState<SearchOption[]>([]);
+  const [propertyOptions, setPropertyOptions] = useState<SearchOption[]>([]);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const appendixRef = useRef<HTMLDivElement>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setRows(await apiJson<HandoverRow[]>("/api/handovers"));
+      setLoadError("");
+    } catch (e) { setLoadError(errorMessage(e)); }
+    setLoading(false);
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [load]);
+
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      try {
+        const cs = await apiJson<{ id: string; name: string; phone: string }[]>(`/api/customers?limit=50&search=${encodeURIComponent(custSearch)}`);
+        setCustomerOptions(cs.map((c) => ({ id: c.id, label: c.name, sub: toFaDigits(c.phone) })));
+      } catch { /* جستجو اختیاری است */ }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [custSearch]);
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      try {
+        const ps = await apiJson<{ id: string; title: string; code: string | null; region: string; address: string | null }[]>(`/api/properties?limit=50&search=${encodeURIComponent(propSearch)}`);
+        setPropertyOptions(ps.map((p) => ({ id: p.id, label: `${p.code ? toFaDigits(p.code) + " — " : ""}${p.title}`, sub: p.address || p.region })));
+      } catch { /* جستجو اختیاری است */ }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [propSearch]);
+
+  function resetForm() {
+    setEditingId(null); setParentId(null); setParentItems(null); setKind("TENANT");
+    setCustomerId(""); setPropertyId(""); setAddress("");
+    setDelivererName(""); setDelivererPhone(""); setReceiverName(""); setReceiverPhone("");
+    setItems(emptyHandoverItems()); setDelivererSignature(null); setReceiverSignature(null); setNotes("");
+  }
+  function fillForm(r: HandoverRow) {
+    setCustomerId(r.customerId ?? ""); setPropertyId(r.propertyId ?? ""); setAddress(r.address ?? "");
+    setDelivererName(r.delivererName); setDelivererPhone(r.delivererPhone ?? "");
+    setReceiverName(r.receiverName); setReceiverPhone(r.receiverPhone ?? "");
+    setItems(r.items); setDelivererSignature(r.delivererSignature); setReceiverSignature(r.receiverSignature);
+    setNotes(r.notes ?? "");
+  }
+  async function openDetail(id: string) {
+    try {
+      setDetail(await apiJson<HandoverRow>(`/api/handovers/${id}`));
+      setView("detail");
+    } catch (e) { setActionError(errorMessage(e)); }
+  }
+  async function startReturn(r: HandoverRow) {
+    try {
+      const full = await apiJson<HandoverRow>(`/api/handovers/${r.id}`);
+      resetForm();
+      setKind("RETURN"); setParentId(full.id); setParentItems(full.items);
+      setCustomerId(full.customerId ?? ""); setPropertyId(full.propertyId ?? ""); setAddress(full.address ?? "");
+      setDelivererName(full.receiverName); setDelivererPhone(full.receiverPhone ?? "");
+      setReceiverName(full.delivererName); setReceiverPhone(full.delivererPhone ?? "");
+      setItems(full.items.map((i) => ({ ...i, status: null, note: "", photos: [] })));
+      setView("form");
+    } catch (e) { setActionError(errorMessage(e)); }
+  }
+  async function submit() {
+    setSaving(true); setActionError("");
+    const body = {
+      kind, parentId, customerId: customerId || null, propertyId: propertyId || null,
+      address: address || null, delivererName, delivererPhone: delivererPhone || null,
+      receiverName, receiverPhone: receiverPhone || null, items,
+      delivererSignature, receiverSignature, notes: notes || null,
+    };
+    try {
+      const saved = editingId
+        ? await apiJson<HandoverRow>(`/api/handovers/${editingId}`, { method: "PATCH", body: JSON.stringify(body) })
+        : await apiJson<HandoverRow>("/api/handovers", { method: "POST", body: JSON.stringify(body) });
+      setActionOk("صورتجلسه ثبت شد");
+      await load();
+      await openDetail(saved.id);
+    } catch (e) { setActionError(errorMessage(e)); }
+    setSaving(false);
+  }
+
+  async function buildPdf(): Promise<File | null> {
+    if (!sheetRef.current || !detail) return null;
+    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
+    const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+    const page1 = await html2canvas(sheetRef.current, { scale: 2, backgroundColor: "#ffffff" });
+    pdf.addImage(page1.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
+    if (appendixRef.current && appendixRef.current.childElementCount > 0) {
+      const app = await html2canvas(appendixRef.current, { scale: 2, backgroundColor: "#ffffff" });
+      const pageH = (297 / 210) * app.width;
+      let y = 0;
+      while (y < app.height) {
+        const slice = document.createElement("canvas");
+        slice.width = app.width; slice.height = Math.min(pageH, app.height - y);
+        slice.getContext("2d")?.drawImage(app, 0, y, app.width, slice.height, 0, 0, app.width, slice.height);
+        pdf.addPage();
+        pdf.addImage(slice.toDataURL("image/jpeg", 0.9), "JPEG", 0, 0, 210, (slice.height / app.width) * 210);
+        y += pageH;
+      }
+    }
+    const blob = pdf.output("blob");
+    return new File([blob], `handover-${detail.id}.pdf`, { type: "application/pdf" });
+  }
+  async function downloadPdf() {
+    setPdfBusy(true);
+    try {
+      const file = await buildPdf();
+      if (!file) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(file);
+      a.download = file.name;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (e) { setActionError(errorMessage(e)); }
+    setPdfBusy(false);
+  }
+  async function sharePdf() {
+    setPdfBusy(true);
+    try {
+      const file = await buildPdf();
+      if (!file || !detail) return;
+      const text = `سلام ${detail.receiverName}، صورتجلسه ${KIND_LABELS[detail.kind]} ملک به پیوست ارسال می‌شود. — املاک ساج`;
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: "صورتجلسه تحویل ملک", text });
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(file);
+        a.download = file.name;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        setActionOk("فایل PDF دانلود شد؛ از واتساپ یا تلگرام برای مشتری بفرستید");
+      }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setActionError(errorMessage(e));
+    }
+    setPdfBusy(false);
+  }
+
+  const checked = items.filter((i) => i.status).length;
+  const diffs = detail?.parent ? diffHandoverItems(detail.parent.items, detail.items) : [];
+  const formDiffs = parentItems ? diffHandoverItems(parentItems, items) : [];
+  const photoItems = detail ? detail.items.filter((i) => i.photos.length > 0) : [];
+
+  return (
+    <div>
+      <Header
+        title="کارت جلسه و تحویل"
+        subtitle="چک‌لیست تحویل ملک و صورتجلسه تخلیه"
+        action={view === "list" ? <Button onClick={() => { resetForm(); setView("form"); }}>تحویل تازه</Button> : undefined}
+      />
+      <div className="mx-auto max-w-3xl space-y-3 p-4 sm:p-6">
+        {actionError && <div className="rounded-xl bg-red-50 p-3 text-[13px] text-red-700">{actionError}</div>}
+        {actionOk && <div className="rounded-xl bg-emerald-50 p-3 text-[13px] text-emerald-700">{actionOk}</div>}
+
+        {view === "list" && (
+          loading ? <PageSkeleton /> : loadError ? <PageError message={loadError} /> :
+          rows.length === 0 ? <EmptyState><Card className="p-6 text-center text-[var(--ink-2)]">هنوز صورتجلسه تحویلی ثبت نشده</Card></EmptyState> : (
+            rows.map((r) => {
+              const ok = r.items.filter((i) => i.status === "OK").length;
+              const bad = r.items.filter((i) => i.status === "DEFECTIVE").length;
+              return (
+                <Card key={r.id} className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-[var(--ink)]">{KIND_LABELS[r.kind]} — {r.receiverName}</div>
+                      <div className="mt-1 text-[12px] text-[var(--ink-3)]">
+                        {formatJalali(r.handedAt)} · مشاور: {r.advisor.name}
+                        {r.property ? ` · ${r.property.title}` : ""}{r.address ? ` · ${r.address}` : ""}
+                      </div>
+                      <div className="mt-1 text-[12px] text-[var(--ink-2)]">
+                        سالم {toFaDigits(String(ok))} · معیوب {toFaDigits(String(bad))} از {toFaDigits(String(r.items.length))} قلم
+                        {r.delivererSignature && r.receiverSignature ? " · امضاشده" : " · بدون امضای کامل"}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => openDetail(r.id)}>مشاهده صورتجلسه</Button>
+                    {r.kind !== "RETURN" && <Button size="sm" variant="outline" onClick={() => startReturn(r)}>ثبت تخلیه و مقایسه</Button>}
+                  </div>
+                </Card>
+              );
+            })
+          )
+        )}
+
+        {view === "form" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-[var(--ink)]">{editingId ? "ویرایش صورتجلسه" : KIND_LABELS[kind]}</h2>
+              <Button size="sm" variant="outline" onClick={() => setView("list")}>برگشت</Button>
+            </div>
+            {!parentId && !editingId && (
+              <div className="flex gap-2">
+                {(["TENANT", "BUYER"] as Kind[]).map((k) => (
+                  <Button key={k} size="sm" variant={kind === k ? "primary" : "outline"} onClick={() => setKind(k)}>{KIND_LABELS[k]}</Button>
+                ))}
+              </div>
+            )}
+            <Card className="space-y-3 p-4">
+              <SearchSelect label="مشتری (از لیست CRM)" value={customerId} options={customerOptions} placeholder="جستجوی مشتری..." onSearchChange={setCustSearch}
+                onChange={(id) => { setCustomerId(id); const o = customerOptions.find((c) => c.id === id); if (o && !receiverName) setReceiverName(o.label); }} />
+              <SearchSelect label="ملک / فایل (از لیست CRM)" value={propertyId} options={propertyOptions} placeholder="جستجوی فایل..." onSearchChange={setPropSearch}
+                onChange={(id) => { setPropertyId(id); const o = propertyOptions.find((p) => p.id === id); if (o?.sub && !address) setAddress(o.sub); }} />
+              <div><Label>آدرس ملک (دستی هم می‌شود نوشت)</Label><Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="آدرس کامل ملک" /></div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div><Label>نام و نام خانوادگی تحویل‌دهنده *</Label><Input value={delivererName} onChange={(e) => setDelivererName(e.target.value)} /></div>
+                <div><Label>موبایل تحویل‌دهنده</Label><Input value={delivererPhone} onChange={(e) => setDelivererPhone(e.target.value)} inputMode="tel" /></div>
+                <div><Label>نام و نام خانوادگی تحویل‌گیرنده *</Label><Input value={receiverName} onChange={(e) => setReceiverName(e.target.value)} /></div>
+                <div><Label>موبایل تحویل‌گیرنده</Label><Input value={receiverPhone} onChange={(e) => setReceiverPhone(e.target.value)} inputMode="tel" /></div>
+              </div>
+            </Card>
+
+            <div className="text-[13px] text-[var(--ink-2)]">بررسی‌شده: {toFaDigits(String(checked))} از {toFaDigits(String(items.length))} قلم</div>
+            {formDiffs.length > 0 && (
+              <div className="rounded-xl bg-amber-50 p-3 text-[13px] text-amber-800">
+                اختلاف با روز تحویل: {formDiffs.map((d) => `${d.name}: ${d.before ? STATUS_LABELS[d.before] : "—"} ← ${d.after ? STATUS_LABELS[d.after] : "—"}`).join(" · ")}
+              </div>
+            )}
+
+            {HANDOVER_TEMPLATE.map((cat) => (
+              <Card key={cat.category} className="p-4">
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 className="font-bold text-[var(--ink)]">{cat.category}</h3>
+                  <Button size="sm" variant="outline" onClick={() => setItems(items.map((i) => i.category === cat.category ? { ...i, status: "OK" } : i))}>همه سالم ✓</Button>
+                </div>
+                <div className="divide-y divide-[var(--line)]">
+                  {items.map((item, idx) => item.category !== cat.category ? null : (
+                    <div key={idx} className="py-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-[14px] text-[var(--ink)]">{item.name}</div>
+                          {item.hint && <div className="text-[11px] text-[var(--ink-3)]">{item.hint}</div>}
+                          {parentItems && (() => { const b = parentItems.find((p) => p.name === item.name); return b?.status ? <div className="text-[11px] text-amber-700">روز تحویل: {STATUS_LABELS[b.status]}</div> : null; })()}
+                        </div>
+                        <div className="flex gap-1">
+                          {STATUS_BTNS.map((b) => (
+                            <button key={b.value} type="button"
+                              className={`rounded-full px-3 py-1 text-[12px] font-medium ${item.status === b.value ? b.cls : "bg-[var(--paper-2)] text-[var(--ink-2)]"}`}
+                              onClick={() => setItems(items.map((i, j) => j === idx ? { ...i, status: i.status === b.value ? null : b.value } : i))}>
+                              {b.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      {item.status && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <Input className="min-w-40 flex-1" placeholder="توضیح (اختیاری)" value={item.note}
+                            onChange={(e) => setItems(items.map((i, j) => j === idx ? { ...i, note: e.target.value } : i))} />
+                          {item.photos.map((p, pi) => (
+                            <span key={pi} className="relative">
+                              <img src={p} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                              <button type="button" aria-label="حذف عکس" className="absolute -top-1 -left-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[11px] text-white"
+                                onClick={() => setItems(items.map((i, j) => j === idx ? { ...i, photos: i.photos.filter((_, k) => k !== pi) } : i))}>✕</button>
+                            </span>
+                          ))}
+                          {item.photos.length < 2 && (
+                            <label className="cursor-pointer rounded-xl border border-[var(--line)] px-3 py-2 text-[12px] text-[var(--ink-2)]">
+                              + عکس {toFaDigits(String(item.photos.length + 1))} (اختیاری)
+                              <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                const dataUrl = await compressPhoto(f);
+                                setItems((prev) => prev.map((i, j) => j === idx && i.photos.length < 2 ? { ...i, photos: [...i.photos, dataUrl] } : i));
+                                e.target.value = "";
+                              }} />
+                            </label>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <AddCustomItem onAdd={(name) => setItems([...items, { category: cat.category, name, status: null, note: "", photos: [] }])} />
+              </Card>
+            ))}
+
+            <Card className="space-y-3 p-4">
+              <div><Label>توضیحات کلی</Label><Input value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <div className="mb-1 text-[13px] text-[var(--ink-2)]">تحویل‌دهنده: <b>{delivererName || "—"}</b></div>
+                  <SignaturePad label="امضای تحویل‌دهنده" value={delivererSignature} onChange={setDelivererSignature} />
+                </div>
+                <div>
+                  <div className="mb-1 text-[13px] text-[var(--ink-2)]">تحویل‌گیرنده: <b>{receiverName || "—"}</b></div>
+                  <SignaturePad label="امضای تحویل‌گیرنده" value={receiverSignature} onChange={setReceiverSignature} />
+                </div>
+              </div>
+              <Button className="w-full" disabled={saving} onClick={submit}>{saving ? "در حال ثبت..." : "ثبت نهایی صورتجلسه"}</Button>
+            </Card>
+          </div>
+        )}
+
+        {view === "detail" && detail && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => setView("list")}>برگشت</Button>
+              <Button size="sm" onClick={sharePdf} disabled={pdfBusy}>{pdfBusy ? "در حال ساخت PDF..." : "ارسال PDF به مشتری"}</Button>
+              <Button size="sm" variant="outline" onClick={downloadPdf} disabled={pdfBusy}>دانلود PDF</Button>
+              <Button size="sm" variant="outline" onClick={() => { setEditingId(detail.id); setKind(detail.kind); setParentId(detail.parentId); setParentItems(detail.parent?.items ?? null); fillForm(detail); setView("form"); }}>ویرایش</Button>
+              {detail.kind !== "RETURN" && <Button size="sm" variant="outline" onClick={() => startReturn(detail)}>ثبت تخلیه و مقایسه</Button>}
+              {isOwner && <Button size="sm" variant="danger" onClick={async () => {
+                if (!confirm("صورتجلسه حذف شود؟")) return;
+                try { await apiJson(`/api/handovers/${detail.id}`, { method: "DELETE" }); await load(); setView("list"); }
+                catch (e) { setActionError(errorMessage(e)); }
+              }}>حذف</Button>}
+            </div>
+            {diffs.length > 0 && (
+              <div className="rounded-xl bg-amber-50 p-3 text-[13px] text-amber-800">
+                <b>اختلاف با صورتجلسه تحویل:</b> {diffs.map((d) => `${d.name}: ${d.before ? STATUS_LABELS[d.before] : "—"} ← ${d.after ? STATUS_LABELS[d.after] : "—"}`).join(" · ")}
+              </div>
+            )}
+            {detail.parent && diffs.length === 0 && (
+              <div className="rounded-xl bg-emerald-50 p-3 text-[13px] text-emerald-700">وضعیت همه اقلام با روز تحویل یکسان است.</div>
+            )}
+
+            {/* برگه صورتجلسه — صفحه اول PDF (یک صفحه A4) */}
+            <div className="overflow-x-auto">
+              <div ref={sheetRef} dir="rtl" className="mx-auto w-[794px] bg-white p-6 text-neutral-900">
+                <div className="mb-3 flex items-center justify-between border-b-2 border-neutral-800 pb-2">
+                  <div className="text-lg font-bold">املاک ساج — صورتجلسه {KIND_LABELS[detail.kind]}</div>
+                  <div className="text-[12px]">تاریخ: {formatJalali(detail.handedAt)}</div>
+                </div>
+                <div className="mb-3 grid grid-cols-2 gap-2 text-[12px]">
+                  <div>تحویل‌دهنده: <b>{detail.delivererName}</b>{detail.delivererPhone ? ` — ${toFaDigits(detail.delivererPhone)}` : ""}</div>
+                  <div>تحویل‌گیرنده: <b>{detail.receiverName}</b>{detail.receiverPhone ? ` — ${toFaDigits(detail.receiverPhone)}` : ""}</div>
+                  <div className="col-span-2">نشانی ملک: {detail.address || detail.property?.address || detail.property?.region || "—"}{detail.property ? ` (${detail.property.title})` : ""}</div>
+                </div>
+                <div className="grid grid-cols-2 gap-x-4">
+                  {HANDOVER_TEMPLATE.map((cat) => (
+                    <div key={cat.category} className="mb-2">
+                      <div className="bg-neutral-100 px-2 py-0.5 text-[12px] font-bold">{cat.category}</div>
+                      {detail.items.filter((i) => i.category === cat.category).map((i, idx) => (
+                        <div key={idx} className="flex items-baseline justify-between gap-2 border-b border-neutral-200 px-2 py-0.5 text-[11px]">
+                          <span>{i.name}{i.note ? ` — ${i.note}` : ""}{i.photos.length ? ` (${toFaDigits(String(i.photos.length))} عکس در پیوست)` : ""}</span>
+                          <b className={i.status === "DEFECTIVE" ? "text-red-700" : i.status === "OK" ? "text-emerald-700" : "text-neutral-500"}>
+                            {i.status ? STATUS_LABELS[i.status] : "بررسی نشده"}
+                          </b>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                {detail.notes && <div className="mt-2 text-[12px]">توضیحات: {detail.notes}</div>}
+                <div className="mt-4 grid grid-cols-2 gap-6 text-[12px]">
+                  <div>
+                    <div>تحویل‌دهنده: <b>{detail.delivererName}</b></div>
+                    {detail.delivererSignature
+                      ? <img src={detail.delivererSignature} alt="امضای تحویل‌دهنده" className="mt-1 h-20 w-full object-contain" />
+                      : <div className="mt-8 border-t border-neutral-400 pt-1 text-neutral-500">امضا ثبت نشده است</div>}
+                  </div>
+                  <div>
+                    <div>تحویل‌گیرنده: <b>{detail.receiverName}</b></div>
+                    {detail.receiverSignature
+                      ? <img src={detail.receiverSignature} alt="امضای تحویل‌گیرنده" className="mt-1 h-20 w-full object-contain" />
+                      : <div className="mt-8 border-t border-neutral-400 pt-1 text-neutral-500">امضا ثبت نشده است</div>}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* پیوست عکس‌ها */}
+            {photoItems.length > 0 && (
+              <div className="overflow-x-auto">
+                <div ref={appendixRef} dir="rtl" className="mx-auto w-[794px] bg-white p-6 text-neutral-900">
+                  <div className="mb-3 border-b-2 border-neutral-800 pb-2 text-base font-bold">پیوست عکس‌های صورتجلسه {KIND_LABELS[detail.kind]} — {detail.receiverName}</div>
+                  <div className="grid grid-cols-2 gap-4">
+                    {photoItems.map((i, idx) => (
+                      <div key={idx}>
+                        <div className="mb-1 text-[12px] font-bold">{i.category} — {i.name} ({i.status ? STATUS_LABELS[i.status] : "—"})</div>
+                        <div className="flex gap-2">
+                          {i.photos.map((p, pi) => <img key={pi} src={p} alt={i.name} className="w-[calc(50%-4px)] rounded border border-neutral-300 object-cover" />)}
+                        </div>
+                        {i.note && <div className="mt-1 text-[11px]">{i.note}</div>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AddCustomItem({ onAdd }: { onAdd: (name: string) => void }) {
+  const [name, setName] = useState("");
+  return (
+    <div className="mt-2 flex gap-2">
+      <Input placeholder="قلم دیگری هست؟ اینجا بنویسید" value={name} onChange={(e) => setName(e.target.value)} />
+      <Button size="sm" variant="outline" onClick={() => { if (name.trim()) { onAdd(name.trim()); setName(""); } }}>افزودن</Button>
+    </div>
+  );
+}
