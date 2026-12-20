@@ -5,7 +5,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { getAttendanceSettings } from "@/lib/settings";
-import { jalaliToGregorian, toJalali } from "@/lib/jalali";
+import { formatJalali, jalaliToGregorian, toJalali } from "@/lib/jalali";
+import { getMainManagerPhone } from "@/lib/sessionCards";
+import { sendLeaveSms } from "@/lib/sms";
 import {
   canRequestLeave,
   isWorkingDay,
@@ -106,6 +108,46 @@ export async function POST(req: NextRequest) {
   const leave = await prisma.leave.create({
     data: { userId: session.user.id, date, scope, reason: reason?.trim() || null },
   });
+  // اعلان فوری HIGH برای همه مدیرهای فعال (جز خودِ ثبت‌کننده) + پیامک
+  // برای مدیر اصلی (محمد ادیم) — بعد از ذخیرهٔ مرخصی، و هرگز مانع
+  // ثبت مرخصی نمی‌شود: خطای هر کدام فقط در لاگ سرور می‌ماند.
+  // تاریخ مرخصی نیم‌شب UTC ذخیره می‌شود؛ در تهران (+۳:۳۰) همان روز
+  // است، پس formatJalali بدون جابه‌جایی روز، تاریخ درست را می‌دهد.
+  const dateLabel = formatJalali(date);
+  const scopeLabel = LEAVE_SCOPE_LABELS[scope];
+  const reasonText = reason?.trim() ? ` — دلیل: ${reason.trim()}` : "";
+  try {
+    const owners = await prisma.user.findMany({
+      where: { role: "OWNER", active: true, id: { not: session.user.id } },
+      select: { id: true },
+    });
+    if (owners.length > 0) {
+      await prisma.notification.createMany({
+        data: owners.map((o) => ({
+          userId: o.id,
+          type: "LEAVE" as never,
+          priority: "HIGH" as never,
+          relatedType: "Leave",
+          relatedId: leave.id,
+          message: `مرخصی تازه: ${session.user.name} — ${dateLabel} — ${scopeLabel}${reasonText}`,
+        })),
+      });
+    }
+  } catch (e) {
+    console.error("[leave-notification] failed:", e instanceof Error ? e.message : "");
+  }
+  try {
+    const mainManager = await prisma.user.findUnique({
+      where: { phone: getMainManagerPhone() },
+      select: { id: true, phone: true, active: true },
+    });
+    // اگر خودِ مدیر اصلی مرخصی گرفته، پیامک برای خودش نمی‌رود.
+    if (mainManager?.active && mainManager.phone && mainManager.id !== session.user.id) {
+      await sendLeaveSms(mainManager.phone, session.user.name, dateLabel, scopeLabel);
+    }
+  } catch (e) {
+    console.error("[leave-sms] failed:", e instanceof Error ? e.message : "");
+  }
   return NextResponse.json({ id: leave.id }, { status: 201 });
 }
 

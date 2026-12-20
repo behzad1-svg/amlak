@@ -26,6 +26,7 @@ const TYPE_LABELS: Record<string, string> = {
   SESSION_CARD: "کارت جلسه",
   ADVERTISED: "آگهی",
   CONTRACT_RENEWAL: "تمدید قرارداد",
+  LEAVE: "مرخصی",
 };
 
 const PRIORITY_LABELS: Record<string, string> = {
@@ -43,6 +44,7 @@ const TYPE_FILTERS = [
   { key: "SESSION_CARD", label: "کارت جلسه" },
   { key: "ADVERTISED", label: "آگهی" },
   { key: "CONTRACT_RENEWAL", label: "تمدید قرارداد" },
+  { key: "LEAVE", label: "مرخصی" },
 ] as const;
 
 type NotificationRow = {

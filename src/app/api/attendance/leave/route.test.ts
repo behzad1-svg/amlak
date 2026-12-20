@@ -1,0 +1,130 @@
+// ثبت مرخصی — اعلان HIGH برای مدیرهای فعال (جز ثبت‌کننده) + پیامک
+// برای مدیر اصلی (ادیم)؛ خطای اعلان/پیامک هرگز مانع ثبت مرخصی نمی‌شود
+// و اگر خودِ مدیر اصلی مرخصی بگیرد پیامکی برای خودش نمی‌رود.
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
+import { POST } from "./route";
+import type { MockSession } from "@/lib/test-session";
+
+const authSession = vi.hoisted(() => ({
+  current: null as MockSession | null,
+}));
+vi.mock("@/lib/auth", () => ({
+  getSessionFromCookies: async () => authSession.current,
+  validateSession: async () => authSession.current,
+  setAuthCookie: async () => {},
+  clearAuthCookie: async () => {},
+  hashPassword: async () => {
+    throw new Error("hashPassword is not mocked here");
+  },
+  verifyPassword: async () => false,
+  signToken: async () => {
+    throw new Error("signToken is not mocked here");
+  },
+  verifyToken: async () => null,
+  invalidateUserTokens: async () => {},
+  COOKIE_NAME_EXPORT: "saj_token",
+}));
+
+const smsMock = vi.hoisted(() => ({ sendLeaveSms: vi.fn() }));
+vi.mock("@/lib/sms", async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
+  sendLeaveSms: smsMock.sendLeaveSms,
+}));
+
+vi.mock("@/lib/settings", () => ({
+  getAttendanceSettings: async () => ({
+    officeLat: 0,
+    officeLng: 0,
+    radiusM: 100,
+    officeIp: null,
+    morningStart: "09:00",
+    morningEnd: "13:00",
+    eveningStart: "16:00",
+    eveningEnd: "20:00",
+    fridayOff: false,
+  }),
+}));
+
+const prismaMock = vi.hoisted(() => ({
+  leave: { create: vi.fn(), findMany: vi.fn() },
+  attendance: { findFirst: vi.fn() },
+  user: { findMany: vi.fn(), findUnique: vi.fn() },
+  notification: { createMany: vi.fn() },
+}));
+vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
+
+const ADVISOR = { id: "u-adv", name: "مشاور یک", role: "AGENT" };
+const ADIM = { id: "u-adim", name: "محمد ادیم", active: true, phone: "09170000009" };
+
+function setSession(user: { id: string; name: string; role: string }) {
+  authSession.current = {
+    user: { ...user, active: true, tokenVersion: 1, permissions: {} },
+    payload: { userId: user.id, role: user.role, tokenVersion: 1 },
+  } as MockSession;
+}
+
+function postReq(body: unknown) {
+  return new NextRequest("http://localhost/api/attendance/leave", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+describe("POST /api/attendance/leave — manager notification + main-manager SMS", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setSession(ADVISOR);
+    process.env.MAIN_MANAGER_PHONE = ADIM.phone;
+    prismaMock.leave.findMany.mockResolvedValue([]);
+    prismaMock.attendance.findFirst.mockResolvedValue(null);
+    prismaMock.leave.create.mockResolvedValue({ id: "leave-1" });
+    prismaMock.user.findMany.mockResolvedValue([{ id: "u-adim" }, { id: "u-owner2" }]);
+    prismaMock.user.findUnique.mockResolvedValue(ADIM);
+    prismaMock.notification.createMany.mockResolvedValue({ count: 2 });
+    smsMock.sendLeaveSms.mockResolvedValue(undefined);
+  });
+
+  it("notifies all active owners except requester and texts the main manager", async () => {
+    const res = await POST(postReq({ dateIso: "2027-06-01", scope: "MORNING", reason: "کار شخصی" }));
+    expect(res.status).toBe(201);
+    expect(prismaMock.user.findMany).toHaveBeenCalledWith({
+      where: { role: "OWNER", active: true, id: { not: ADVISOR.id } },
+      select: { id: true },
+    });
+    const data = prismaMock.notification.createMany.mock.calls[0][0].data;
+    expect(data).toHaveLength(2);
+    expect(data[0]).toMatchObject({
+      userId: "u-adim",
+      type: "LEAVE",
+      priority: "HIGH",
+      relatedType: "Leave",
+      relatedId: "leave-1",
+    });
+    expect(data[0].message).toContain("مرخصی تازه: مشاور یک");
+    expect(data[0].message).toContain("صبح");
+    expect(data[0].message).toContain("دلیل: کار شخصی");
+    expect(smsMock.sendLeaveSms).toHaveBeenCalledTimes(1);
+    expect(smsMock.sendLeaveSms.mock.calls[0][0]).toBe(ADIM.phone);
+    expect(smsMock.sendLeaveSms.mock.calls[0][1]).toBe("مشاور یک");
+    expect(smsMock.sendLeaveSms.mock.calls[0][3]).toBe("صبح");
+  });
+
+  it("still creates the leave when notification and SMS fail", async () => {
+    prismaMock.notification.createMany.mockRejectedValue(new Error("db down"));
+    smsMock.sendLeaveSms.mockRejectedValue(new Error("sms down"));
+    const res = await POST(postReq({ dateIso: "2027-06-01", scope: "FULL_DAY" }));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ id: "leave-1" });
+  });
+
+  it("does not text the main manager when he registers his own leave", async () => {
+    setSession({ id: ADIM.id, name: ADIM.name, role: "OWNER" });
+    prismaMock.user.findMany.mockResolvedValue([{ id: "u-owner2" }]);
+    const res = await POST(postReq({ dateIso: "2027-06-01", scope: "EVENING" }));
+    expect(res.status).toBe(201);
+    expect(smsMock.sendLeaveSms).not.toHaveBeenCalled();
+    expect(prismaMock.notification.createMany.mock.calls[0][0].data).toHaveLength(1);
+  });
+});

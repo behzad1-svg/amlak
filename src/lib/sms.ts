@@ -116,3 +116,48 @@ export async function sendSessionCardSms(
   const d = (r.data ?? {}) as { messageId?: number; cost?: number };
   return { messageId: d.messageId, cost: d.cost };
 }
+
+/** متن پیامک مرخصی برای مدیر اصلی — دقیقاً به همین شکل. */
+export function leaveSmsText(advisorName: string, dateLabel: string, scopeLabel: string): string {
+  return `مشاور: ${advisorName} برای ${dateLabel} مرخصی ${scopeLabel} ثبت کرد — املاک ساج`;
+}
+
+/** شناسهٔ قالب خدماتی «مرخصی» در پنل SMS.ir — از متغیر محیطی
+ *  SMS_IR_LEAVE_TEMPLATE_ID می‌آید؛ تا وقتی قالب ساخته و این متغیر
+ *  ست نشده، null است و ارسال از خط تبلیغاتی انجام می‌شود. */
+export function smsLeaveTemplateId(): number | null {
+  const raw = process.env.SMS_IR_LEAVE_TEMPLATE_ID;
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** پیامک مرخصی: اگر قالب خدماتی تنظیم شده باشد از مسیر ارسال سریع
+ *  (خدماتی، می‌رسد به لیست سیاه) با پارامترهای Advisor و Date و Scope
+ *  می‌رود؛ وگرنه از خط تبلیغاتی فعلی. متن قالب: «مشاور: #Advisor#
+ *  برای #Date# مرخصی #Scope# ثبت کرد — املاک ساج». */
+export async function sendLeaveSms(
+  mobile: string,
+  advisorName: string,
+  dateLabel: string,
+  scopeLabel: string,
+  fetchFn: typeof fetch = fetch
+): Promise<SmsSendResult> {
+  const templateId = smsLeaveTemplateId();
+  if (templateId === null) return sendSms(mobile, leaveSmsText(advisorName, dateLabel, scopeLabel), fetchFn);
+  const r = await postJson(
+    "/send/verify",
+    {
+      mobile,
+      templateId,
+      parameters: [
+        { name: "Advisor", value: advisorName },
+        { name: "Date", value: dateLabel },
+        { name: "Scope", value: scopeLabel },
+      ],
+    },
+    fetchFn
+  );
+  const d = (r.data ?? {}) as { messageId?: number; cost?: number };
+  return { messageId: d.messageId, cost: d.cost };
+}

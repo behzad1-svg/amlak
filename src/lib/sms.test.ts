@@ -1,7 +1,7 @@
 // پیامک SMS.ir — بدنهٔ درخواست، سربرگ احراز هویت و مدیریت خطا،
 // بدون اینکه کلید واقعی جایی دیده شود (مقدار تستی ساختگی است).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { SMS_IR_LINE_NUMBER, sendSessionCardSms, sendSms, sendVerificationCode, sessionCardSmsText, smsVerifyTemplateId } from "./sms";
+import { SMS_IR_LINE_NUMBER, sendLeaveSms, leaveSmsText, sendSessionCardSms, sendSms, sendVerificationCode, sessionCardSmsText, smsVerifyTemplateId } from "./sms";
 
 function okResponse(body: unknown) {
   return { ok: true, status: 200, json: async () => body } as unknown as Response;
@@ -132,5 +132,50 @@ describe("sendSessionCardSms", () => {
     const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://api.sms.ir/v1/send/bulk");
     expect(JSON.parse(init.body as string).messageText).toBe(sessionCardSmsText("بهزاد"));
+  });
+});
+
+describe("sendLeaveSms", () => {
+  beforeEach(() => {
+    process.env.SMS_IR_API_KEY = "test-key";
+  });
+  afterEach(() => {
+    delete process.env.SMS_IR_API_KEY;
+    delete process.env.SMS_IR_LEAVE_TEMPLATE_ID;
+    vi.restoreAllMocks();
+  });
+
+  it("builds the exact fallback text", () => {
+    expect(leaveSmsText("بهزاد", "۱ دی ۱۴۰۵", "صبح")).toBe(
+      "مشاور: بهزاد برای ۱ دی ۱۴۰۵ مرخصی صبح ثبت کرد — املاک ساج"
+    );
+  });
+
+  it("uses the service template with Advisor/Date/Scope parameters when configured", async () => {
+    process.env.SMS_IR_LEAVE_TEMPLATE_ID = "333444";
+    const fetchFn = vi.fn().mockResolvedValue(okResponse({ status: 1, message: "ok", data: { messageId: 790, cost: 200 } }));
+    const r = await sendLeaveSms("09170000001", "بهزاد", "۱ دی ۱۴۰۵", "روز کامل", fetchFn);
+    expect(r).toEqual({ messageId: 790, cost: 200 });
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.sms.ir/v1/send/verify");
+    expect(JSON.parse(init.body as string)).toEqual({
+      mobile: "09170000001",
+      templateId: 333444,
+      parameters: [
+        { name: "Advisor", value: "بهزاد" },
+        { name: "Date", value: "۱ دی ۱۴۰۵" },
+        { name: "Scope", value: "روز کامل" },
+      ],
+    });
+  });
+
+  it("falls back to the advertising line when no template is configured", async () => {
+    delete process.env.SMS_IR_LEAVE_TEMPLATE_ID;
+    const fetchFn = vi.fn().mockResolvedValue(okResponse({ status: 1, message: "ok", data: { messageIds: [322], cost: 260 } }));
+    const r = await sendLeaveSms("09170000001", "بهزاد", "۱ دی ۱۴۰۵", "عصر", fetchFn);
+    expect(r).toEqual({ messageId: 322, cost: 260 });
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.sms.ir/v1/send/bulk");
+    expect(JSON.parse(init.body as string).messageText).toBe(leaveSmsText("بهزاد", "۱ دی ۱۴۰۵", "عصر"));
   });
 });

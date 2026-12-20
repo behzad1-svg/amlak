@@ -139,6 +139,7 @@ enum NotificationType {
   SESSION_CARD
   ADVERTISED
   CONTRACT_RENEWAL
+  LEAVE
 }
 
 enum ActivityType {
