@@ -218,7 +218,7 @@ export default function HandoversPage() {
     const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
     const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
     const page1 = await html2canvas(sheetRef.current, { scale: 2, backgroundColor: "#ffffff" });
-    pdf.addImage(page1.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
+    pdf.addImage(page1.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, Math.min(297, (page1.height / page1.width) * 210));
     if (appendixRef.current && appendixRef.current.childElementCount > 0) {
       const app = await html2canvas(appendixRef.current, { scale: 2, backgroundColor: "#ffffff" });
       const pageH = (297 / 210) * app.width;
