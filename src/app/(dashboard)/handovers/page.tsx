@@ -572,8 +572,14 @@ export default function HandoversPage() {
 
             {/* برگه صورتجلسه — صفحه اول PDF (یک صفحه A4) */}
             <div className="overflow-x-auto">
-              <div ref={sheetRef} dir="rtl" className="mx-auto w-[794px] bg-white p-6 text-neutral-900">
+              <div ref={sheetRef} dir="rtl" className="relative mx-auto w-[794px] overflow-hidden bg-white p-6 text-neutral-900">
+                {/* واترمارک لوگوی ساج مثل قراردادها — زیر متن، خوانایی را به‌هم نمی‌زند */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/saj-logo.png" alt="" aria-hidden="true" draggable={false} className="contract-watermark" />
+                <div className="relative z-10">
                 <div className="mb-3 flex items-center justify-between border-b-2 border-neutral-800 pb-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/saj-logo.png" alt="املاک ساج" className="h-10 w-auto object-contain" />
                   <div className="text-lg font-bold">صورتجلسه تحویل</div>
                   <div className="text-[12px]">تاریخ: {formatJalali(detail.handedAt)}</div>
                 </div>
@@ -618,14 +624,22 @@ export default function HandoversPage() {
                       : <div className="mt-8 border-t border-neutral-400 pt-1 text-neutral-500">امضا ثبت نشده است</div>}
                   </div>
                 </div>
+                </div>
               </div>
             </div>
 
             {/* پیوست عکس‌ها */}
             {photoItems.length > 0 && (
               <div className="overflow-x-auto">
-                <div ref={appendixRef} dir="rtl" className="mx-auto w-[794px] bg-white p-6 text-neutral-900">
-                  <div className="mb-3 border-b-2 border-neutral-800 pb-2 text-base font-bold">پیوست عکس‌های صورتجلسه {KIND_LABELS[detail.kind]} — {detail.receiverName}</div>
+                <div ref={appendixRef} dir="rtl" className="relative mx-auto w-[794px] overflow-hidden bg-white p-6 text-neutral-900">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/saj-logo.png" alt="" aria-hidden="true" draggable={false} className="contract-watermark" />
+                  <div className="relative z-10">
+                  <div className="mb-3 flex items-center gap-3 border-b-2 border-neutral-800 pb-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/saj-logo.png" alt="املاک ساج" className="h-8 w-auto object-contain" />
+                    <div className="text-base font-bold">پیوست عکس‌های صورتجلسه {KIND_LABELS[detail.kind]} — {detail.receiverName}</div>
+                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     {photoItems.map((i, idx) => (
                       <div key={idx}>
@@ -636,6 +650,7 @@ export default function HandoversPage() {
                         {i.note && <div className="mt-1 text-[11px]">{i.note}</div>}
                       </div>
                     ))}
+                  </div>
                   </div>
                 </div>
               </div>
