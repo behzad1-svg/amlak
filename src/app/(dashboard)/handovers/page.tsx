@@ -24,7 +24,7 @@ interface HandoverRow {
   customerId: string | null; propertyId: string | null; address: string | null;
   delivererName: string; delivererPhone: string | null;
   receiverName: string; receiverPhone: string | null;
-  items: HandoverItem[]; delivererSignature: string | null; receiverSignature: string | null;
+  items: HandoverItem[]; delivererSignature: string | null; receiverSignature: string | null; advisorSignature: string | null;
   notes: string | null; handedAt: string; createdAt: string;
   advisor: { id: string; name: string };
   customer: { id: string; name: string; phone: string } | null;
@@ -122,6 +122,12 @@ export default function HandoversPage() {
   const [items, setItems] = useState<HandoverItem[]>(emptyHandoverItems());
   const [delivererSignature, setDelivererSignature] = useState<string | null>(null);
   const [receiverSignature, setReceiverSignature] = useState<string | null>(null);
+  // امضای ثابت مشاور: یک بار ثبت می‌شود و در هر کارت تحویل خودکار می‌آید
+  const [myName, setMyName] = useState("");
+  const [mySignature, setMySignature] = useState<string | null>(null);
+  const [advisorSignature, setAdvisorSignature] = useState<string | null>(null);
+  const [advisorManual, setAdvisorManual] = useState(false);
+  const [sigBusy, setSigBusy] = useState(false);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
@@ -147,6 +153,11 @@ export default function HandoversPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
+  useEffect(() => {
+    apiJson<{ name: string; signature: string | null }>("/api/handovers/my-signature")
+      .then((d) => { setMyName(d.name); setMySignature(d.signature); })
+      .catch(() => { /* امضای ثابت اختیاری است */ });
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(async () => {
@@ -189,12 +200,14 @@ export default function HandoversPage() {
     setCustomerId(""); setPropertyId(""); setAddress(""); setDealId("");
     setDelivererName(""); setDelivererPhone(""); setReceiverName(""); setReceiverPhone("");
     setItems(emptyHandoverItems()); setDelivererSignature(null); setReceiverSignature(null); setNotes("");
+    setAdvisorManual(false); setAdvisorSignature(mySignature);
   }
   function fillForm(r: HandoverRow) {
     setCustomerId(r.customerId ?? ""); setPropertyId(r.propertyId ?? ""); setAddress(r.address ?? "");
     setDelivererName(r.delivererName); setDelivererPhone(r.delivererPhone ?? "");
     setReceiverName(r.receiverName); setReceiverPhone(r.receiverPhone ?? "");
     setItems(r.items); setDelivererSignature(r.delivererSignature); setReceiverSignature(r.receiverSignature);
+    setAdvisorManual(false); setAdvisorSignature(r.advisorSignature ?? mySignature);
     setNotes(r.notes ?? "");
   }
   async function openDetail(id: string) {
@@ -221,7 +234,7 @@ export default function HandoversPage() {
       kind, parentId, customerId: customerId || null, propertyId: propertyId || null,
       address: address || null, delivererName, delivererPhone: delivererPhone || null,
       receiverName, receiverPhone: receiverPhone || null, items,
-      delivererSignature, receiverSignature, notes: notes || null,
+      delivererSignature, receiverSignature, advisorSignature, notes: notes || null,
     };
     try {
       const saved = editingId
@@ -234,19 +247,55 @@ export default function HandoversPage() {
     setSaving(false);
   }
 
+  async function saveMySignature(sig: string | null) {
+    setSigBusy(true);
+    try {
+      const d = await apiJson<{ name: string; signature: string | null }>("/api/handovers/my-signature", {
+        method: "PUT", body: JSON.stringify({ signature: sig }),
+      });
+      setMyName(d.name); setMySignature(d.signature); setAdvisorSignature(d.signature); setAdvisorManual(false);
+      setActionOk(sig ? "امضای ثابت شما ذخیره شد؛ از این به بعد خودکار در کارت تحویل می‌آید" : "امضای ثابت شما حذف شد");
+    } catch (e) { setActionError(errorMessage(e)); }
+    setSigBusy(false);
+  }
+
+  // تصویر برگه: اول html-to-image (رندر واقعی مرورگر)، اگر خالی/سفید شد html2canvas-pro؛
+  // خالی بودن با نمونه‌برداری از پیکسل‌ها چک می‌شود تا PDF سفید دست مشتری نرود.
+  async function renderSheet(el: HTMLElement): Promise<HTMLCanvasElement> {
+    const isBlank = (c: HTMLCanvasElement) => {
+      if (!c.width || !c.height) return true;
+      const ctx = c.getContext("2d");
+      if (!ctx) return true;
+      const { data } = ctx.getImageData(0, 0, c.width, c.height);
+      let dark = 0;
+      for (let i = 0; i < data.length; i += 4 * 97) {
+        if (data[i] < 200 || data[i + 1] < 200 || data[i + 2] < 200) dark++;
+      }
+      return dark < 20;
+    };
+    try {
+      const { toCanvas } = await import("html-to-image");
+      const c = await toCanvas(el, { pixelRatio: 2, backgroundColor: "#ffffff", cacheBust: true });
+      if (!isBlank(c)) return c;
+    } catch { /* روش دوم */ }
+    const { default: html2canvas } = await import("html2canvas-pro");
+    const c = await html2canvas(el, { scale: 2, backgroundColor: "#ffffff" });
+    if (isBlank(c)) throw new Error("blank sheet");
+    return c;
+  }
+
   async function buildPdf(): Promise<File | null> {
     if (!sheetRef.current || !detail) return null;
-    // html2canvas-pro: رنگ‌های lab/oklch تیلویند ۴ را می‌فهمد؛ html2canvas قدیمی روی آن‌ها خطا می‌داد.
-    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
+    const { jsPDF } = await import("jspdf");
     const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
-    const page1 = await html2canvas(sheetRef.current, { scale: 2, backgroundColor: "#ffffff" });
+    const page1 = await renderSheet(sheetRef.current);
     // مقیاس جا شدن کامل در یک صفحه A4: اگر برگه بلندتر از نسبت A4 بود، کوچک شود تا هیچ نوشته‌ای بریده نشود.
     const fit = Math.min(210 / page1.width, 297 / page1.height);
     const w = page1.width * fit;
     const h = page1.height * fit;
     pdf.addImage(page1.toDataURL("image/jpeg", 0.92), "JPEG", (210 - w) / 2, 0, w, h);
     if (appendixRef.current && appendixRef.current.childElementCount > 0) {
-      const app = await html2canvas(appendixRef.current, { scale: 2, backgroundColor: "#ffffff" });
+      const app = await renderSheet(appendixRef.current);
       const pageH = (297 / 210) * app.width;
       let y = 0;
       while (y < app.height) {
@@ -259,18 +308,28 @@ export default function HandoversPage() {
       }
     }
     const blob = pdf.output("blob");
+    if (blob.size < 5000) throw new Error("empty pdf");
     return new File([blob], `handover-${detail.id}.pdf`, { type: "application/pdf" });
   }
+
+  // دانلود فایل: لینک باید در صفحه باشد و آدرسش فوری لغو نشود، وگرنه فایرفاکس فایل خالی/خراب می‌دهد.
+  function downloadFile(file: File) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
   async function downloadPdf() {
     setPdfBusy(true);
     try {
       const file = await buildPdf();
       if (!file) return;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(file);
-      a.download = file.name;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      downloadFile(file);
     } catch { setActionError("ساخت فایل PDF انجام نشد؛ یک بار دیگر تلاش کنید"); }
     setPdfBusy(false);
   }
@@ -283,11 +342,7 @@ export default function HandoversPage() {
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: "صورتجلسه تحویل ملک", text });
       } else {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(file);
-        a.download = file.name;
-        a.click();
-        URL.revokeObjectURL(a.href);
+        downloadFile(file);
         setActionOk("فایل PDF دانلود شد؛ از واتساپ یا تلگرام برای مشتری بفرستید");
       }
     } catch (e) {
@@ -459,6 +514,34 @@ export default function HandoversPage() {
                   <SignaturePad label="امضای تحویل‌گیرنده" value={receiverSignature} onChange={setReceiverSignature} />
                 </div>
               </div>
+              <div className="rounded-xl border border-[var(--line)] p-3">
+                <div className="mb-1 text-[13px] text-[var(--ink-2)]">مشاور: <b>{myName || "—"}</b></div>
+                {!advisorManual && advisorSignature ? (
+                  <div>
+                    <img src={advisorSignature} alt="امضای مشاور" className="h-20 w-full rounded-xl border border-[var(--line)] bg-white object-contain" />
+                    <div className="mt-1 flex flex-wrap gap-3 text-[12px]">
+                      <span className="text-emerald-700">امضای ثابت شما خودکار آمد؛ نیازی به امضای دوباره نیست</span>
+                      <button type="button" className="text-[var(--ink-2)] underline" onClick={() => { setAdvisorManual(true); setAdvisorSignature(null); }}>امضای دستی برای همین صورتجلسه</button>
+                      <button type="button" className="text-[var(--ink-2)] underline" disabled={sigBusy} onClick={() => { setAdvisorManual(true); setAdvisorSignature(null); }}>تغییر امضای ثابت</button>
+                      <button type="button" className="text-[var(--pomegranate)] underline" disabled={sigBusy} onClick={() => saveMySignature(null)}>حذف امضای ثابت</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <SignaturePad label={mySignature ? "امضای مشاور (دستی)" : "امضای مشاور — یک بار بزنید، ثابت می‌ماند"} value={advisorSignature} onChange={setAdvisorSignature} />
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      <Button size="sm" variant="outline" disabled={sigBusy || !advisorSignature} onClick={() => saveMySignature(advisorSignature)}>
+                        {mySignature ? "ذخیره به‌عنوان امضای ثابت تازه" : "ذخیره به‌عنوان امضای ثابت من"}
+                      </Button>
+                      {mySignature && (
+                        <Button size="sm" variant="outline" disabled={sigBusy} onClick={() => { setAdvisorManual(false); setAdvisorSignature(mySignature); }}>
+                          برگشت به امضای ثابت
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
               <Button className="w-full" disabled={saving} onClick={submit}>{saving ? "در حال ثبت..." : "ثبت نهایی صورتجلسه"}</Button>
             </Card>
           </div>
@@ -491,7 +574,7 @@ export default function HandoversPage() {
             <div className="overflow-x-auto">
               <div ref={sheetRef} dir="rtl" className="mx-auto w-[794px] bg-white p-6 text-neutral-900">
                 <div className="mb-3 flex items-center justify-between border-b-2 border-neutral-800 pb-2">
-                  <div className="text-lg font-bold">املاک ساج — صورتجلسه {KIND_LABELS[detail.kind]}</div>
+                  <div className="text-lg font-bold">صورتجلسه تحویل</div>
                   <div className="text-[12px]">تاریخ: {formatJalali(detail.handedAt)}</div>
                 </div>
                 <div className="mb-3 grid grid-cols-2 gap-2 text-[12px]">
@@ -505,9 +588,9 @@ export default function HandoversPage() {
                       <div className="bg-neutral-100 px-2 py-0.5 text-[12px] font-bold">{cat.category}</div>
                       {detail.items.filter((i) => i.category === cat.category).map((i, idx) => (
                         <div key={idx} className="flex items-baseline justify-between gap-2 border-b border-neutral-200 px-2 py-0.5 text-[11px]">
-                          <span className="min-w-0 break-words">{i.name}{i.note ? ` — ${i.note}` : ""}{i.photos.length ? ` (${toFaDigits(String(i.photos.length))} عکس در پیوست)` : ""}</span>
+                          <span className="min-w-0 break-words">{i.name}{i.note ? ` — ${i.note}` : ""}{i.photos.length ? <span dir="rtl" className="[unicode-bidi:isolate]"> ({toFaDigits(String(i.photos.length))} عکس در پیوست)</span> : ""}</span>
                           <b className={i.status === "DEFECTIVE" ? "text-red-700" : i.status === "OK" ? "text-emerald-700" : "text-neutral-500"}>
-                            {i.status ? STATUS_LABELS[i.status] : "بررسی نشده"}
+                            {i.status ? STATUS_LABELS[i.status] : "—"}
                           </b>
                         </div>
                       ))}
@@ -515,11 +598,17 @@ export default function HandoversPage() {
                   ))}
                 </div>
                 {detail.notes && <div className="mt-2 text-[12px]">توضیحات: {detail.notes}</div>}
-                <div className="mt-4 grid grid-cols-2 gap-6 text-[12px]">
+                <div className="mt-4 grid grid-cols-3 gap-6 text-[12px]">
                   <div>
                     <div>تحویل‌دهنده: <b>{detail.delivererName}</b></div>
                     {detail.delivererSignature
                       ? <img src={detail.delivererSignature} alt="امضای تحویل‌دهنده" className="mt-1 h-20 w-full object-contain" />
+                      : <div className="mt-8 border-t border-neutral-400 pt-1 text-neutral-500">امضا ثبت نشده است</div>}
+                  </div>
+                  <div>
+                    <div>مشاور: <b>{detail.advisor.name}</b></div>
+                    {detail.advisorSignature
+                      ? <img src={detail.advisorSignature} alt="امضای مشاور" className="mt-1 h-20 w-full object-contain" />
                       : <div className="mt-8 border-t border-neutral-400 pt-1 text-neutral-500">امضا ثبت نشده است</div>}
                   </div>
                   <div>

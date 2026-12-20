@@ -169,6 +169,8 @@ model User {
   role              UserRole  @default(AGENT)
   active            Boolean   @default(true)
   isContractManager Boolean   @default(false)
+  // امضای ثابت مشاور (data URL) — یک بار ثبت می‌شود و در کارت تحویل خودکار می‌آید
+  signature         String?
   permissions       Json      @default("{}")
   tokenVersion      Int       @default(1)
   // SEC-01: آخرین فعالیت سمت سرور — validateSession نشست را بعد از ۲۰ دقیقه بی‌فعالیتی رد می‌کند؛ با throttle پنج‌دقیقه‌ای به‌روز می‌شود تا هر درخواست یک نوشتن در دیتابیس نشود. نیازمند prisma db push در دیپلوی است.
@@ -962,6 +964,8 @@ model Handover {
   items              Json
   delivererSignature String?
   receiverSignature  String?
+  // نسخه امضای مشاور در لحظه ثبت صورتجلسه (از امضای ثابت کاربر یا امضای دستی همان صورتجلسه)
+  advisorSignature   String?
   notes              String?
   handedAt           DateTime     @default(now())
   createdAt          DateTime     @default(now())

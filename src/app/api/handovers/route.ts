@@ -27,6 +27,7 @@ export const handoverSchema = z.object({
   items: z.array(itemSchema).min(1).max(200),
   delivererSignature: z.string().nullable().optional(),
   receiverSignature: z.string().nullable().optional(),
+  advisorSignature: z.string().nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
 });
 
@@ -35,7 +36,7 @@ export function validateHandoverPhotos(data: z.infer<typeof handoverSchema>): st
     if (item.photos.length > 2) return "برای هر قلم حداکثر دو عکس می‌شود گذاشت";
     for (const p of item.photos) if (!isValidPhotoDataUrl(p)) return "عکس معتبر نیست";
   }
-  for (const sig of [data.delivererSignature, data.receiverSignature]) {
+  for (const sig of [data.delivererSignature, data.receiverSignature, data.advisorSignature]) {
     if (sig && !isValidPhotoDataUrl(sig)) return "امضا معتبر نیست";
   }
   return null;
@@ -64,6 +65,7 @@ export async function GET() {
     items: (r.items as { status: string | null }[]).map((i) => ({ status: i.status })),
     delivererSignature: r.delivererSignature ? "signed" : null,
     receiverSignature: r.receiverSignature ? "signed" : null,
+    advisorSignature: r.advisorSignature ? "signed" : null,
   }));
   return NextResponse.json(list);
 }
@@ -82,6 +84,12 @@ export async function POST(req: NextRequest) {
     if (session.user.role !== "OWNER" && parent.advisorId !== session.user.id)
       return NextResponse.json({ error: "دسترسی ندارید" }, { status: 403 });
   }
+  // امضای مشاور اگر دستی نیامده باشد، از امضای ثابت ذخیره‌شده خودش می‌آید
+  let advisorSignature = d.advisorSignature ?? null;
+  if (d.advisorSignature === undefined) {
+    const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { signature: true } });
+    advisorSignature = me?.signature ?? null;
+  }
   const created = await prisma.handover.create({
     data: {
       kind: d.kind,
@@ -97,6 +105,7 @@ export async function POST(req: NextRequest) {
       items: d.items,
       delivererSignature: d.delivererSignature ?? null,
       receiverSignature: d.receiverSignature ?? null,
+      advisorSignature,
       notes: d.notes ?? null,
     },
     include: INCLUDE,

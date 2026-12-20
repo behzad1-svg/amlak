@@ -55,6 +55,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       items: d.items,
       delivererSignature: d.delivererSignature ?? null,
       receiverSignature: d.receiverSignature ?? null,
+      advisorSignature: d.advisorSignature ?? null,
       notes: d.notes ?? null,
     },
     include: INCLUDE,
