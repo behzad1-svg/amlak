@@ -221,10 +221,15 @@ export default function HandoversPage() {
 
   async function buildPdf(): Promise<File | null> {
     if (!sheetRef.current || !detail) return null;
-    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
+    // html2canvas-pro: رنگ‌های lab/oklch تیلویند ۴ را می‌فهمد؛ html2canvas قدیمی روی آن‌ها خطا می‌داد.
+    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
     const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
     const page1 = await html2canvas(sheetRef.current, { scale: 2, backgroundColor: "#ffffff" });
-    pdf.addImage(page1.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, Math.min(297, (page1.height / page1.width) * 210));
+    // مقیاس جا شدن کامل در یک صفحه A4: اگر برگه بلندتر از نسبت A4 بود، کوچک شود تا هیچ نوشته‌ای بریده نشود.
+    const fit = Math.min(210 / page1.width, 297 / page1.height);
+    const w = page1.width * fit;
+    const h = page1.height * fit;
+    pdf.addImage(page1.toDataURL("image/jpeg", 0.92), "JPEG", (210 - w) / 2, 0, w, h);
     if (appendixRef.current && appendixRef.current.childElementCount > 0) {
       const app = await html2canvas(appendixRef.current, { scale: 2, backgroundColor: "#ffffff" });
       const pageH = (297 / 210) * app.width;
@@ -251,7 +256,7 @@ export default function HandoversPage() {
       a.download = file.name;
       a.click();
       URL.revokeObjectURL(a.href);
-    } catch (e) { setActionError(errorMessage(e)); }
+    } catch { setActionError("ساخت فایل PDF انجام نشد؛ یک بار دیگر تلاش کنید"); }
     setPdfBusy(false);
   }
   async function sharePdf() {
@@ -271,7 +276,7 @@ export default function HandoversPage() {
         setActionOk("فایل PDF دانلود شد؛ از واتساپ یا تلگرام برای مشتری بفرستید");
       }
     } catch (e) {
-      if ((e as Error).name !== "AbortError") setActionError(errorMessage(e));
+      if ((e as Error).name !== "AbortError") setActionError("ساخت یا ارسال فایل PDF انجام نشد؛ یک بار دیگر تلاش کنید");
     }
     setPdfBusy(false);
   }
@@ -472,7 +477,7 @@ export default function HandoversPage() {
                       <div className="bg-neutral-100 px-2 py-0.5 text-[12px] font-bold">{cat.category}</div>
                       {detail.items.filter((i) => i.category === cat.category).map((i, idx) => (
                         <div key={idx} className="flex items-baseline justify-between gap-2 border-b border-neutral-200 px-2 py-0.5 text-[11px]">
-                          <span>{i.name}{i.note ? ` — ${i.note}` : ""}{i.photos.length ? ` (${toFaDigits(String(i.photos.length))} عکس در پیوست)` : ""}</span>
+                          <span className="min-w-0 break-words">{i.name}{i.note ? ` — ${i.note}` : ""}{i.photos.length ? ` (${toFaDigits(String(i.photos.length))} عکس در پیوست)` : ""}</span>
                           <b className={i.status === "DEFECTIVE" ? "text-red-700" : i.status === "OK" ? "text-emerald-700" : "text-neutral-500"}>
                             {i.status ? STATUS_LABELS[i.status] : "بررسی نشده"}
                           </b>
