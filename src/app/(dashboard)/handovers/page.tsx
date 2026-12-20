@@ -129,6 +129,10 @@ export default function HandoversPage() {
   const [propSearch, setPropSearch] = useState("");
   const [customerOptions, setCustomerOptions] = useState<SearchOption[]>([]);
   const [propertyOptions, setPropertyOptions] = useState<SearchOption[]>([]);
+  const [dealSearch, setDealSearch] = useState("");
+  const [dealId, setDealId] = useState("");
+  interface DealOption { id: string; customerId: string; propertyId: string; sellerName: string; sellerPhone: string | null; buyerName: string; buyerPhone: string | null; propertyTitle: string; propertyCode: string | null; address: string | null; dealType: string }
+  const [dealOptions, setDealOptions] = useState<DealOption[]>([]);
   const sheetRef = useRef<HTMLDivElement>(null);
   const appendixRef = useRef<HTMLDivElement>(null);
 
@@ -169,9 +173,20 @@ export default function HandoversPage() {
     return () => clearTimeout(t);
   }, [propSearch]);
 
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams();
+        if (dealSearch.trim()) params.set("search", dealSearch.trim());
+        setDealOptions(await apiJson<DealOption[]>(`/api/handovers/deals?${params.toString()}`));
+      } catch { /* انتخاب معامله اختیاری است */ }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [dealSearch]);
+
   function resetForm() {
     setEditingId(null); setParentId(null); setParentItems(null); setKind("TENANT");
-    setCustomerId(""); setPropertyId(""); setAddress("");
+    setCustomerId(""); setPropertyId(""); setAddress(""); setDealId("");
     setDelivererName(""); setDelivererPhone(""); setReceiverName(""); setReceiverPhone("");
     setItems(emptyHandoverItems()); setDelivererSignature(null); setReceiverSignature(null); setNotes("");
   }
@@ -342,6 +357,19 @@ export default function HandoversPage() {
               </div>
             )}
             <Card className="space-y-3 p-4">
+              <SearchSelect label="قرارداد / معامله بسته‌شده (فروشنده و خریدار خودکار پر می‌شوند)" value={dealId}
+                options={dealOptions.map((d) => ({ id: d.id, label: `${d.sellerName} ← ${d.buyerName}`, sub: `${d.propertyCode ? toFaDigits(d.propertyCode) + " — " : ""}${d.propertyTitle}` }))}
+                placeholder="جستجوی معامله بسته‌شده..." onSearchChange={setDealSearch}
+                onChange={(id) => {
+                  setDealId(id);
+                  const d = dealOptions.find((x) => x.id === id);
+                  if (!d) return;
+                  setDelivererName(d.sellerName); setDelivererPhone(d.sellerPhone ?? "");
+                  setReceiverName(d.buyerName); setReceiverPhone(d.buyerPhone ?? "");
+                  setCustomerId(d.customerId); setPropertyId(d.propertyId);
+                  if (d.address) setAddress(d.address);
+                  setKind(d.dealType === "RENT" ? "TENANT" : "BUYER");
+                }} />
               <SearchSelect label="مشتری (از لیست CRM)" value={customerId} options={customerOptions} placeholder="جستجوی مشتری..." onSearchChange={setCustSearch}
                 onChange={(id) => { setCustomerId(id); const o = customerOptions.find((c) => c.id === id); if (o && !receiverName) setReceiverName(o.label); }} />
               <SearchSelect label="ملک / فایل (از لیست CRM)" value={propertyId} options={propertyOptions} placeholder="جستجوی فایل..." onSearchChange={setPropSearch}
