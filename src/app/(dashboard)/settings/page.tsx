@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { SaveButton } from "@/components/ui/SaveButton";
 import { Input, Label, NumberInput, PasswordInput } from "@/components/ui/Input";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { useRole } from "@/hooks/useRole";
@@ -25,7 +26,15 @@ export default function SettingsPage() {
   const [newTypeLabel, setNewTypeLabel] = useState("");
   const [renameFor, setRenameFor] = useState<{ value: string; label: string } | null>(null);
   const [renameCode, setRenameCode] = useState("");
-  const [saving, setSaving] = useState(false);
+  // کدام دکمهٔ ذخیره سبز شود — موفقیت روی خود دکمه دیده می‌شود، نه فقط بنر
+  const [savingKey, setSavingKey] = useState<string | null>(null);
+  const [savedKey, setSavedKey] = useState<string | null>(null);
+  const btnState = (key: string) => (savingKey === key ? "saving" : savedKey === key ? "success" : "idle") as "idle" | "saving" | "success";
+  function markSaved(key?: string) {
+    if (!key) return;
+    setSavedKey(key);
+    setTimeout(() => setSavedKey((k) => (k === key ? null : k)), 1800);
+  }
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
@@ -33,6 +42,7 @@ export default function SettingsPage() {
 
   const [pw, setPw] = useState({ currentPassword: "", newPassword: "", confirm: "" });
   const [pwSaving, setPwSaving] = useState(false);
+  const [pwSaved, setPwSaved] = useState(false);
 
   // پیام موفقیت خودبه‌خود پاک می‌شود؛ پیام خطا تا اقدام بعدی می‌ماند
   function flash(ok: string, bad?: string) {
@@ -62,8 +72,8 @@ export default function SettingsPage() {
     load();
   }, []);
 
-  async function save(nextRegions?: string[], nextTypes?: typeof types, nextTags?: string[], nextTaxRate?: string): Promise<boolean> {
-    setSaving(true);
+  async function save(nextRegions?: string[], nextTypes?: typeof types, nextTags?: string[], nextTaxRate?: string, key?: string): Promise<boolean> {
+    if (key) { setSavingKey(key); setSavedKey(null); }
     setMsg("");
     setErr("");
     try {
@@ -73,12 +83,13 @@ export default function SettingsPage() {
         body: JSON.stringify({ regions: nextRegions ?? regions, propertyTypes: nextTypes ?? types, customerTags: nextTags ?? tags, ...(Number.isFinite(Number(nextTaxRate ?? taxRate)) && Number(nextTaxRate ?? taxRate) >= 0 && Number(nextTaxRate ?? taxRate) <= 100 ? { taxRate: Number(nextTaxRate ?? taxRate) } : {}) }),
       });
       flash("ذخیره شد");
+      markSaved(key);
       return true;
     } catch (e) {
       flash("", errorMessage(e));
       return false;
     } finally {
-      setSaving(false);
+      setSavingKey(null);
     }
   }
 
@@ -90,7 +101,7 @@ export default function SettingsPage() {
       flash("", "کد جدید فقط حروف بزرگ انگلیسی و _ می‌تواند باشد");
       return false;
     }
-    setSaving(true);
+    setSavingKey("rename"); setSavedKey(null);
     try {
       const d = await apiJson<{ ok: boolean; renamed?: { from: string; to: string; properties: number; customers: number } }>("/api/settings", {
         method: "PATCH",
@@ -99,13 +110,14 @@ export default function SettingsPage() {
       });
       setTypes(types.map((x) => (x.value === t.value ? { ...x, value: code } : x)));
       const n = d.renamed;
+      markSaved("rename");
       flash(`کد نوع به «${code}» تغییر کرد${n ? ` — ${toFaDigits(String(n.properties))} فایل و ${toFaDigits(String(n.customers))} ترجیح مشتری به‌روز شد` : ""}`);
       return true;
     } catch (e) {
       flash("", errorMessage(e));
       return false;
     } finally {
-      setSaving(false);
+      setSavingKey(null);
     }
   }
 
@@ -123,6 +135,7 @@ export default function SettingsPage() {
         body: JSON.stringify({ currentPassword: pw.currentPassword, newPassword: pw.newPassword }),
       });
       setPw({ currentPassword: "", newPassword: "", confirm: "" });
+      setPwSaved(true);
       flash("رمز تغییر کرد — دوباره وارد شوید");
       setTimeout(() => router.push("/login"), 1200);
     } catch (err2) {
@@ -160,7 +173,7 @@ export default function SettingsPage() {
               <Label htmlFor="f-confirm">تکرار رمز جدید</Label>
               <PasswordInput id="f-confirm" className="mt-1" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} required minLength={12} />
             </div>
-            <Button type="submit" disabled={pwSaving}>{pwSaving ? "..." : "تغییر رمز"}</Button>
+            <SaveButton type="submit" state={pwSaving ? "saving" : pwSaved ? "success" : "idle"} idleLabel="تغییر رمز" successLabel="✓ رمز تغییر کرد" />
           </form>
         </Card>
 
@@ -178,7 +191,7 @@ export default function SettingsPage() {
               </div>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input value={newRegion} onChange={(e) => setNewRegion(e.target.value)} placeholder="نام منطقه جدید" />
-                <Button onClick={() => { if (!newRegion.trim()) return; const n = [...regions, newRegion.trim()]; setRegions(n); setNewRegion(""); save(n, undefined); }} disabled={saving} className="w-full sm:w-auto">افزودن</Button>
+                <SaveButton state={btnState("region")} idleLabel="افزودن" onClick={() => { if (!newRegion.trim()) return; const n = [...regions, newRegion.trim()]; setRegions(n); setNewRegion(""); void save(n, undefined, undefined, undefined, "region"); }} className="w-full sm:w-auto" />
               </div>
             </Card>
 
@@ -206,13 +219,12 @@ export default function SettingsPage() {
                       placeholder="CODE"
                     />
                   </div>
-                  <Button
-                    onClick={async () => { if (await renameType(renameFor, renameCode)) setRenameFor(null); }}
-                    disabled={saving}
+                  <SaveButton
+                    state={btnState("rename")}
+                    idleLabel="ذخیره کد"
+                    onClick={async () => { if (await renameType(renameFor, renameCode)) setTimeout(() => setRenameFor(null), 1400); }}
                     className="w-full sm:w-auto"
-                  >
-                    ذخیره کد
-                  </Button>
+                  />
                   <Button variant="ghost" onClick={() => setRenameFor(null)} className="w-full sm:w-auto">
                     انصراف
                   </Button>
@@ -221,7 +233,7 @@ export default function SettingsPage() {
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input value={newTypeLabel} onChange={(e) => setNewTypeLabel(e.target.value)} placeholder="نام فارسی (مثلا کلنگی)" className="flex-1" />
                 <Input keepLatinDigits value={newTypeValue} onChange={(e) => setNewTypeValue(e.target.value.toUpperCase().replace(/[^A-Z_]/g, ""))} placeholder="CODE (مثلا KOLANGI)" dir="ltr" className="flex-1 text-left" />
-                <Button onClick={() => { if (!newTypeValue.trim() || !newTypeLabel.trim()) return; const n = [...types, { value: newTypeValue.trim(), label: newTypeLabel.trim() }]; setTypes(n); setNewTypeValue(""); setNewTypeLabel(""); save(undefined, n); }} disabled={saving} className="w-full sm:w-auto">افزودن</Button>
+                <SaveButton state={btnState("type")} idleLabel="افزودن" onClick={() => { if (!newTypeValue.trim() || !newTypeLabel.trim()) return; const n = [...types, { value: newTypeValue.trim(), label: newTypeLabel.trim() }]; setTypes(n); setNewTypeValue(""); setNewTypeLabel(""); void save(undefined, n, undefined, undefined, "type"); }} className="w-full sm:w-auto" />
               </div>
             </Card>
 
@@ -233,7 +245,7 @@ export default function SettingsPage() {
                   <Label htmlFor="f-taxRate">مالیات ارزش افزوده (٪)</Label>
                   <NumberInput id="f-taxRate" className="mt-1" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} placeholder="۱۰" allowDecimal />
                 </div>
-                <Button onClick={() => { const n = Number(taxRate); if (!Number.isFinite(n) || n < 0 || n > 100) { flash("", "نرخ مالیات باید عددی بین ۰ تا ۱۰۰ باشد"); return; } save(undefined, undefined, undefined, String(n)); }} disabled={saving} className="w-full sm:w-auto self-end">ذخیره</Button>
+                <SaveButton state={btnState("tax")} idleLabel="ذخیره" onClick={() => { const n = Number(taxRate); if (!Number.isFinite(n) || n < 0 || n > 100) { flash("", "نرخ مالیات باید عددی بین ۰ تا ۱۰۰ باشد"); return; } void save(undefined, undefined, undefined, String(n), "tax"); }} className="w-full sm:w-auto self-end" />
               </div>
             </Card>
 
@@ -250,7 +262,7 @@ export default function SettingsPage() {
               </div>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input value={newTag} onChange={(e) => setNewTag(e.target.value)} placeholder="برچسب جدید (مثلا نقدی)" />
-                <Button onClick={() => { const v = newTag.trim(); if (!v || tags.includes(v)) return; const n = [...tags, v]; setTags(n); setNewTag(""); save(undefined, undefined, n); }} disabled={saving} className="w-full sm:w-auto">افزودن</Button>
+                <SaveButton state={btnState("tag")} idleLabel="افزودن" onClick={() => { const v = newTag.trim(); if (!v || tags.includes(v)) return; const n = [...tags, v]; setTags(n); setNewTag(""); void save(undefined, undefined, n, undefined, "tag"); }} className="w-full sm:w-auto" />
               </div>
             </Card>
           </>
