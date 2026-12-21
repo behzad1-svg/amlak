@@ -17,6 +17,31 @@
   }
 }
 
+/* اسپرینگ — فقط دکمه‌های اصلی: فشار سریع، برگشت فنری ملایم (نه بازیچه) */
+@utility spring-press {
+  transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), color 200ms var(--ease-out), box-shadow 200ms var(--ease-out), opacity 200ms var(--ease-out), border-radius 350ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  &:active {
+    transform: scale(0.94);
+    transition-duration: 90ms;
+  }
+}
+
+/* مورف — تغییر حالت نرم (رنگ/شعاع/مقیاس) برای چیپ وضعیت و دکمه‌های سگمنتی */
+@utility morph-state {
+  transition: background-color 300ms var(--ease-out), border-color 300ms var(--ease-out), color 300ms var(--ease-out), border-radius 350ms cubic-bezier(0.34, 1.4, 0.64, 1), transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms var(--ease-out);
+}
+
+/* پاپ تیک موفقیت */
+@keyframes success-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.success-pop { animation: success-pop 400ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* آیکون ناوبری فعال — اسپرینگ ظریف هنگام فعال شدن */
+.nav-icon-spring { transition: transform 450ms cubic-bezier(0.34, 1.8, 0.64, 1), color 200ms var(--ease-out); }
+
 :root {
   --paper: #FFFCFB;
   --paper-2: #F6EFE6;

@@ -400,7 +400,7 @@ export default function HandoversPage() {
       />
       <div className="mx-auto max-w-3xl space-y-3 p-4 sm:p-6">
         {actionError && <div className="rounded-xl bg-red-50 p-3 text-[13px] text-red-700">{actionError}</div>}
-        {actionOk && <div className="rounded-xl bg-emerald-50 p-3 text-[13px] text-emerald-700">{actionOk}</div>}
+        {actionOk && <div className="success-pop rounded-xl bg-emerald-50 p-3 text-[13px] text-emerald-700">{actionOk}</div>}
 
         {view === "list" && (
           <>
@@ -522,7 +522,7 @@ export default function HandoversPage() {
                         <div className="flex gap-1">
                           {STATUS_BTNS.map((b) => (
                             <button key={b.value} type="button"
-                              className={`rounded-full px-3 py-1 text-[12px] font-medium ${item.status === b.value ? b.cls : "bg-[var(--paper-2)] text-[var(--ink-2)]"}`}
+                              className={`morph-state spring-press rounded-full px-3 py-1 text-[12px] font-medium ${item.status === b.value ? b.cls + " scale-105" : "bg-[var(--paper-2)] text-[var(--ink-2)]"}`}
                               onClick={() => setItems(items.map((i, j) => j === idx ? { ...i, status: i.status === b.value ? null : b.value } : i))}>
                               {b.label}
                             </button>
@@ -626,7 +626,7 @@ export default function HandoversPage() {
               </div>
             )}
             {detail.parent && diffs.length === 0 && (
-              <div className="rounded-xl bg-emerald-50 p-3 text-[13px] text-emerald-700">وضعیت همه اقلام با روز تحویل یکسان است.</div>
+              <div className="success-pop rounded-xl bg-emerald-50 p-3 text-[13px] text-emerald-700">وضعیت همه اقلام با روز تحویل یکسان است.</div>
             )}
 
             {/* برگه صورتجلسه — صفحه اول PDF (یک صفحه A4) */}

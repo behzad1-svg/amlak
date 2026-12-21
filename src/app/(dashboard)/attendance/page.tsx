@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { SaveButton } from "@/components/ui/SaveButton";
 import { Toggle } from "@/components/ui/Toggle";
 import { Input, Label, Select, NumberInput } from "@/components/ui/Input";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
@@ -225,6 +226,7 @@ export default function AttendancePage() {
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [locating, setLocating] = useState(false);
   const [registeringIp, setRegisteringIp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -380,6 +382,8 @@ export default function AttendancePage() {
       setSettings(d);
       setSettingsDraft(d);
       flash("تنظیمات ذخیره شد.");
+      setSaved(true);
+      setTimeout(() => setSaved(false), 1600);
     } catch (e) {
       flash("", errorMessage(e));
     } finally {
@@ -786,7 +790,7 @@ export default function AttendancePage() {
               جمعه روز غیرکاری است
             </div>
             <div className="flex gap-2">
-              <Button disabled={saving} onClick={() => void saveSettings()}>{saving ? "در حال ذخیره…" : "ذخیره تنظیمات"}</Button>
+              <SaveButton state={saving ? "saving" : saved ? "success" : "idle"} idleLabel="ذخیره تنظیمات" onClick={() => void saveSettings()} />
               {settings && (
                 <Button variant="ghost" disabled={saving} onClick={() => setSettingsDraft(settings)}>بازگردانی</Button>
               )}

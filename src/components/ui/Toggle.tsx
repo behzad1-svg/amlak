@@ -41,7 +41,7 @@ export function Toggle({
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none inline-block h-5 w-5 rounded-full bg-[#fff] shadow-[0_1px_2px_rgba(0,0,0,0.25)] transition-transform duration-150 ease-out",
+          "pointer-events-none inline-block h-5 w-5 rounded-full bg-[#fff] shadow-[0_1px_2px_rgba(0,0,0,0.25)] transition-transform duration-[400ms] [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)]",
           checked ? "ltr:translate-x-5 rtl:-translate-x-5" : "translate-x-0"
         )}
       />

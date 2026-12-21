@@ -24,7 +24,8 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 font-medium pressable disabled:opacity-50 disabled:pointer-events-none",
+        "inline-flex items-center justify-center gap-1.5 font-medium disabled:opacity-50 disabled:pointer-events-none",
+        variant === "primary" || variant === "sea" ? "spring-press" : "pressable morph-state",
         variants[variant],
         sizes[size],
         className

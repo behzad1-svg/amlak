@@ -62,7 +62,7 @@ export function Sidebar({ role, userName, unreadCount, unreadMatchCount, pending
                   : "text-[var(--ink-2)] hover:bg-[var(--paper-2)]"
               )}
             >
-              <item.icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-white" : "text-[var(--ink-3)]")} />
+              <item.icon className={cn("nav-icon-spring h-[18px] w-[18px] shrink-0", active ? "scale-110 text-white" : "text-[var(--ink-3)]")} />
               {item.label}
               {item.href === "/notifications" && unreadCount ? (
                 <span className={cn("ms-auto rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white text-[var(--ink)]" : "bg-[var(--pomegranate)] text-white")}>{toFaDigits(String(unreadCount))}</span>
