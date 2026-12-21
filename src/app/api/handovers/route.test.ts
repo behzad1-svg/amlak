@@ -30,10 +30,48 @@ describe("handovers API", () => {
     prismaMock.handover.findMany.mockResolvedValue([]);
     authSession.current = session("agent1", "AGENT");
     await GET();
-    expect(prismaMock.handover.findMany.mock.calls[0][0].where).toEqual({ advisorId: "agent1" });
+    expect(prismaMock.handover.findMany.mock.calls[0][0].where).toEqual({ AND: [{ advisorId: "agent1" }] });
     authSession.current = session("owner1", "OWNER");
     await GET();
     expect(prismaMock.handover.findMany.mock.calls[1][0].where).toEqual({});
+  });
+
+it("search by owner, tenant and date stays inside the agent scope", async () => {
+    prismaMock.handover.findMany.mockResolvedValue([]);
+    authSession.current = session("agent1", "AGENT");
+    const url = "http://x/api/handovers?owner=" + encodeURIComponent("رضایی") +
+      "&tenant=" + encodeURIComponent("۰۹۱۷") + "&from=2026-12-20T08:30:00.000Z&to=2026-12-21T08:30:00.000Z";
+    const res = await GET(new NextRequest(url));
+    expect(res.status).toBe(200);
+    const where = prismaMock.handover.findMany.mock.calls[0][0].where;
+    // محدوده مشاور همیشه اولین شرط است؛ جستجو آن را دور نمی‌زند
+    expect(where.AND[0]).toEqual({ advisorId: "agent1" });
+    const flat = JSON.stringify(where);
+    expect(flat).toContain("delivererName");
+    expect(flat).toContain("رضایی");
+    expect(flat).toContain("receiverName");
+    // شماره با ارقام فارسی هم گونه لاتین می‌سازد تا موبایل ذخیره‌شده پیدا شود
+    expect(flat).toContain("0917");
+    const dateCond = where.AND.find((c: Record<string, unknown>) => "handedAt" in c);
+    expect(dateCond.handedAt.gte).toBeInstanceOf(Date);
+    expect(dateCond.handedAt.lt).toBeInstanceOf(Date);
+    expect(dateCond.handedAt.lt.getTime()).toBeGreaterThan(dateCond.handedAt.gte.getTime());
+  });
+
+  it("owner search has no advisor scope but still filters", async () => {
+    prismaMock.handover.findMany.mockResolvedValue([]);
+    authSession.current = session("owner1", "OWNER");
+    await GET(new NextRequest("http://x/api/handovers?tenant=" + encodeURIComponent("کریمی")));
+    const where = prismaMock.handover.findMany.mock.calls[0][0].where;
+    expect(JSON.stringify(where)).not.toContain("advisorId");
+    expect(JSON.stringify(where)).toContain("کریمی");
+  });
+
+  it("rejects an inverted date range", async () => {
+    authSession.current = session("agent1", "AGENT");
+    const res = await GET(new NextRequest("http://x/api/handovers?from=2026-12-21T08:30:00.000Z&to=2026-12-20T08:30:00.000Z"));
+    expect(res.status).toBe(400);
+    expect(prismaMock.handover.findMany).not.toHaveBeenCalled();
   });
 
   it("creates handover for the signed-in advisor", async () => {

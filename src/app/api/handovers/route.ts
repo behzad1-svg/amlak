@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { createAuditLog } from "@/lib/audit";
 import { isValidPhotoDataUrl } from "@/lib/handover";
+import { persianSearchOr, persianSearchVariants } from "@/lib/search";
+import { tehranDayBounds } from "@/lib/jalali";
 
 const itemSchema = z.object({
   category: z.string().min(1).max(100),
@@ -48,11 +50,46 @@ const INCLUDE = {
   property: { select: { id: true, title: true, code: true, address: true, region: true } },
 };
 
-export async function GET() {
+export async function GET(req?: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
-  // مدیر همه تحویل‌ها را می‌بیند؛ مشاور فقط تحویل‌های خودش را
-  const where = session.user.role === "OWNER" ? {} : { advisorId: session.user.id };
+  // مدیر همه تحویل‌ها را می‌بیند؛ مشاور فقط تحویل‌های خودش را.
+  // جستجو (مالک/تحویل‌دهنده، مستاجر/تحویل‌گیرنده، بازه تاریخ تحویل)
+  // همیشه داخل همین محدوده اعمال می‌شود و آن را دور نمی‌زند.
+  const params = req?.nextUrl.searchParams;
+  const owner = params?.get("owner")?.trim() ?? "";
+  const tenant = params?.get("tenant")?.trim() ?? "";
+  const from = params?.get("from") ?? "";
+  const to = params?.get("to") ?? "";
+  const and: Record<string, unknown>[] = [];
+  if (session.user.role !== "OWNER") and.push({ advisorId: session.user.id });
+  if (owner) and.push({ OR: persianSearchOr(["delivererName", "delivererPhone"], owner) });
+  if (tenant) {
+    and.push({
+      OR: [
+        ...persianSearchOr(["receiverName", "receiverPhone"], tenant),
+        ...persianSearchVariants(tenant).flatMap((v) => [
+          { customer: { name: { contains: v, mode: "insensitive" } } },
+          { customer: { phone: { contains: v, mode: "insensitive" } } },
+        ]),
+      ],
+    });
+  }
+  const fromDate = from ? new Date(from) : null;
+  const toDate = to ? new Date(to) : null;
+  if ((from && (!fromDate || Number.isNaN(fromDate.getTime()))) || (to && (!toDate || Number.isNaN(toDate.getTime()))))
+    return NextResponse.json({ error: "تاریخ جستجو معتبر نیست" }, { status: 400 });
+  if (fromDate && toDate && tehranDayBounds(fromDate).start > tehranDayBounds(toDate).start)
+    return NextResponse.json({ error: "تاریخ شروع بعد از تاریخ پایان است" }, { status: 400 });
+  if (fromDate || toDate) {
+    and.push({
+      handedAt: {
+        ...(fromDate ? { gte: tehranDayBounds(fromDate).start } : {}),
+        ...(toDate ? { lt: tehranDayBounds(toDate).end } : {}),
+      },
+    });
+  }
+  const where = and.length ? { AND: and } : {};
   const rows = await prisma.handover.findMany({
     where,
     include: INCLUDE,

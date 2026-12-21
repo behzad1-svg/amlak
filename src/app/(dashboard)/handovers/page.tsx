@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input, Label } from "@/components/ui/Input";
 import { SearchSelect, type SearchOption } from "@/components/ui/SearchSelect";
+import { JalaliDatePicker } from "@/components/ui/JalaliDatePicker";
 import { PageSkeleton, PageError } from "@/components/ui/LoadState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { apiJson, errorMessage } from "@/lib/api";
@@ -136,6 +137,13 @@ export default function HandoversPage() {
   const [customerOptions, setCustomerOptions] = useState<SearchOption[]>([]);
   const [propertyOptions, setPropertyOptions] = useState<SearchOption[]>([]);
   const [dealSearch, setDealSearch] = useState("");
+  // جستجوی فهرست: مالک (تحویل‌دهنده)، مستاجر (تحویل‌گیرنده)، بازه تاریخ تحویل
+  const [ownerQ, setOwnerQ] = useState("");
+  const [tenantQ, setTenantQ] = useState("");
+  const [fromDate, setFromDate] = useState<string | null>(null);
+  const [toDate, setToDate] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
+  const hasSearch = Boolean(ownerQ.trim() || tenantQ.trim() || fromDate || toDate);
   const [dealId, setDealId] = useState("");
   interface DealOption { id: string; customerId: string; propertyId: string; sellerName: string; sellerPhone: string | null; buyerName: string; buyerPhone: string | null; propertyTitle: string; propertyCode: string | null; address: string | null; dealType: string }
   const [dealOptions, setDealOptions] = useState<DealOption[]>([]);
@@ -143,16 +151,24 @@ export default function HandoversPage() {
   const appendixRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
+    const params = new URLSearchParams();
+    if (ownerQ.trim()) params.set("owner", ownerQ.trim());
+    if (tenantQ.trim()) params.set("tenant", tenantQ.trim());
+    if (fromDate) params.set("from", fromDate);
+    if (toDate) params.set("to", toDate);
+    setSearching(true);
     try {
-      setRows(await apiJson<HandoverRow[]>("/api/handovers"));
+      setRows(await apiJson<HandoverRow[]>(`/api/handovers?${params.toString()}`));
       setLoadError("");
     } catch (e) { setLoadError(errorMessage(e)); }
+    setSearching(false);
     setLoading(false);
-  }, []);
+  }, [ownerQ, tenantQ, fromDate, toDate]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
+    const t = setTimeout(() => { load(); }, 350);
+    return () => clearTimeout(t);
   }, [load]);
+  function clearSearch() { setOwnerQ(""); setTenantQ(""); setFromDate(null); setToDate(null); }
   useEffect(() => {
     apiJson<{ name: string; signature: string | null }>("/api/handovers/my-signature")
       .then((d) => { setMyName(d.name); setMySignature(d.signature); })
@@ -368,8 +384,27 @@ export default function HandoversPage() {
         {actionOk && <div className="rounded-xl bg-emerald-50 p-3 text-[13px] text-emerald-700">{actionOk}</div>}
 
         {view === "list" && (
-          loading ? <PageSkeleton /> : loadError ? <PageError message={loadError} /> :
-          rows.length === 0 ? <EmptyState><Card className="p-6 text-center text-[var(--ink-2)]">هنوز صورتجلسه تحویلی ثبت نشده</Card></EmptyState> : (
+          <>
+          <Card className="space-y-3 p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-[var(--ink)]">جستجو</h2>
+              {hasSearch && <Button size="sm" variant="outline" onClick={clearSearch}>پاک کردن جستجو</Button>}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><Label>مالک / تحویل‌دهنده (نام یا موبایل)</Label><Input value={ownerQ} onChange={(e) => setOwnerQ(e.target.value)} placeholder="مثلاً رضایی یا ۰۹۱۷..." /></div>
+              <div><Label>مستاجر / تحویل‌گیرنده (نام یا موبایل)</Label><Input value={tenantQ} onChange={(e) => setTenantQ(e.target.value)} placeholder="مثلاً کریمی یا ۰۹۱۷..." /></div>
+              <div><Label>تاریخ تحویل از</Label><JalaliDatePicker value={fromDate} onChange={setFromDate} allowPast placeholder="از تاریخ..." /></div>
+              <div><Label>تاریخ تحویل تا</Label><JalaliDatePicker value={toDate} onChange={setToDate} allowPast placeholder="تا تاریخ..." /></div>
+            </div>
+            <div className="text-[12px] text-[var(--ink-3)]">
+              {searching ? "در حال جستجو..." : hasSearch ? `${toFaDigits(String(rows.length))} کارت پیدا شد` : isOwner ? "همه کارت‌های تحویل" : "فقط کارت‌های تحویل خودتان"}
+            </div>
+          </Card>
+          {loading ? <PageSkeleton /> : loadError ? <PageError message={loadError} /> :
+          rows.length === 0 ? <EmptyState><Card className="space-y-3 p-6 text-center text-[var(--ink-2)]">
+            <div>{hasSearch ? "با این جستجو کارتی پیدا نشد" : "هنوز صورتجلسه تحویلی ثبت نشده"}</div>
+            {hasSearch && <Button size="sm" variant="outline" onClick={clearSearch}>پاک کردن جستجو</Button>}
+          </Card></EmptyState> : (
             rows.map((r) => {
               const ok = r.items.filter((i) => i.status === "OK").length;
               const bad = r.items.filter((i) => i.status === "DEFECTIVE").length;
@@ -381,6 +416,10 @@ export default function HandoversPage() {
                       <div className="mt-1 text-[12px] text-[var(--ink-3)]">
                         {formatJalali(r.handedAt)} · مشاور: {r.advisor.name}
                         {r.property ? ` · ${r.property.title}` : ""}{r.address ? ` · ${r.address}` : ""}
+                      </div>
+                      <div className="mt-1 text-[12px] text-[var(--ink-2)]">
+                        تحویل‌دهنده (مالک): {r.delivererName}{r.delivererPhone ? ` — ${toFaDigits(r.delivererPhone)}` : ""}
+                        {r.receiverPhone ? ` · موبایل تحویل‌گیرنده: ${toFaDigits(r.receiverPhone)}` : ""}
                       </div>
                       <div className="mt-1 text-[12px] text-[var(--ink-2)]">
                         سالم {toFaDigits(String(ok))} · معیوب {toFaDigits(String(bad))} از {toFaDigits(String(r.items.length))} قلم
@@ -395,7 +434,8 @@ export default function HandoversPage() {
                 </Card>
               );
             })
-          )
+          )}
+          </>
         )}
 
         {view === "form" && (
