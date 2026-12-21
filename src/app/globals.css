@@ -277,6 +277,13 @@ button { -webkit-user-select: none; user-select: none; }
   print-color-adjust: exact; -webkit-print-color-adjust: exact;
 }
 
+/* کپی برگه صورتجلسه تحویل برای ساخت PDF: بیرون از قاب اسکرول‌دار موبایل و با
+   عرض کامل A4 رندر می‌شود تا سمت چپ برگه در PDF بریده نشود */
+.handover-pdf-clone {
+  position: fixed; top: 0; left: 0; z-index: -1;
+  width: 794px; margin: 0;
+}
+
 /* موبایل: برگه A4 (۲۱۰mm ≈ ۷۹۴px) با zoom کوچک می‌شود تا کل سند داخل عرض گوشی
    جا شود و با pinch-zoom قابل بزرگ‌کردن باشد؛ وگرنه محتوای برگه (جدول طرفین و
    فیلدهای با عرض ثابت) از viewport بیرون می‌زند و کل صفحه افقی اسکرول می‌شود.

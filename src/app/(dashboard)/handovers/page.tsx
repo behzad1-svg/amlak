@@ -10,7 +10,7 @@ import { PageSkeleton, PageError } from "@/components/ui/LoadState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { apiJson, errorMessage } from "@/lib/api";
 import { toFaDigits } from "@/lib/utils";
-import { formatJalali } from "@/lib/jalali";
+import { formatJalali, formatJalaliShort } from "@/lib/jalali";
 import { useRole } from "@/hooks/useRole";
 import {
   HANDOVER_TEMPLATE, emptyHandoverItems, diffHandoverItems, STATUS_LABELS,
@@ -289,15 +289,24 @@ export default function HandoversPage() {
       }
       return dark < 20;
     };
+    // برگه عرض ثابت A4 (۷۹۴px) دارد و روی گوشی داخل قاب اسکرول‌دار بریده دیده می‌شود؛
+    // برای PDF یک کپی کامل بیرون از قاب رندر می‌شود تا هیچ سمتی بریده نشود.
+    const clone = el.cloneNode(true) as HTMLElement;
+    clone.classList.add("handover-pdf-clone");
+    document.body.appendChild(clone);
     try {
-      const { toCanvas } = await import("html-to-image");
-      const c = await toCanvas(el, { pixelRatio: 2, backgroundColor: "#ffffff", cacheBust: true });
-      if (!isBlank(c)) return c;
-    } catch { /* روش دوم */ }
-    const { default: html2canvas } = await import("html2canvas-pro");
-    const c = await html2canvas(el, { scale: 2, backgroundColor: "#ffffff" });
-    if (isBlank(c)) throw new Error("blank sheet");
-    return c;
+      try {
+        const { toCanvas } = await import("html-to-image");
+        const c = await toCanvas(clone, { pixelRatio: 2, backgroundColor: "#ffffff", cacheBust: true, width: 794, height: clone.scrollHeight });
+        if (!isBlank(c)) return c;
+      } catch { /* روش دوم */ }
+      const { default: html2canvas } = await import("html2canvas-pro");
+      const c = await html2canvas(clone, { scale: 2, backgroundColor: "#ffffff", width: 794, windowWidth: 900 });
+      if (isBlank(c)) throw new Error("blank sheet");
+      return c;
+    } finally {
+      clone.remove();
+    }
   }
 
   async function buildPdf(): Promise<File | null> {
@@ -325,7 +334,9 @@ export default function HandoversPage() {
     }
     const blob = pdf.output("blob");
     if (blob.size < 5000) throw new Error("empty pdf");
-    return new File([blob], `handover-${detail.id}.pdf`, { type: "application/pdf" });
+    const safeName = detail.receiverName.replace(/[\\/:*?"<>|]/g, " ").trim().replace(/\s+/g, "-");
+    const fileName = `Saj-صورتجلسه-تحویل-${safeName}-${formatJalaliShort(detail.handedAt).replaceAll("/", "-")}.pdf`;
+    return new File([blob], fileName, { type: "application/pdf" });
   }
 
   // دانلود فایل: لینک باید در صفحه باشد و آدرسش فوری لغو نشود، وگرنه فایرفاکس فایل خالی/خراب می‌دهد.
