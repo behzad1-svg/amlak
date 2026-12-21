@@ -367,6 +367,14 @@ export default function HandoversPage() {
     setPdfBusy(false);
   }
 
+  async function addPhoto(idx: number, e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    const dataUrl = await compressPhoto(f);
+    setItems((prev) => prev.map((i, j) => j === idx && i.photos.length < 2 ? { ...i, photos: [...i.photos, dataUrl] } : i));
+  }
+
   const checked = items.filter((i) => i.status).length;
   const diffs = detail?.parent ? diffHandoverItems(detail.parent.items, detail.items) : [];
   const formDiffs = parentItems ? diffHandoverItems(parentItems, items) : [];
@@ -522,16 +530,16 @@ export default function HandoversPage() {
                             </span>
                           ))}
                           {item.photos.length < 2 && (
-                            <label className="cursor-pointer rounded-xl border border-[var(--line)] px-3 py-2 text-[12px] text-[var(--ink-2)]">
-                              + عکس {toFaDigits(String(item.photos.length + 1))} (اختیاری)
-                              <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
-                                const f = e.target.files?.[0];
-                                if (!f) return;
-                                const dataUrl = await compressPhoto(f);
-                                setItems((prev) => prev.map((i, j) => j === idx && i.photos.length < 2 ? { ...i, photos: [...i.photos, dataUrl] } : i));
-                                e.target.value = "";
-                              }} />
-                            </label>
+                            <>
+                              <label className="cursor-pointer rounded-xl border border-[var(--line)] px-3 py-2 text-[12px] text-[var(--ink-2)]">
+                                📷 دوربین — عکس {toFaDigits(String(item.photos.length + 1))} (اختیاری)
+                                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => addPhoto(idx, e)} />
+                              </label>
+                              <label className="cursor-pointer rounded-xl border border-[var(--line)] px-3 py-2 text-[12px] text-[var(--ink-2)]">
+                                🖼 گالری
+                                <input type="file" accept="image/*" className="hidden" onChange={(e) => addPhoto(idx, e)} />
+                              </label>
+                            </>
                           )}
                         </div>
                       )}
