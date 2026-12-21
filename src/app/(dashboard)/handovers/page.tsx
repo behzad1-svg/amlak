@@ -77,19 +77,19 @@ function SignaturePad({ value, onChange, label }: { value: string | null; onChan
     <div>
       <Label>{label}</Label>
       <canvas
-        ref={canvasRef} width={600} height={200}
-        className="handover-signature h-28 w-full touch-none rounded-xl border border-[var(--line)] bg-white"
+        ref={canvasRef} width={600} height={260}
+        className="handover-signature h-40 w-full touch-none rounded-xl border border-[var(--line)] bg-white sm:h-44"
         onPointerDown={(e) => { drawing.current = true; const ctx = canvasRef.current!.getContext("2d")!; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }}
         onPointerMove={(e) => { if (!drawing.current) return; const ctx = canvasRef.current!.getContext("2d")!; ctx.strokeStyle = "#111"; ctx.lineWidth = 3; ctx.lineCap = "round"; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }}
         onPointerUp={() => { drawing.current = false; onChange(canvasRef.current!.toDataURL("image/png")); }}
         onPointerLeave={() => { drawing.current = false; }}
       />
-      <button type="button" className="mt-1 text-[12px] text-[var(--pomegranate)]" onClick={() => {
+      <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-[13px] font-bold text-red-700 pressable" onClick={() => {
         const canvas = canvasRef.current!;
         const ctx = canvas.getContext("2d")!;
         ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
         onChange(null);
-      }}>پاک کردن امضا</button>
+      }}>✕ پاک کردن امضا</button>
     </div>
   );
 }
@@ -578,11 +578,11 @@ export default function HandoversPage() {
                 {!advisorManual && advisorSignature ? (
                   <div>
                     <img src={advisorSignature} alt="امضای مشاور" className="handover-signature h-20 w-full rounded-xl border border-[var(--line)] bg-white object-contain" />
-                    <div className="mt-1 flex flex-wrap gap-3 text-[12px]">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
                       <span className="text-emerald-700">امضای ثابت شما خودکار آمد؛ نیازی به امضای دوباره نیست</span>
-                      <button type="button" className="text-[var(--ink-2)] underline" onClick={() => { setAdvisorManual(true); setAdvisorSignature(null); }}>امضای دستی برای همین صورتجلسه</button>
-                      <button type="button" className="text-[var(--ink-2)] underline" disabled={sigBusy} onClick={() => { setAdvisorManual(true); setAdvisorSignature(null); }}>تغییر امضای ثابت</button>
-                      <button type="button" className="text-[var(--pomegranate)] underline" disabled={sigBusy} onClick={() => saveMySignature(null)}>حذف امضای ثابت</button>
+                      <button type="button" className="inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] bg-white px-3 py-2 font-medium text-[var(--ink-2)] pressable" onClick={() => { setAdvisorManual(true); setAdvisorSignature(null); }}>امضای دستی برای همین صورتجلسه</button>
+                      <button type="button" className="inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] bg-white px-3 py-2 font-medium text-[var(--ink-2)] pressable" disabled={sigBusy} onClick={() => { setAdvisorManual(true); setAdvisorSignature(null); }}>تغییر امضای ثابت</button>
+                      <button type="button" className="inline-flex min-h-11 items-center rounded-xl border border-red-200 bg-red-50 px-3 py-2 font-bold text-red-700 pressable" disabled={sigBusy} onClick={() => saveMySignature(null)}>✕ حذف امضای ثابت</button>
                     </div>
                   </div>
                 ) : (

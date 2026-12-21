@@ -26,4 +26,14 @@ describe("handover sheet in dark theme", () => {
     expect(css).toMatch(/\.handover-signature\s*\{[^}]*background:\s*#fff\s*!important/);
     expect(page).toContain("handover-signature");
   });
+
+  it("makes the clear-signature button obvious and touchable", () => {
+    // A bare 12px text link was easy to miss on the phone; it must be a real
+    // button-sized target with a visible background in both themes.
+    expect(page).toMatch(/min-h-11[^"]*bg-red-50[^"]*text-red-700[\s\S]*?✕ پاک کردن امضا/);
+  });
+
+  it("gives the signature pad more room for a finger", () => {
+    expect(page).toMatch(/handover-signature h-40/);
+  });
 });
