@@ -277,6 +277,21 @@ button { -webkit-user-select: none; user-select: none; }
   print-color-adjust: exact; -webkit-print-color-adjust: exact;
 }
 
+/* برگه صورتجلسه تحویل و پیوست عکس‌ها همیشه کاغذ سفیدند، حتی در تم تاریک —
+   وگرنه bg-white در تم تاریک تیره می‌شود و متن مشکی برگه و PDF ناخوانا می‌شود.
+   رنگ‌های وضعیت هم داخل برگه به رنگ روشنِ تم تاریک برنمی‌گردند. */
+.handover-sheet { background: #fff !important; color: #171717 !important; color-scheme: light; }
+.handover-sheet .bg-neutral-100 { background-color: #f5f5f5 !important; }
+.handover-sheet .text-red-700 { color: #b91c1c !important; }
+.handover-sheet .text-emerald-700 { color: #047857 !important; }
+.handover-sheet .text-neutral-500 { color: #737373 !important; }
+.handover-sheet .border-neutral-800 { border-color: #262626 !important; }
+.handover-sheet .border-neutral-400 { border-color: #a3a3a3 !important; }
+.handover-sheet .border-neutral-300 { border-color: #d4d4d4 !important; }
+.handover-sheet .border-neutral-200 { border-color: #e5e5e5 !important; }
+/* امضای ثابت مشاور مشکی روی شفاف است — در تم تاریک روی سفید بماند تا دیده شود */
+.handover-signature { background: #fff !important; }
+
 /* کپی برگه صورتجلسه تحویل برای ساخت PDF: بیرون از قاب اسکرول‌دار موبایل و با
    عرض کامل A4 رندر می‌شود تا سمت چپ برگه در PDF بریده نشود */
 .handover-pdf-clone {

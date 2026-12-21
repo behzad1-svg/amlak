@@ -78,7 +78,7 @@ function SignaturePad({ value, onChange, label }: { value: string | null; onChan
       <Label>{label}</Label>
       <canvas
         ref={canvasRef} width={600} height={200}
-        className="h-28 w-full touch-none rounded-xl border border-[var(--line)] bg-white"
+        className="handover-signature h-28 w-full touch-none rounded-xl border border-[var(--line)] bg-white"
         onPointerDown={(e) => { drawing.current = true; const ctx = canvasRef.current!.getContext("2d")!; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }}
         onPointerMove={(e) => { if (!drawing.current) return; const ctx = canvasRef.current!.getContext("2d")!; ctx.strokeStyle = "#111"; ctx.lineWidth = 3; ctx.lineCap = "round"; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }}
         onPointerUp={() => { drawing.current = false; onChange(canvasRef.current!.toDataURL("image/png")); }}
@@ -577,7 +577,7 @@ export default function HandoversPage() {
                 <div className="mb-1 text-[13px] text-[var(--ink-2)]">مشاور: <b>{myName || "—"}</b></div>
                 {!advisorManual && advisorSignature ? (
                   <div>
-                    <img src={advisorSignature} alt="امضای مشاور" className="h-20 w-full rounded-xl border border-[var(--line)] bg-white object-contain" />
+                    <img src={advisorSignature} alt="امضای مشاور" className="handover-signature h-20 w-full rounded-xl border border-[var(--line)] bg-white object-contain" />
                     <div className="mt-1 flex flex-wrap gap-3 text-[12px]">
                       <span className="text-emerald-700">امضای ثابت شما خودکار آمد؛ نیازی به امضای دوباره نیست</span>
                       <button type="button" className="text-[var(--ink-2)] underline" onClick={() => { setAdvisorManual(true); setAdvisorSignature(null); }}>امضای دستی برای همین صورتجلسه</button>
@@ -631,7 +631,7 @@ export default function HandoversPage() {
 
             {/* برگه صورتجلسه — صفحه اول PDF (یک صفحه A4) */}
             <div className="overflow-x-auto">
-              <div ref={sheetRef} dir="rtl" className="relative mx-auto w-[794px] overflow-hidden bg-white p-6 text-neutral-900">
+              <div ref={sheetRef} dir="rtl" className="handover-sheet relative mx-auto w-[794px] overflow-hidden bg-white p-6 text-neutral-900">
                 {/* واترمارک لوگوی ساج مثل قراردادها — زیر متن، خوانایی را به‌هم نمی‌زند */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/saj-logo.png" alt="" aria-hidden="true" draggable={false} className="contract-watermark" />
@@ -690,7 +690,7 @@ export default function HandoversPage() {
             {/* پیوست عکس‌ها */}
             {photoItems.length > 0 && (
               <div className="overflow-x-auto">
-                <div ref={appendixRef} dir="rtl" className="relative mx-auto w-[794px] overflow-hidden bg-white p-6 text-neutral-900">
+                <div ref={appendixRef} dir="rtl" className="handover-sheet relative mx-auto w-[794px] overflow-hidden bg-white p-6 text-neutral-900">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/saj-logo.png" alt="" aria-hidden="true" draggable={false} className="contract-watermark" />
                   <div className="relative z-10">
