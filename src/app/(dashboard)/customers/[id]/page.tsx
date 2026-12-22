@@ -819,7 +819,7 @@ export default function CustomerDetailPage() {
                           ) : (
                             <button
                               onClick={() => { setFollowUpSaving(f.dueAt); setFollowUpSavingTime(timeFromIso(f.dueAt)); }}
-                              className="inline-flex items-center gap-1 rounded-[12px] border border-[var(--line)] bg-white px-3 py-1.5 text-[12px] font-medium hover:bg-[var(--paper-2)]"
+                              className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--steel-soft)] border border-[var(--steel-line)] text-[var(--steel)] font-semibold hover:bg-[var(--steel-line)] px-3 py-1.5 text-[12px]"
                             >
                               تغییر تاریخ
                             </button>

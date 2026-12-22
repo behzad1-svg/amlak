@@ -99,7 +99,7 @@ function PartyTable({ title, rent = false, onAdd, addLabel, onRemove, removeLabe
   const cols = rent ? ["نام", "نام خانوادگی", "نام پدر", "ش.شناسنامه/ش.کارت اقامت", "محل صدور", "کد ملی/ش.گذرنامه", "متولد", "تلفن", "آدرس"] : ["نام", "نام خانوادگی", "نام پدر", "ش.شناسنامه", "محل صدور", "کد ملی", "متولد", "تلفن", "آدرس"];
   return (
     <div className="mt-1" data-party-table="1">
-      <div className="flex items-center gap-2 text-[11.5px] font-bold leading-4">{title}{onAdd && <button type="button" onClick={onAdd} className="rounded-md border border-neutral-300 px-2 py-0.5 text-[11px] font-bold print:hidden">+ {addLabel}</button>}{onRemove && <button type="button" onClick={onRemove} className="rounded-md border border-red-300 px-2 py-0.5 text-[11px] font-bold text-red-600 print:hidden">− {removeLabel}</button>}{!beMojeb && <button type="button" onClick={() => setBeMojeb(true)} className="rounded-md border border-neutral-300 px-2 py-0.5 text-[11px] font-bold print:hidden">+ به موجب</button>}</div>
+      <div className="flex items-center gap-2 text-[11.5px] font-bold leading-4">{title}{onAdd && <button type="button" onClick={onAdd} className="rounded-md bg-[var(--steel-soft)] border border-[var(--steel-line)] text-[var(--steel)] px-2 py-0.5 text-[11px] font-bold print:hidden">+ {addLabel}</button>}{onRemove && <button type="button" onClick={onRemove} className="rounded-md border border-red-300 px-2 py-0.5 text-[11px] font-bold text-red-600 print:hidden">− {removeLabel}</button>}{!beMojeb && <button type="button" onClick={() => setBeMojeb(true)} className="rounded-md bg-[var(--steel-soft)] border border-[var(--steel-line)] text-[var(--steel)] px-2 py-0.5 text-[11px] font-bold print:hidden">+ به موجب</button>}</div>
       <table className="mt-1 w-full table-fixed border-collapse text-[11px]">
         <colgroup>
           {["w-[8%]", "w-[9%]", "w-[8%]", "w-[13%]", "w-[8%]", "w-[12%]", "w-[17%]", "w-[12%]", "w-[12%]"].map((c, i) => <col key={i} className={c} />)}
@@ -703,7 +703,7 @@ export default function ContractsPreviewPage() {
           {busy ? "در حال ذخیره…" : currentId ? "ذخیره تغییرات" : "ذخیره قرارداد"}
         </button>
         <button type="button" onClick={newContract}
-          className="rounded-xl border border-[var(--line)] bg-white px-4 py-2.5 text-[13px] font-bold text-[var(--ink-2)] pressable">
+          className="rounded-xl bg-[var(--steel-soft)] border border-[var(--steel-line)] text-[var(--steel)] font-semibold hover:bg-[var(--steel-line)] px-4 py-2.5 text-[13px] pressable">
           قرارداد جدید
         </button>
         <SearchPicker<PickedCustomer> label={`انتخاب ${labelA} از مشتری‌ها…`} endpoint="/api/customers" pickKey="customers"

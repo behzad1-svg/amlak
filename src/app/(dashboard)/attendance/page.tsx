@@ -726,7 +726,7 @@ export default function AttendancePage() {
                 <NumberInput id="att-radius" value={settingsDraft.radiusM} onChange={(e) => setSettingsDraft({ ...settingsDraft, radiusM: Number(e.target.value) || 0 })} />
               </div>
               <div className="flex items-end">
-                <Button variant="outline" disabled={locating} onClick={() => void captureOfficeLocation()}>
+                <Button variant="sea" disabled={locating} onClick={() => void captureOfficeLocation()}>
                   {locating ? "در حال گرفتن موقعیت…" : "ثبت موقعیت فعلی به‌عنوان دفتر"}
                 </Button>
               </div>
@@ -736,7 +736,7 @@ export default function AttendancePage() {
                 <p className="mt-1 text-[11px] text-[var(--ink-3)]">ورود با وای‌فای دفتر بدون GPS؛ خالی یعنی ورود با IP خاموش است.</p>
               </div>
               <div className="flex items-end">
-                <Button variant="outline" disabled={registeringIp} onClick={() => void registerOfficeIp()}>
+                <Button variant="sea" disabled={registeringIp} onClick={() => void registerOfficeIp()}>
                   {registeringIp ? "در حال گرفتن آی‌پی…" : "ثبت IP فعلی"}
                 </Button>
               </div>

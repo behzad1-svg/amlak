@@ -169,7 +169,7 @@ function MatchDropdown({ relatedType, relatedId }: { relatedType: string; relate
                 <button
                   type="button"
                   onClick={() => void dismissMatch(m)}
-                  className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-[11px] text-zinc-600 hover:bg-zinc-50"
+                  className="rounded-md bg-[var(--steel-soft)] border border-[var(--steel-line)] text-[var(--steel)] font-semibold hover:bg-[var(--steel-line)] px-2 py-1 text-[11px]"
                 >
                   {"علاقه\u200Cای ندارد"}
                 </button>

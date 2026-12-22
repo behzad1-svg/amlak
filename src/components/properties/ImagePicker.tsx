@@ -67,7 +67,7 @@ export function ImagePicker({
           ))}
         </div>
       )}
-      <Button type="button" variant="outline" size="sm" disabled={disabled || files.length >= maxFiles} onClick={() => inputRef.current?.click()}>
+      <Button type="button" variant="sea" size="sm" disabled={disabled || files.length >= maxFiles} onClick={() => inputRef.current?.click()}>
         <ImagePlus size={16} />
         {files.length > 0 ? "افزودن عکس دیگر" : "انتخاب عکس"}
       </Button>

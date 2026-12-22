@@ -614,11 +614,11 @@ export default function HandoversPage() {
                           ))}
                           {item.photos.length < 2 && (
                             <>
-                              <label className="cursor-pointer rounded-xl border border-[var(--line)] px-3 py-2 text-[12px] text-[var(--ink-2)]">
+                              <label className="cursor-pointer rounded-xl bg-[var(--sea)] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#0F4A4A] pressable">
                                 📷 دوربین — عکس {toFaDigits(String(item.photos.length + 1))} (اختیاری)
                                 <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => addPhoto(idx, e)} />
                               </label>
-                              <label className="cursor-pointer rounded-xl border border-[var(--line)] px-3 py-2 text-[12px] text-[var(--ink-2)]">
+                              <label className="cursor-pointer rounded-xl bg-[var(--sea)] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#0F4A4A] pressable">
                                 🖼 گالری
                                 <input type="file" accept="image/*" className="hidden" onChange={(e) => addPhoto(idx, e)} />
                               </label>
@@ -652,8 +652,8 @@ export default function HandoversPage() {
                     <img src={advisorSignature} alt="امضای مشاور" className="handover-signature h-20 w-full rounded-xl border border-[var(--line)] bg-white object-contain" />
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
                       <span className="text-emerald-700">امضای ثابت شما خودکار آمد؛ نیازی به امضای دوباره نیست</span>
-                      <button type="button" className="inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] bg-white px-3 py-2 font-medium text-[var(--ink-2)] pressable" onClick={() => { setAdvisorManual(true); setAdvisorSignature(null); }}>امضای دستی برای همین صورتجلسه</button>
-                      <button type="button" className="inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] bg-white px-3 py-2 font-medium text-[var(--ink-2)] pressable" disabled={sigBusy} onClick={() => { setAdvisorManual(true); setAdvisorSignature(null); }}>تغییر امضای ثابت</button>
+                      <button type="button" className="inline-flex min-h-11 items-center rounded-xl bg-[var(--steel-soft)] border border-[var(--steel-line)] text-[var(--steel)] font-semibold hover:bg-[var(--steel-line)] px-3 py-2 pressable" onClick={() => { setAdvisorManual(true); setAdvisorSignature(null); }}>امضای دستی برای همین صورتجلسه</button>
+                      <button type="button" className="inline-flex min-h-11 items-center rounded-xl bg-[var(--steel-soft)] border border-[var(--steel-line)] text-[var(--steel)] font-semibold hover:bg-[var(--steel-line)] px-3 py-2 pressable" disabled={sigBusy} onClick={() => { setAdvisorManual(true); setAdvisorSignature(null); }}>تغییر امضای ثابت</button>
                       <button type="button" className="inline-flex min-h-11 items-center rounded-xl border border-red-200 bg-red-50 px-3 py-2 font-bold text-red-700 pressable" disabled={sigBusy} onClick={() => saveMySignature(null)}>✕ حذف امضای ثابت</button>
                     </div>
                   </div>

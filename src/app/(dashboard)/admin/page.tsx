@@ -264,10 +264,10 @@ export default function AdminPage() {
             دانلود همهٔ مشتریان و فایل‌ها به‌صورت CSV — برای پشتیبان‌گیری یا انتقال به سیستم دیگر. پشتیبان کامل دیتابیس همهٔ جداول را یک‌جا می‌گیرد و با pg_restore بازگردانی می‌شود. فقط مدیر به این خروجی دسترسی دارد.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <a href="/api/admin/export?kind=customers" className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[12px] border border-[var(--line)] bg-white px-4 py-2 text-[13.5px] font-medium text-[var(--ink-2)] hover:bg-[var(--paper-2)]">
+            <a href="/api/admin/export?kind=customers" className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[12px] bg-[var(--steel-soft)] border border-[var(--steel-line)] text-[var(--steel)] font-semibold hover:bg-[var(--steel-line)] px-4 py-2 text-[13.5px]">
               دانلود CSV مشتریان
             </a>
-            <a href="/api/admin/export?kind=properties" className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[12px] border border-[var(--line)] bg-white px-4 py-2 text-[13.5px] font-medium text-[var(--ink-2)] hover:bg-[var(--paper-2)]">
+            <a href="/api/admin/export?kind=properties" className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[12px] bg-[var(--steel-soft)] border border-[var(--steel-line)] text-[var(--steel)] font-semibold hover:bg-[var(--steel-line)] px-4 py-2 text-[13.5px]">
               دانلود CSV فایل‌ها
             </a>
             <Button variant="outline" onClick={downloadBackup} disabled={downloadingBackup}>

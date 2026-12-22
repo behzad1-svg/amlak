@@ -200,7 +200,7 @@ export function JalaliDatePicker({
                 );
               })}
             </div>
-            <button type="button" onClick={goToday} className="mt-3 w-full rounded-[10px] border border-[var(--line)] bg-[var(--paper-2)] px-3 py-1.5 text-[12.5px] font-bold hover:bg-[var(--paper)]">
+            <button type="button" onClick={goToday} className="mt-3 w-full rounded-[10px] bg-[var(--steel-soft)] border border-[var(--steel-line)] text-[var(--steel)] font-semibold hover:bg-[var(--steel-line)] px-3 py-1.5 text-[12.5px]">
               امروز
             </button>
         </Modal>

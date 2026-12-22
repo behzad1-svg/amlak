@@ -11,8 +11,8 @@ export function Button({
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }) {
   const variants: Record<Variant, string> = {
     primary: "bg-[var(--pomegranate)] text-white hover:bg-[var(--pomegranate-2)] shadow-[0_1px_0_rgba(0,0,0,0.08)]",
-    ghost: "bg-transparent text-[var(--ink-2)] hover:bg-[var(--paper-2)] border border-transparent",
-    outline: "bg-white border border-[var(--line)] text-[var(--ink-2)] hover:bg-[var(--paper-2)]",
+    ghost: "bg-[var(--paper-3)] text-[var(--ink)] hover:bg-[var(--line)] border border-[var(--line-2)]",
+    outline: "bg-[var(--steel-soft)] border border-[var(--steel-line)] text-[var(--steel)] font-semibold hover:bg-[var(--steel-line)]",
     danger: "bg-[#C0392B] text-white hover:bg-[#A93226]",
     sea: "bg-[var(--sea)] text-white hover:bg-[#0F4A4A]",
   };
