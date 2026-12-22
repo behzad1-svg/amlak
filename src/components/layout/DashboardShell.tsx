@@ -10,7 +10,7 @@ import { formatJalaliDayMonth, formatTehranTime, getTehranWeekdayLong } from "@/
 /** نقش کاربر — layout سرور آن را می‌دهد تا صفحات نیازی به فراخوانی /api/auth/me نداشته باشند (نقد ۸) */
 export const RoleContext = createContext<string | null>(null);
 
-// ساعت زندهٔ سربرگ — روز + تاریخ شمسی + ساعت تهران، کنار «سامانه CRM بنگاه»
+// ساعت زندهٔ سربرگ — روز + تاریخ شمسی + ساعت تهران، کنار «سامانه SAJ CRM»
 // فقط بعد از mount رندر می‌شود تا هیدریشن سرور/کلاینت ناسازگار نشود؛ هر ۲۰ ثانیه به‌روز می‌شود.
 function HeaderClock() {
   const [now, setNow] = useState<Date | null>(null);
@@ -122,7 +122,7 @@ export function DashboardShell({
           </button>
           <span className="whitespace-nowrap text-[13px] font-extrabold tracking-tight">املاک ساج</span>
           <span className="hidden sm:inline text-[11px] text-[var(--ink-3)]">بوشهر · SAJ</span>
-          <span className="mr-auto hidden sm:inline text-[12px] text-[var(--ink-3)]">سامانه CRM بنگاه</span>
+          <span className="mr-auto hidden sm:inline text-[12px] text-[var(--ink-3)]">سامانه SAJ CRM</span>
           <HeaderClock />
           <ThemeToggle />
         </div>
