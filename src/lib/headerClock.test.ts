@@ -25,4 +25,14 @@ describe("header clock", () => {
       '<Button variant="sea" size="sm" onClick={() => setShowSettings((v) => !v)}>',
     );
   });
+
+  it("attendance export mode toggle is coloured, no undefined accent var", () => {
+    const page = readFileSync(
+      join(process.cwd(), "src/app/(dashboard)/attendance/page.tsx"),
+      "utf8",
+    );
+    expect(page).not.toContain("var(--accent)");
+    expect(page).toContain("border-[var(--sea)] bg-[var(--sea)]");
+    expect(page).toContain("bg-[var(--sea-soft)]");
+  });
 });

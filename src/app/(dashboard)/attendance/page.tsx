@@ -674,8 +674,8 @@ export default function AttendancePage() {
                 onClick={() => setExportMode(o.value)}
                 className={
                   exportMode === o.value
-                    ? "rounded-full border border-[var(--accent)] bg-[var(--accent)] px-3 py-1 text-[12px] font-bold text-white"
-                    : "rounded-full border border-[var(--line)] px-3 py-1 text-[12px] text-[var(--ink-2)]"
+                    ? "rounded-full border border-[var(--sea)] bg-[var(--sea)] px-3 py-1.5 text-[12px] font-bold text-white morph-state pressable"
+                    : "rounded-full border border-[var(--line-2)] bg-[var(--sea-soft)] px-3 py-1.5 text-[12px] font-bold text-[var(--ink-2)] morph-state pressable"
                 }
               >
                 {o.label}
