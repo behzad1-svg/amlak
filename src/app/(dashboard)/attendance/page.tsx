@@ -706,7 +706,7 @@ export default function AttendancePage() {
         {/* تنظیمات — جمع‌شونده؛ کم تغییر می‌کند */}
         {settingsDraft && (
           <>
-            <Button variant="outline" size="sm" onClick={() => setShowSettings((v) => !v)}>
+            <Button variant="sea" size="sm" onClick={() => setShowSettings((v) => !v)}>
               {showSettings ? "بستن تنظیمات" : "تنظیمات حضور و غیاب"}
             </Button>
             {showSettings && (

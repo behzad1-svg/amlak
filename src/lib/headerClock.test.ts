@@ -1,0 +1,28 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+describe("header clock", () => {
+  it("shows weekday and Jalali date on mobile too, not only sm+", () => {
+    const shell = readFileSync(
+      join(process.cwd(), "src/components/layout/DashboardShell.tsx"),
+      "utf8",
+    );
+    expect(shell).toContain(
+      "{getTehranWeekdayLong(now)} {formatJalaliDayMonth(now)} · {formatTehranTime(now)}",
+    );
+    expect(shell).not.toContain(
+      'hidden sm:inline">{getTehranWeekdayLong(now)}',
+    );
+  });
+
+  it("attendance settings entry button is coloured, not outline", () => {
+    const page = readFileSync(
+      join(process.cwd(), "src/app/(dashboard)/attendance/page.tsx"),
+      "utf8",
+    );
+    expect(page).toContain(
+      '<Button variant="sea" size="sm" onClick={() => setShowSettings((v) => !v)}>',
+    );
+  });
+});

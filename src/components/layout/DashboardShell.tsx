@@ -25,9 +25,8 @@ function HeaderClock() {
   }, []);
   if (!now) return null;
   return (
-    <span className="text-[12px] text-[var(--ink-3)]">
-      <span className="hidden sm:inline">{getTehranWeekdayLong(now)} {formatJalaliDayMonth(now)} · </span>
-      {formatTehranTime(now)}
+    <span className="whitespace-nowrap text-[11px] text-[var(--ink-3)] sm:text-[12px]">
+      {getTehranWeekdayLong(now)} {formatJalaliDayMonth(now)} · {formatTehranTime(now)}
     </span>
   );
 }
@@ -113,7 +112,7 @@ export function DashboardShell({
 
       {/* Main */}
       <div className="flex flex-1 flex-col min-w-0">
-        <div className="print:hidden sticky top-0 z-20 flex min-h-[calc(52px+env(safe-area-inset-top,0px))] items-center gap-3 border-b border-[var(--line)] bg-white/85 px-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur">
+        <div className="print:hidden sticky top-0 z-20 flex min-h-[calc(52px+env(safe-area-inset-top,0px))] items-center gap-2 border-b sm:gap-3 border-[var(--line)] bg-white/85 px-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur">
           <button
             onClick={isDesktop ? toggleDesktop : toggleMobile}
             className="rounded-[12px] border border-[var(--line)] bg-white p-2 hover:bg-[var(--paper-2)] pressable"
@@ -121,7 +120,7 @@ export function DashboardShell({
           >
             <Menu className="h-4 w-4" />
           </button>
-          <span className="text-[13px] font-extrabold tracking-tight">املاک ساج</span>
+          <span className="whitespace-nowrap text-[13px] font-extrabold tracking-tight">املاک ساج</span>
           <span className="hidden sm:inline text-[11px] text-[var(--ink-3)]">بوشهر · SAJ</span>
           <span className="mr-auto hidden sm:inline text-[12px] text-[var(--ink-3)]">سامانه CRM بنگاه</span>
           <HeaderClock />
