@@ -9,6 +9,7 @@ import {
   readLastActivity,
   recordActivity,
   shouldRecordActivity,
+  shouldSendHeartbeat,
 } from "@/lib/idleTimeout";
 
 /** رویدادهایی که فعالیت کاربر شمرده می‌شوند. */
@@ -29,6 +30,7 @@ export function IdleLogout() {
   const lastRecordedRef = useRef<number>(0);
   const lastActivityRef = useRef<number>(0);
   const loggingOutRef = useRef(false);
+  const lastHeartbeatRef = useRef<number>(0);
 
   useEffect(() => {
     const now = Date.now();
@@ -64,6 +66,8 @@ export function IdleLogout() {
 
     lastActivityRef.current = now;
     lastRecordedRef.current = now;
+    // بارگذاری همین صفحه خودش یک درخواست به سرور بوده؛ ضربان از همین‌جا شمرده می‌شود
+    lastHeartbeatRef.current = now;
     recordActivity(now);
 
     const checkIdle = () => {
@@ -72,6 +76,23 @@ export function IdleLogout() {
       const last = Math.max(lastActivityRef.current, stored ?? 0);
       if (isIdleExpired(last, Date.now(), IDLE_TIMEOUT_MS)) {
         void doLogout();
+        return;
+      }
+      // ضربان فعالیت: فقط اگر کاربر بعد از ضربان قبلی واقعاً فعال بوده و تب
+      // دیده می‌شود؛ بی‌فعالیتی واقعی هیچ ضربانی نمی‌فرستد و خروج ۲۰ دقیقه‌ای
+      // سر جایش می‌ماند. کار طولانی روی گوشی (کارت تحویل) نشست را زنده نگه می‌دارد.
+      const at = Date.now();
+      if (shouldSendHeartbeat({
+        lastActivityMs: last,
+        lastHeartbeatMs: lastHeartbeatRef.current,
+        nowMs: at,
+        visible: !document.hidden,
+      })) {
+        lastHeartbeatRef.current = at;
+        void fetch("/api/auth/activity", { method: "POST" }).catch(() => {
+          // نرسیدن ضربان فقط یعنی ضربان بعدی دوباره تلاش می‌کند
+          lastHeartbeatRef.current = at - 60 * 1000;
+        });
       }
     };
 

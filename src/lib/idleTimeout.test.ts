@@ -4,10 +4,12 @@ import {
   IDLE_CHECK_INTERVAL_MS,
   IDLE_STORAGE_KEY,
   IDLE_TIMEOUT_MS,
+  HEARTBEAT_INTERVAL_MS,
   SERVER_ACTIVITY_THROTTLE_MS,
   isIdleExpired,
   parseLastActivity,
   shouldRecordActivity,
+  shouldSendHeartbeat,
 } from "./idleTimeout";
 
 describe("idle timeout constants", () => {
@@ -104,5 +106,23 @@ describe("shouldRecordActivity", () => {
   it("records once the throttle window has passed", () => {
     expect(shouldRecordActivity(now - IDLE_ACTIVITY_THROTTLE_MS, now)).toBe(true);
     expect(shouldRecordActivity(now - 60 * 1000, now)).toBe(true);
+  });
+});
+
+describe("shouldSendHeartbeat", () => {
+  const now = 1_800_000_000_000;
+  it("heartbeat interval is 4 minutes, well under the 20-minute rule", () => {
+    expect(HEARTBEAT_INTERVAL_MS).toBe(4 * 60 * 1000);
+    expect(HEARTBEAT_INTERVAL_MS).toBeLessThan(IDLE_TIMEOUT_MS);
+  });
+  it("sends when the user was active after the last heartbeat", () => {
+    expect(shouldSendHeartbeat({ lastActivityMs: now - 60_000, lastHeartbeatMs: now - HEARTBEAT_INTERVAL_MS, nowMs: now, visible: true })).toBe(true);
+  });
+  it("never sends without real activity since the last heartbeat (idle rule intact)", () => {
+    expect(shouldSendHeartbeat({ lastActivityMs: now - 30 * 60_000, lastHeartbeatMs: now - HEARTBEAT_INTERVAL_MS, nowMs: now, visible: true })).toBe(false);
+  });
+  it("does not send before the interval or from a hidden tab", () => {
+    expect(shouldSendHeartbeat({ lastActivityMs: now, lastHeartbeatMs: now - 60_000, nowMs: now, visible: true })).toBe(false);
+    expect(shouldSendHeartbeat({ lastActivityMs: now, lastHeartbeatMs: now - HEARTBEAT_INTERVAL_MS, nowMs: now, visible: false })).toBe(false);
   });
 });

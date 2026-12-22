@@ -16,6 +16,10 @@ import {
   HANDOVER_TEMPLATE, emptyHandoverItems, diffHandoverItems, STATUS_LABELS,
   type HandoverItem, type HandoverItemStatus,
 } from "@/lib/handover";
+import {
+  clearHandoverDraft, handoverDraftKey, isHandoverDraftMeaningful,
+  readHandoverDraft, saveHandoverDraft, type HandoverDraft,
+} from "@/lib/handoverDraft";
 
 type Kind = "TENANT" | "BUYER" | "RETURN";
 const KIND_LABELS: Record<Kind, string> = { TENANT: "تحویل به مستاجر", BUYER: "تحویل به خریدار", RETURN: "تخلیه و تحویل برگشتی" };
@@ -125,6 +129,9 @@ export default function HandoversPage() {
   const [receiverSignature, setReceiverSignature] = useState<string | null>(null);
   // امضای ثابت مشاور: یک بار ثبت می‌شود و در هر کارت تحویل خودکار می‌آید
   const [myName, setMyName] = useState("");
+  const [myId, setMyId] = useState("");
+  const [pendingDraft, setPendingDraft] = useState<HandoverDraft | null>(null);
+  const [draftNotice, setDraftNotice] = useState("");
   const [mySignature, setMySignature] = useState<string | null>(null);
   const [advisorSignature, setAdvisorSignature] = useState<string | null>(null);
   const [advisorManual, setAdvisorManual] = useState(false);
@@ -170,8 +177,13 @@ export default function HandoversPage() {
   }, [load]);
   function clearSearch() { setOwnerQ(""); setTenantQ(""); setFromDate(null); setToDate(null); }
   useEffect(() => {
-    apiJson<{ name: string; signature: string | null }>("/api/handovers/my-signature")
-      .then((d) => { setMyName(d.name); setMySignature(d.signature); })
+    apiJson<{ userId: string; name: string; signature: string | null }>("/api/handovers/my-signature")
+      .then((d) => {
+        setMyName(d.name); setMySignature(d.signature); setMyId(d.userId);
+        // پیش‌نویس ناتمام همین مشاور روی همین گوشی؟ ادامه‌اش پیشنهاد می‌شود
+        const draft = readHandoverDraft(window.localStorage, handoverDraftKey(d.userId));
+        if (draft && isHandoverDraftMeaningful(draft)) setPendingDraft(draft);
+      })
       .catch(() => { /* امضای ثابت اختیاری است */ });
   }, []);
 
@@ -210,6 +222,45 @@ export default function HandoversPage() {
     }, 300);
     return () => clearTimeout(t);
   }, [dealSearch]);
+
+  // ذخیرهٔ خودکار پیش‌نویس روی گوشی — هر تغییری در فرم، با مکث کوتاه ذخیره می‌شود
+  useEffect(() => {
+    if (view !== "form" || !myId) return;
+    const draft: HandoverDraft = {
+      savedAt: Date.now(), editingId, parentId, parentItems, kind, dealId,
+      customerId, propertyId, address, delivererName, delivererPhone,
+      receiverName, receiverPhone, items, delivererSignature, receiverSignature,
+      advisorSignature, advisorManual, notes,
+    };
+    if (!isHandoverDraftMeaningful(draft)) return;
+    const t = setTimeout(() => {
+      const result = saveHandoverDraft(window.localStorage, handoverDraftKey(myId), draft);
+      if (result === "no-photos") setDraftNotice("پیش‌نویس روی گوشی ذخیره شد، ولی حافظهٔ گوشی برای عکس‌ها جا نداشت؛ عکس‌ها را بعد از ثبت نهایی دوباره اضافه کنید");
+      else if (result === "no-photos-signatures") setDraftNotice("پیش‌نویس روی گوشی ذخیره شد، ولی حافظهٔ گوشی برای عکس‌ها و امضاها جا نداشت؛ آن‌ها را در پایان دوباره بگیرید");
+      else if (result === "failed") setDraftNotice("ذخیرهٔ پیش‌نویس روی گوشی ممکن نشد؛ فرم را تا ثبت نهایی نبندید");
+    }, 800);
+    return () => clearTimeout(t);
+  }, [view, myId, editingId, parentId, parentItems, kind, dealId, customerId, propertyId, address,
+    delivererName, delivererPhone, receiverName, receiverPhone, items, delivererSignature,
+    receiverSignature, advisorSignature, advisorManual, notes]);
+
+  function restoreDraft(d: HandoverDraft) {
+    setEditingId(d.editingId); setParentId(d.parentId); setParentItems(d.parentItems);
+    setKind(d.kind); setDealId(d.dealId); setCustomerId(d.customerId); setPropertyId(d.propertyId);
+    setAddress(d.address); setDelivererName(d.delivererName); setDelivererPhone(d.delivererPhone);
+    setReceiverName(d.receiverName); setReceiverPhone(d.receiverPhone); setItems(d.items);
+    setDelivererSignature(d.delivererSignature); setReceiverSignature(d.receiverSignature);
+    setAdvisorSignature(d.advisorSignature ?? mySignature); setAdvisorManual(d.advisorManual);
+    setNotes(d.notes); setPendingDraft(null);
+    setDraftNotice(d.photosDropped
+      ? "پیش‌نویس قبلی برگشت؛ عکس‌ها به‌خاطر پر بودن حافظهٔ گوشی ذخیره نشده بودند و باید دوباره گرفته شوند"
+      : "پیش‌نویس قبلی برگشت؛ از همان‌جا ادامه بدهید");
+    setView("form");
+  }
+  function deleteDraft() {
+    if (myId) clearHandoverDraft(window.localStorage, handoverDraftKey(myId));
+    setPendingDraft(null); setDraftNotice("");
+  }
 
   function resetForm() {
     setEditingId(null); setParentId(null); setParentItems(null); setKind("TENANT");
@@ -256,6 +307,8 @@ export default function HandoversPage() {
       const saved = editingId
         ? await apiJson<HandoverRow>(`/api/handovers/${editingId}`, { method: "PATCH", body: JSON.stringify(body) })
         : await apiJson<HandoverRow>("/api/handovers", { method: "POST", body: JSON.stringify(body) });
+      if (myId) clearHandoverDraft(window.localStorage, handoverDraftKey(myId));
+      setPendingDraft(null); setDraftNotice("");
       setActionOk("صورتجلسه ثبت شد");
       await load();
       await openDetail(saved.id);
@@ -402,6 +455,21 @@ export default function HandoversPage() {
         {actionError && <div className="rounded-xl bg-red-50 p-3 text-[13px] text-red-700">{actionError}</div>}
         {actionOk && <div className="success-pop rounded-xl bg-emerald-50 p-3 text-[13px] text-emerald-700">{actionOk}</div>}
 
+        {view === "list" && pendingDraft && (
+          <div className="rounded-xl bg-[var(--amber-soft)] p-3 text-[13px] text-[var(--amber)]">
+            <div className="font-bold">پیش‌نویس ناتمام کارت تحویل دارید</div>
+            <div className="mt-1">
+              {KIND_LABELS[pendingDraft.kind]}
+              {pendingDraft.receiverName ? ` — ${pendingDraft.receiverName}` : ""}
+              {` · ${toFaDigits(String(pendingDraft.items.filter((i) => i.status).length))} از ${toFaDigits(String(pendingDraft.items.length))} قلم بررسی شده`}
+            </div>
+            <div className="mt-2 flex gap-2">
+              <Button size="sm" onClick={() => restoreDraft(pendingDraft)}>ادامهٔ پیش‌نویس</Button>
+              <Button size="sm" variant="outline" onClick={deleteDraft}>حذف پیش‌نویس</Button>
+            </div>
+          </div>
+        )}
+
         {view === "list" && (
           <>
           <Card className="space-y-3 p-4">
@@ -497,6 +565,10 @@ export default function HandoversPage() {
               </div>
             </Card>
 
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--ink-3)]">
+              <span>{draftNotice || "پیش‌نویس این فرم خودکار روی همین گوشی ذخیره می‌شود؛ اگر صفحه بسته شود یا بیرون بیفتید، کارتان نمی‌پرد"}</span>
+              <button type="button" className="underline" onClick={deleteDraft}>حذف پیش‌نویس</button>
+            </div>
             <div className="text-[13px] text-[var(--ink-2)]">بررسی‌شده: {toFaDigits(String(checked))} از {toFaDigits(String(items.length))} قلم</div>
             {formDiffs.length > 0 && (
               <div className="rounded-xl bg-amber-50 p-3 text-[13px] text-amber-800">

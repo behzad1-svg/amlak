@@ -12,6 +12,9 @@ export const IDLE_TIMEOUT_MS = 20 * 60 * 1000;
 /** کمترین فاصلهٔ میان دو ثبت فعالیت سمت سرور (lastActivityAt) — SEC-01. */
 export const SERVER_ACTIVITY_THROTTLE_MS = 5 * 60 * 1000;
 
+/** ضربان فعالیت: هر ۴ دقیقه، فقط اگر کاربر از ضربان قبلی واقعاً فعال بوده باشد. */
+export const HEARTBEAT_INTERVAL_MS = 4 * 60 * 1000;
+
 /** فاصلهٔ بررسی بی‌فعالیتی در کامپوننت: هر ۳۰ ثانیه. */
 export const IDLE_CHECK_INTERVAL_MS = 30 * 1000;
 
@@ -71,4 +74,25 @@ export function recordActivity(nowMs: number = Date.now()): void {
   } catch {
     // localStorage در دسترس نیست (حالت خصوصی و...) — بی‌فعالیتی فقط در حافظهٔ تب ردیابی می‌شود
   }
+}
+
+/**
+ * آیا ضربان فعالیت به سرور فرستاده شود؟ فقط وقتی تب دیده می‌شود، از ضربان
+ * قبلی دست‌کم HEARTBEAT_INTERVAL_MS گذشته و کاربر بعد از ضربان قبلی واقعاً
+ * فعال بوده است (تاچ/کلیک/کلید). بی‌فعالیتی واقعی ضربان نمی‌فرستد، پس قانون
+ * خروج ۲۰ دقیقه‌ای سر جایش می‌ماند؛ کار طولانی روی خود گوشی (مثل پر کردن
+ * کارت تحویل) دیگر از نظر سرور «بی‌فعالیتی» حساب نمی‌شود.
+ */
+export function shouldSendHeartbeat(opts: {
+  lastActivityMs: number;
+  lastHeartbeatMs: number;
+  nowMs: number;
+  visible: boolean;
+  intervalMs?: number;
+}): boolean {
+  const interval = opts.intervalMs ?? HEARTBEAT_INTERVAL_MS;
+  if (!opts.visible) return false;
+  if (!Number.isFinite(opts.lastActivityMs) || opts.lastActivityMs <= 0) return false;
+  if (opts.nowMs - opts.lastHeartbeatMs < interval) return false;
+  return opts.lastActivityMs > opts.lastHeartbeatMs;
 }

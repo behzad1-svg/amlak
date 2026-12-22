@@ -12,7 +12,7 @@ export async function GET() {
     where: { id: session.user.id },
     select: { name: true, signature: true },
   });
-  return NextResponse.json({ name: me?.name ?? session.user.name, signature: me?.signature ?? null });
+  return NextResponse.json({ userId: session.user.id, name: me?.name ?? session.user.name, signature: me?.signature ?? null });
 }
 
 const bodySchema = z.object({ signature: z.string().nullable() });
