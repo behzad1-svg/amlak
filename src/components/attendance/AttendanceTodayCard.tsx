@@ -50,6 +50,8 @@ interface SessionView {
 
 interface LeaveItem {
   id: string;
+  userId: string;
+  userName: string;
   date: string;
   scope: LeaveScope;
   scopeLabel: string;
@@ -538,11 +540,12 @@ export function AttendanceTodayCard() {
               {myLeaves.map((l) => (
                 <li key={l.id} className="flex items-center justify-between gap-2">
                   <span>
+                    {l.userId !== meId ? `${l.userName} · ` : ""}
                     {formatJalali(l.date)} · {l.scopeLabel}
                     {l.reason ? ` · ${l.reason}` : ""}
                   </span>
-                  <Button size="sm" variant="ghost" disabled={leaveBusy} onClick={() => void cancelLeave(l.id)}>
-                    لغو
+                  <Button size="sm" variant="danger" disabled={leaveBusy} onClick={() => void cancelLeave(l.id)}>
+                    لغو مرخصی
                   </Button>
                 </li>
               ))}

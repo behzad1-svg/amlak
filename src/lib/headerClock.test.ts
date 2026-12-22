@@ -35,4 +35,15 @@ describe("header clock", () => {
     expect(page).toContain("border-[var(--sea)] bg-[var(--sea)]");
     expect(page).toContain("bg-[var(--sea-soft)]");
   });
+
+  it("leave cancel button is visible danger with advisor name for others", () => {
+    const card = readFileSync(
+      join(process.cwd(), "src/components/attendance/AttendanceTodayCard.tsx"),
+      "utf8",
+    );
+    expect(card).toContain('variant="danger"');
+    expect(card).toContain("لغو مرخصی");
+    expect(card).toContain("l.userId !== meId");
+    expect(card).toContain("l.userName");
+  });
 });
