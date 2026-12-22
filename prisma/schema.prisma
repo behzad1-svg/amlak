@@ -171,6 +171,8 @@ model User {
   isContractManager Boolean   @default(false)
   // امضای ثابت مشاور (data URL) — یک بار ثبت می‌شود و در کارت تحویل خودکار می‌آید
   signature         String?
+  // تأیید قوانین دفتر در اولین ورود — خالی یعنی هنوز قوانین را نخوانده و تأیید نکرده
+  rulesAcceptedAt   DateTime?
   permissions       Json      @default("{}")
   tokenVersion      Int       @default(1)
   // SEC-01: آخرین فعالیت سمت سرور — validateSession نشست را بعد از ۲۰ دقیقه بی‌فعالیتی رد می‌کند؛ با throttle پنج‌دقیقه‌ای به‌روز می‌شود تا هر درخواست یک نوشتن در دیتابیس نشود. نیازمند prisma db push در دیپلوی است.
