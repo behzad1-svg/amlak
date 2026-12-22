@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
  * کلید کشویی (toggle switch) برای یک تنظیم باینریِ روشن/خاموش.
  * در RTL حالت روشن = دستگیره سمت چپ، سبز روشن با تیک؛ خاموش = خاکستری
  * واضح با ضربدر. هر دو حالت در تم تاریک و روشن با یک نگاه خواناست.
- * stateText اختیاری است: برچسب متنی کنار کلید (مثل دارد/ندارد).
  */
 export function Toggle({
   checked,
@@ -13,14 +12,12 @@ export function Toggle({
   disabled,
   label,
   className,
-  stateText,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
   disabled?: boolean;
   label?: string;
   className?: string;
-  stateText?: [string, string];
 }) {
   return (
     <span className={cn("inline-flex shrink-0 items-center gap-1.5", className)}>
@@ -53,17 +50,6 @@ export function Toggle({
           {checked ? "✓" : "✕"}
         </span>
       </button>
-      {stateText && (
-        <span
-          aria-hidden
-          className={cn(
-            "rounded-full px-2 py-0.5 text-[11px] font-bold",
-            checked ? "bg-emerald-500 text-white" : "bg-slate-400 text-white"
-          )}
-        >
-          {checked ? stateText[0] : stateText[1]}
-        </span>
-      )}
     </span>
   );
 }

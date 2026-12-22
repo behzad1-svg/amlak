@@ -18,7 +18,9 @@ describe("bright toggle switches", () => {
     expect(t).not.toContain("disabled && \"opacity-50");
   });
 
-  it("property feature toggles carry دارد/ندارد text", () => {
-    expect(read("src/app/(dashboard)/properties/new/page.tsx")).toContain('stateText={["دارد", "ندارد"]}');
+  it("no دارد/ندارد or روشن/خاموش text labels beside toggles (tick/cross only)", () => {
+    expect(read("src/app/(dashboard)/properties/new/page.tsx")).not.toContain("stateText");
+    expect(read("src/app/(dashboard)/attendance/page.tsx")).not.toContain("stateText");
+    expect(read("src/components/ui/Toggle.tsx")).not.toContain("stateText");
   });
 });

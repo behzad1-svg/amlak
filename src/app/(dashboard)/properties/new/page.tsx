@@ -116,7 +116,7 @@ function CheckRow({
     <div className="md:col-span-2 grid grid-cols-2 gap-x-4 gap-y-2 pt-1">
       {keys.map((k) => (
         <div key={k} className="flex items-center justify-between gap-2 text-[13px] cursor-pointer" onClick={() => onChange(k, !flags[k])}>
-          <Toggle checked={flags[k]} onChange={(v) => onChange(k, v)} label={labels[k]} stateText={["دارد", "ندارد"]} />
+          <Toggle checked={flags[k]} onChange={(v) => onChange(k, v)} label={labels[k]} />
           <span className="min-w-0 flex-1 truncate" title={labels[k]}>{labels[k]}</span>
         </div>
       ))}
