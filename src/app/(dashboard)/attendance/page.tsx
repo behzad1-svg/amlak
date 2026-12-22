@@ -786,6 +786,7 @@ export default function AttendancePage() {
                 checked={settingsDraft.fridayOff}
                 onChange={(v) => setSettingsDraft({ ...settingsDraft, fridayOff: v })}
                 label="جمعه روز غیرکاری است"
+                stateText={["روشن", "خاموش"]}
               />
               جمعه روز غیرکاری است
             </div>
