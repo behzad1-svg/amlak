@@ -34,6 +34,8 @@ export default function UsersPage() {
   const [pendingToggle, setPendingToggle] = useState<ManagedUser | null>(null);
   /** جستجوی کاربر با نام یا شماره تماس */
   const [query, setQuery] = useState("");
+  /** تب وضعیت — پیش‌فرض فقط فعال‌ها تا صفحه شلوغ نشود */
+  const [statusTab, setStatusTab] = useState<"active" | "inactive" | "all">("active");
 
   // پیام موفقیت خودبه‌خود پاک می‌شود؛ پیام خطا تا اقدام بعدی می‌ماند
   function flash(ok: string, bad?: string) {
@@ -119,13 +121,16 @@ export default function UsersPage() {
   // کاربرانِ دیده‌شده با جستجو — نام یا شماره تماس (ارقام فارسی هم به لاتین برگردانده می‌شوند)
   const q = query.trim();
   const qDigits = toEnDigits(q).replace(/\D/g, "");
+  const activeCount = users.filter((u) => u.active).length;
+  const inactiveCount = users.length - activeCount;
+  const tabUsers = users.filter((u) => statusTab === "all" || (statusTab === "active") === u.active);
   const visibleUsers = q
-    ? users.filter(
+    ? tabUsers.filter(
         (u) =>
           normalizeDigitsForSearch(u.name).includes(normalizeDigitsForSearch(q)) ||
           (qDigits !== "" && toEnDigits(u.phone).replace(/\D/g, "").includes(qDigits))
       )
-    : users;
+    : tabUsers;
 
   if (loading || roleLoading) return <PageSkeleton rows={3} />;
   if (loadError) return <PageError message={loadError} onRetry={() => { setLoadError(null); setLoading(true); void loadUsers().finally(() => setLoading(false)); }} />;
@@ -148,6 +153,23 @@ export default function UsersPage() {
         {err && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{err}</div>}
         <Card>
           <h3 className="font-semibold mb-3">مدیریت کاربران</h3>
+          <div className="mb-3 flex gap-2" role="tablist" aria-label="وضعیت کاربران">
+            {([
+              ["active", `فعال‌ها (${toFaDigits(String(activeCount))})`],
+              ["inactive", `غیرفعال‌ها (${toFaDigits(String(inactiveCount))})`],
+              ["all", "همه"],
+            ] as const).map(([key, label]) => (
+              <Button
+                key={key}
+                size="sm"
+                variant={statusTab === key ? "sea" : "outline"}
+                aria-pressed={statusTab === key}
+                onClick={() => setStatusTab(key)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <Input
               value={query}
@@ -158,9 +180,7 @@ export default function UsersPage() {
               autoComplete="off"
             />
             <span className="text-[12px] text-[var(--ink-3)]">
-              {q
-                ? `${toFaDigits(String(visibleUsers.length))} نفر از ${toFaDigits(String(users.length))} نفر`
-                : `${toFaDigits(String(users.length))} نفر`}
+              {q ? `${toFaDigits(String(visibleUsers.length))} نفر` : ""}
             </span>
             {q && (
               <Button variant="outline" onClick={() => setQuery("")} className="text-[12px]">
@@ -287,8 +307,17 @@ export default function UsersPage() {
                 )}
               </div>
             ))}
-            {users.length === 0 && <p className="text-sm text-zinc-400">کاربری نیست.</p>}
-            {users.length > 0 && visibleUsers.length === 0 && <p className="text-sm text-zinc-400">کاربری با این نام یا شماره پیدا نشد.</p>}
+            {visibleUsers.length === 0 && (
+              <p className="text-sm text-zinc-400">
+                {q
+                  ? "کاربری با این نام یا شماره در این تب پیدا نشد."
+                  : statusTab === "inactive"
+                    ? "کاربر غیرفعالی نیست."
+                    : statusTab === "active"
+                      ? "کاربر فعالی نیست."
+                      : "کاربری نیست."}
+              </p>
+            )}
           </div>
           <form onSubmit={createUser} autoComplete="off" className="mt-4 border-t border-[var(--line)] pt-3 space-y-2">
             <div className="text-[13px] font-bold">کاربر تازه</div>
