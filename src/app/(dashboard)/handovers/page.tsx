@@ -505,8 +505,8 @@ export default function HandoversPage() {
                         {r.property ? ` · ${r.property.title}` : ""}{r.address ? ` · ${r.address}` : ""}
                       </div>
                       <div className="mt-1 text-[12px] text-[var(--ink-2)]">
-                        تحویل‌دهنده (مالک): {r.delivererName}{r.delivererPhone ? ` — ${toFaDigits(r.delivererPhone)}` : ""}
-                        {r.receiverPhone ? ` · موبایل تحویل‌گیرنده: ${toFaDigits(r.receiverPhone)}` : ""}
+                        تحویل‌دهنده (مالک): {r.delivererName}{r.delivererPhone ? <> — <bdi dir="ltr">{toFaDigits(r.delivererPhone)}</bdi></> : ""}
+                        {r.receiverPhone ? <> · موبایل تحویل‌گیرنده: <bdi dir="ltr">{toFaDigits(r.receiverPhone)}</bdi></> : ""}
                       </div>
                       <div className="mt-1 text-[12px] text-[var(--ink-2)]">
                         سالم {toFaDigits(String(ok))} · معیوب {toFaDigits(String(bad))} از {toFaDigits(String(r.items.length))} قلم
@@ -715,8 +715,8 @@ export default function HandoversPage() {
                   <div className="text-[12px]">تاریخ: {formatJalali(detail.handedAt)}</div>
                 </div>
                 <div className="mb-3 grid grid-cols-2 gap-2 text-[12px]">
-                  <div>تحویل‌دهنده: <b>{detail.delivererName}</b>{detail.delivererPhone ? ` — ${toFaDigits(detail.delivererPhone)}` : ""}</div>
-                  <div>تحویل‌گیرنده: <b>{detail.receiverName}</b>{detail.receiverPhone ? ` — ${toFaDigits(detail.receiverPhone)}` : ""}</div>
+                  <div>تحویل‌دهنده: <b>{detail.delivererName}</b>{detail.delivererPhone ? <> — <bdi dir="ltr">{toFaDigits(detail.delivererPhone)}</bdi></> : ""}</div>
+                  <div>تحویل‌گیرنده: <b>{detail.receiverName}</b>{detail.receiverPhone ? <> — <bdi dir="ltr">{toFaDigits(detail.receiverPhone)}</bdi></> : ""}</div>
                   <div className="col-span-2">نشانی ملک: {detail.address || detail.property?.address || detail.property?.region || "—"}{detail.property ? ` (${detail.property.title})` : ""}</div>
                 </div>
                 <div className="grid grid-cols-2 gap-x-4">

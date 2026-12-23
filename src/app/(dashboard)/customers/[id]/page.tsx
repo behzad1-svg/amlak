@@ -573,7 +573,7 @@ export default function CustomerDetailPage() {
       {conflict && (
         <div className="mx-4 sm:mx-6 mt-4 rounded-[12px] border border-[var(--amber-line)] bg-[var(--amber-soft)] px-3 py-2 text-sm text-[var(--amber)]" role="alert">
           <p className="font-bold">مقدار تازه مشتری:</p>
-          <p>نام: {conflict.name} — تلفن: {toFaDigits(conflict.phone)} — مرحله: {CUSTOMER_STAGE_LABELS[conflict.stage] ?? conflict.stage}{conflict.budgetMax ? <> — سقف بودجه: <MoneyText value={conflict.budgetMax} /></> : null}</p>
+          <p>نام: {conflict.name} — تلفن: <bdi dir="ltr">{toFaDigits(conflict.phone)}</bdi> — مرحله: {CUSTOMER_STAGE_LABELS[conflict.stage] ?? conflict.stage}{conflict.budgetMax ? <> — سقف بودجه: <MoneyText value={conflict.budgetMax} /></> : null}</p>
           <p>ویرایش‌های شما در فرم مانده است؛ مقدار تازه را ببینید، فرم را اصلاح کنید و دوباره ذخیره کنید.</p>
           <button type="button" className="font-bold underline" onClick={() => { setC((prev) => prev ? { ...prev, ...conflict, assignedAgent: prev.assignedAgent, transfers: prev.transfers } : prev); setConflict(null); setError(""); }}>
             مبنای ذخیره را مقدار تازه بگذار

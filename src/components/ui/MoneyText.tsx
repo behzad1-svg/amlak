@@ -24,7 +24,7 @@ export function MoneyText({
   const full = formatToman(value);
   const compact = formatTomanCompact(value, bare);
   if (full === compact) {
-    return <span className={className}>{full}</span>;
+    return <span dir="rtl" className={cn("[unicode-bidi:isolate]", className)}>{full}</span>;
   }
   return (
     <span
@@ -45,7 +45,8 @@ export function MoneyText({
           setExpanded((v) => !v);
         }
       }}
-      className={cn("cursor-pointer underline decoration-dotted underline-offset-4", className)}
+      dir="rtl"
+      className={cn("cursor-pointer underline decoration-dotted underline-offset-4 [unicode-bidi:isolate]", className)}
     >
       <span className={expanded ? "hidden" : "sm:hidden"}>{compact}</span>
       <span className={expanded ? "" : "hidden sm:inline"}>{full}</span>
