@@ -169,6 +169,9 @@ function finalScore(parts: { budget: number | null; size: number | null; beds: n
 }
 
 type CustLike = {
+  /** نوع مشتری؛ تطبیق فقط برای سمت تقاضاست (قانون بهزاد، ۴ دی ۱۴۰۵):
+   *  خریدار و مستأجر. فروشنده و مالک سمت عرضه‌اند و هرگز تطبیق نمی‌خورند. */
+  type?: string | null;
   preferredDealType: string | null;
   preferredType: string | null;
   preferredArea: string | null;
@@ -199,6 +202,8 @@ function effectiveAreas(cust: CustLike): string[] {
 }
 
 export function scorePair(cust: CustLike, prop: PropLike): { score: number; reasons: string[]; breakdown: MatchBreakdownItem[] } | null {
+  // قانون بهزاد (۴ دی ۱۴۰۵): تطبیق فقط خریدار و مستأجر؛ فروشنده و مالک نه.
+  if (cust.type && cust.type !== "BUYER" && cust.type !== "TENANT") return null;
   if (cust.preferredDealType && cust.preferredDealType !== prop.dealType) return null;
   if (cust.preferredType && cust.preferredType !== prop.type) return null;
   const areas = effectiveAreas(cust);
@@ -241,6 +246,13 @@ export function scorePair(cust: CustLike, prop: PropLike): { score: number; reas
     hardFilters.push({ key: "area", label: "منطقه", score: 100, points: 0, weight: 0, fit: "fit" });
   }
 
+  // قانون بهزاد (۴ دی ۱۴۰۵): بدون معیار، تطبیق و اعلان نداریم. معیار یعنی
+  // بودجه، متراژ، خواب، منطقه یا نوع ملک؛ «خرید یا اجاره» به‌تنهایی معیار
+  // نیست. اگر هیچ معیار امتیازداری قابل سنجش نباشد و منطقه/نوع ملک هم
+  // مشخص نشده باشد، امتیاز پیش‌فرض ۸۰ داده نمی‌شود.
+  const hasHardCriterion = Boolean(cust.preferredType) || areas.length > 0;
+  if (bScore === null && sScore === null && bedScore === null && !hasHardCriterion) return null;
+
   const { score, reasons: scoreReasons, breakdown } = finalScore({ budget: bScore, size: sScore, beds: bedScore });
   reasons.push(...scoreReasons);
   return { score, reasons, breakdown: [...hardFilters, ...breakdown] };
@@ -251,13 +263,15 @@ export async function findMatchesForCustomer(customerId: string): Promise<MatchR
   const customer = await prisma.customer.findUnique({
     where: { id: customerId },
     select: {
-      id: true, deletedAt: true, preferredDealType: true, preferredType: true,
+      id: true, deletedAt: true, type: true, preferredDealType: true, preferredType: true,
       preferredArea: true, preferredAreas: true, preferredBeds: true,
       preferredSizeMin: true, preferredSizeMax: true,
       budgetMin: true, budgetMax: true, budgetMaxMonthly: true,
     },
   });
   if (!customer || customer.deletedAt) return [];
+  // فروشنده و مالک تطبیق نمی‌خورند (قانون بهزاد، ۴ دی ۱۴۰۵)
+  if (customer.type !== "BUYER" && customer.type !== "TENANT") return [];
 
   const where: Record<string, unknown> = {
     deletedAt: null,
@@ -314,9 +328,14 @@ export async function findMatchesForProperty(propertyId: string): Promise<MatchR
 
   const prop = property as unknown as PropLike;
   const customers = await prisma.customer.findMany({
-    where: { deletedAt: null, stage: { notIn: ["LOST", "FAILED", "WON"] } },
+    where: {
+      deletedAt: null,
+      stage: { notIn: ["LOST", "FAILED", "WON"] },
+      // فقط سمت تقاضا: خریدار و مستأجر (قانون بهزاد، ۴ دی ۱۴۰۵)
+      type: { in: ["BUYER", "TENANT"] },
+    },
     select: {
-      id: true, assignedAgentId: true, name: true, preferredDealType: true, preferredType: true,
+      id: true, assignedAgentId: true, name: true, type: true, preferredDealType: true, preferredType: true,
       preferredArea: true, preferredAreas: true, preferredBeds: true,
       preferredSizeMin: true, preferredSizeMax: true,
       budgetMin: true, budgetMax: true, budgetMaxMonthly: true,

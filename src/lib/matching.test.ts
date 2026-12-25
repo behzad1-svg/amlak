@@ -99,6 +99,78 @@ describe("scorePair with zero budgets", () => {
   });
 });
 
+describe("matching rule: demand side only, no criteria no match (Behzad 2026-12-25)", () => {
+  const prop = {
+    dealType: "SALE",
+    type: "APARTMENT",
+    region: "x",
+    salePriceToman: BigInt(10_000_000_000),
+    depositToman: null,
+    monthlyRentToman: null,
+    sizeSqm: 100,
+    beds: 2,
+  };
+  const buyer = {
+    type: "BUYER",
+    preferredDealType: "SALE",
+    preferredType: null,
+    preferredArea: null,
+    preferredAreas: null,
+    preferredBeds: null,
+    preferredSizeMin: null,
+    preferredSizeMax: null,
+    budgetMin: null,
+    budgetMax: BigInt(10_000_000_000),
+    budgetMaxMonthly: null,
+  };
+
+  it("never matches SELLER or OWNER, even with perfect criteria", () => {
+    expect(scorePair({ ...buyer, type: "SELLER" }, prop)).toBeNull();
+    expect(scorePair({ ...buyer, type: "OWNER" }, prop)).toBeNull();
+  });
+
+  it("still matches BUYER and TENANT with criteria", () => {
+    expect(scorePair(buyer, prop)?.score).toBe(100);
+    const tenant = {
+      ...buyer,
+      type: "TENANT",
+      preferredDealType: "RENT",
+      budgetMax: BigInt(1_000_000_000),
+      budgetMaxMonthly: BigInt(10_000_000),
+    };
+    const rentProp = {
+      ...prop,
+      dealType: "RENT",
+      salePriceToman: null,
+      depositToman: BigInt(1_000_000_000),
+      monthlyRentToman: BigInt(10_000_000),
+    };
+    expect(scorePair(tenant, rentProp)?.score).toBe(100);
+  });
+
+  it("gives no match to a customer with zero criteria", () => {
+    const blank = {
+      ...buyer,
+      preferredDealType: null,
+      budgetMax: null,
+    };
+    expect(scorePair(blank, prop)).toBeNull();
+  });
+
+  it("deal type alone is not a criterion — no match, no notification", () => {
+    expect(scorePair({ ...buyer, budgetMax: null }, prop)).toBeNull();
+  });
+
+  it("area-only or property-type-only IS a criterion and still matches", () => {
+    const areaOnly = { ...buyer, preferredDealType: null, budgetMax: null, preferredAreas: ["x"] };
+    expect(scorePair(areaOnly, prop)?.score).toBe(80);
+    const typeOnly = { ...buyer, preferredDealType: null, budgetMax: null, preferredType: "APARTMENT" };
+    expect(scorePair(typeOnly, prop)?.score).toBe(80);
+    // منطقهٔ اشتباه همچنان رد می‌شود
+    expect(scorePair({ ...areaOnly, preferredAreas: ["y"] }, prop)).toBeNull();
+  });
+});
+
 describe("deleteMatchNotificationsForSource", () => {
   it("deletes only MATCH_SUGGESTION notifications for the given source", async () => {
     const deleteMany = vi.fn().mockResolvedValue({ count: 2 });
