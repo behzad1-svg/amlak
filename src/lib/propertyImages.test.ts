@@ -1,5 +1,6 @@
 // عکس فایل ملک: اعتبارسنجی، نام فایل امن و مسیرها — بدون sharp و بدون دیسک.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { join } from "node:path";
 import {
   MAX_PROPERTY_IMAGES,
   filenameFromUrl,
@@ -86,6 +87,7 @@ describe("uploadsRootDir / propertyImagesDir", () => {
 
   it("ریشه از env خوانده می‌شود و پوشه فایل زیر آن است", () => {
     expect(uploadsRootDir()).toBe("/tmp/saj-test-uploads");
-    expect(propertyImagesDir("p-9")).toBe("/tmp/saj-test-uploads/properties/p-9");
+    // join با جداکننده همان سیستم‌عامل می‌سازد (ویندوز \\ و لینوکس /)
+    expect(propertyImagesDir("p-9")).toBe(join("/tmp/saj-test-uploads", "properties", "p-9"));
   });
 });

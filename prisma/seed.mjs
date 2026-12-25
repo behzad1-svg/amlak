@@ -35,11 +35,16 @@ async function main() {
     create: { name: "مریم حسینی", phone: "09170000003", passwordHash: hash, role: "AGENT" },
   });
 
-  async function upsertCustomer(phone, data) {
-    return prisma.customer.upsert({
-      where: { phone },
-      update: {},
-      create: { phone, assignedAgentId: agent1.id, ...data },
+  // Customer.phone کلید یکتای تکی نیست: یکتایی با ایندکس جزئی است
+  // (یک پروفایل فعال به‌ازای phone+type+agent). پس upsert روی phone
+  // در کلاینت Prisma معتبر نیست؛ اول پیدا کن، نبود بساز (idempotent).
+  async function upsertCustomer(phone, data, assignedAgentId = agent1.id) {
+    const existing = await prisma.customer.findFirst({
+      where: { phone, type: data.type, assignedAgentId, deletedAt: null },
+    });
+    if (existing) return existing;
+    return prisma.customer.create({
+      data: { phone, assignedAgentId, ...data },
     });
   }
 
@@ -69,21 +74,19 @@ async function main() {
     nextFollowUpAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
   });
 
-  const c3 = await prisma.customer.upsert({
-    where: { phone: "09170000103" },
-    update: {},
-    create: {
+  const c3 = await upsertCustomer(
+    "09170000103",
+    {
       name: "حسن رضایی",
-      phone: "09170000103",
       type: "SELLER",
       stage: "INITIAL_CONTACT",
       temperature: "WARM",
       needsManagerReview: true,
       managerReviewReason: "نیاز به کارشناسی قیمت",
       managerReviewRequestedAt: new Date(),
-      assignedAgentId: agent2.id,
     },
-  });
+    agent2.id
+  );
 
   const propCount = await prisma.property.count();
   if (propCount === 0) {

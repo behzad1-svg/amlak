@@ -116,7 +116,7 @@ async function main() {
 
   // 7) Create customer + phone unique
   const stamp = String(Date.now()).slice(-8);
-  const phone = `09${stamp}`;
+  const phone = `091${stamp}`; // 11 digits — server validation requires exactly 11
   let customerId = null;
   {
     const r = await req("/api/customers", {
@@ -127,7 +127,7 @@ async function main() {
         phone,
         type: "BUYER",
         preferredDealType: "SALE",
-        budgetMax: "5000000000",
+        budgetMax: "1050000000",
       },
     });
     customerId = r.json?.id;
@@ -160,7 +160,7 @@ async function main() {
       cookie,
       body: {
         name: `Owner ${stamp}`,
-        phone: `08${stamp}`,
+        phone: `092${stamp}`,
         type: "SELLER",
       },
     });
@@ -222,7 +222,7 @@ async function main() {
     const wc = await req("/api/customers", {
       method: "POST",
       cookie,
-      body: { name: `Won ${stamp}`, phone: `07${stamp}`, type: "BUYER", stage: "WON" },
+      body: { name: `Won ${stamp}`, phone: `093${stamp}`, type: "BUYER", stage: "WON" },
     });
     if (wc.status === 409) ok("create customer with stage=WON → 409");
     else bad("WON guard on create", `expected 409 got ${wc.status}`);
@@ -241,22 +241,25 @@ async function main() {
   }
 
   // 12) Matching created a notification for the smoke pair (critique rec 7)
-  // property creation runs runMatchingForProperty; the smoke buyer (SALE, max 5B)
-  // matches the smoke property (SALE, 1B, no area/type constraint) at ~76% >= 70.
-  // The notification must name BOTH sides and link to the matched customer.
+  // property creation runs runMatchingForProperty; the smoke buyer (SALE, max
+  // 1.05B) matches the smoke property (SALE, 1B, no area/type constraint):
+  // budget fill ~95% scores ~95, above the >=80 notification threshold.
+  // (A far-under-budget property scores near 0 by design — budget score peaks
+  // at the cap.) The notification names BOTH sides and links to the new
+  // property (relatedId = propertyId, relatedType = "Property").
   if (customerId && propertyId) {
     const r = await req("/api/notifications?limit=50", { cookie });
     const list = r.json?.notifications ?? [];
-    const note = list.find((n) => n.type === "MATCH_SUGGESTION" && n.relatedId === customerId);
+    const note = list.find((n) => n.type === "MATCH_SUGGESTION" && n.relatedId === propertyId);
     if (
       r.status === 200 &&
       note &&
-      note.relatedType === "Customer" &&
+      note.relatedType === "Property" &&
       typeof note.message === "string" &&
       note.message.includes(`Smoke ${stamp}`) &&
       note.message.includes(`Smoke unit ${stamp}`)
     )
-      ok("matching notification names both sides + links to customer");
+      ok("matching notification names both sides + links to property");
     else bad("matching notification", `${r.status} found=${list.length} note=${JSON.stringify(note)?.slice(0, 240)}`);
   }
 
