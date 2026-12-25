@@ -8,7 +8,7 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/Button";
-import { Toggle } from "@/components/ui/Toggle";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Input, Label, PhoneInput, Select, Textarea } from "@/components/ui/Input";
@@ -369,11 +369,11 @@ export default function PhonebookPage() {
             </div>
             <div className="flex flex-wrap gap-4 text-[13px]">
               <div className="flex items-center gap-2 cursor-pointer" onClick={() => upd("isVip", !form.isVip)}>
-                <Toggle checked={form.isVip} onChange={(v) => upd("isVip", v)} label="مشتری مهم" />
+                <Checkbox checked={form.isVip} onChange={(v) => upd("isVip", v)} label="مشتری مهم" />
                 مشتری مهم
               </div>
               <div className="flex items-center gap-2 cursor-pointer" onClick={() => upd("isPinned", !form.isPinned)}>
-                <Toggle checked={form.isPinned} onChange={(v) => upd("isPinned", v)} label="پین شده" />
+                <Checkbox checked={form.isPinned} onChange={(v) => upd("isPinned", v)} label="پین شده" />
                 پین شده
               </div>
             </div>

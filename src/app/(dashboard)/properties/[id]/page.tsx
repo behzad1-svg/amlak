@@ -12,7 +12,7 @@ import { Input, NumberInput, Select, Label, Textarea } from "@/components/ui/Inp
 import dynamic from "next/dynamic";
 import { SearchSelect } from "@/components/ui/SearchSelect";
 import { AppraisalCheck } from "@/components/properties/AppraisalCheck";
-import { Toggle } from "@/components/ui/Toggle";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { AdvertiseButton } from "@/components/properties/AdvertiseButton";
 import { PropertyImages } from "@/components/properties/PropertyImages";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
@@ -656,7 +656,7 @@ export default function PropertyDetailPage() {
                     مشاورهایی که کلید دسترسی‌شان روشن است آدرس دقیق، نام و شماره مالک را می‌بینند. بقیه فقط اطلاعات جزئی فایل را می‌بینند.
                   </p>
                   <div className="mb-2 flex items-start gap-2 text-[13px] cursor-pointer" onClick={() => setIsOfficeFile((v) => !v)}>
-                    <Toggle checked={isOfficeFile} onChange={setIsOfficeFile} label="فایل دفتر" className="mt-0.5" />
+                    <Checkbox checked={isOfficeFile} onChange={setIsOfficeFile} label="فایل دفتر" className="mt-0.5" />
                     <span>
                       <span className="font-bold">فایل دفتر</span>
                       <span className="block text-[12px] text-[var(--ink-3)]">همه مشاورها به اطلاعات کامل فایل دسترسی دارند؛ نیازی به روشن کردن کلید تک‌تک مشاورها نیست.</span>
@@ -674,7 +674,7 @@ export default function PropertyDetailPage() {
                             setAccessUserIds((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))
                           }
                         >
-                          <Toggle
+                          <Checkbox
                             checked={accessUserIds.includes(a.id)}
                             onChange={() =>
                               setAccessUserIds((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))

@@ -7,7 +7,7 @@ import { Header } from "@/components/layout/Header";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { SaveButton } from "@/components/ui/SaveButton";
-import { Toggle } from "@/components/ui/Toggle";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Input, Label, Select, NumberInput } from "@/components/ui/Input";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { useRole } from "@/hooks/useRole";
@@ -782,7 +782,7 @@ export default function AttendancePage() {
               </div>
             </div>
             <div className="flex items-center gap-2 text-[13px] cursor-pointer" onClick={() => setSettingsDraft({ ...settingsDraft, fridayOff: !settingsDraft.fridayOff })}>
-              <Toggle
+              <Checkbox
                 checked={settingsDraft.fridayOff}
                 onChange={(v) => setSettingsDraft({ ...settingsDraft, fridayOff: v })}
                 label="جمعه روز غیرکاری است"
