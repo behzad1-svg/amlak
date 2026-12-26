@@ -48,6 +48,12 @@ export async function verifyToken(token: string): Promise<JWTPayload | null> {
   }
 }
 
+/** پاک‌کردن کوکی با همان فلگ‌های ست‌کردن — هدر Set-Cookie پاک‌سازی هم
+ * HttpOnly/Secure/SameSite داشته باشد (ممیزی هدرها ۵ دی). */
+export function clearAuthCookieOptions() {
+  return { ...authCookieOptions(), maxAge: 0 };
+}
+
 export function authCookieOptions() {
   return {
     httpOnly: true,

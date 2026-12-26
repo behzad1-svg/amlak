@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getSessionFromCookies, invalidateUserTokens, COOKIE_NAME_EXPORT } from "@/lib/auth";
+import { getSessionFromCookies, invalidateUserTokens, clearAuthCookieOptions, COOKIE_NAME_EXPORT } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   const session = await getSessionFromCookies();
@@ -23,6 +23,6 @@ export async function POST(req: NextRequest) {
   }
 
   const res = NextResponse.json({ ok: true });
-  res.cookies.delete(COOKIE_NAME_EXPORT);
+  res.cookies.set(COOKIE_NAME_EXPORT, "", clearAuthCookieOptions());
   return res;
 }

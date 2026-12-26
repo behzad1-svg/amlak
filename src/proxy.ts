@@ -8,7 +8,7 @@
 // (مثلاً بعد از logout) از اینجا رد می‌شود ولی layout/API آن را 401 می‌کنند.
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifyToken, COOKIE_NAME } from "./lib/jwt";
+import { verifyToken, COOKIE_NAME, clearAuthCookieOptions } from "./lib/jwt";
 import { allowedSiteOrigins, isForeignOrigin, needsOriginCheck } from "./lib/csrf";
 
 // مسیرهای عمومی — تطبیق دقیق یا بر اساس سگمنت، نه startsWith
@@ -85,7 +85,7 @@ export async function proxy(req: NextRequest) {
       ? NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 })
       : NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(pathname + req.nextUrl.search)}`, req.url));
     // کوکی خراب را پاک کن تا حلقهٔ هدایت نسازد
-    res.cookies.delete(COOKIE_NAME);
+    res.cookies.set(COOKIE_NAME, "", clearAuthCookieOptions());
     return withCsp(res);
   }
   // مسیر فعلی را در هدر درخواست بگذار تا layout و صفحات سرور

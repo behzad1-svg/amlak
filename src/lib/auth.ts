@@ -11,12 +11,13 @@ import {
   COOKIE_NAME,
   JWTPayload,
   authCookieOptions,
+  clearAuthCookieOptions,
   signToken,
   verifyToken,
 } from "./jwt";
 
 export type { JWTPayload };
-export { signToken, verifyToken, COOKIE_NAME as COOKIE_NAME_EXPORT };
+export { signToken, verifyToken, clearAuthCookieOptions, COOKIE_NAME as COOKIE_NAME_EXPORT };
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 10);
@@ -66,7 +67,7 @@ export async function setAuthCookie(token: string) {
 
 export async function clearAuthCookie() {
   const cookieStore = await cookies();
-  cookieStore.delete(COOKIE_NAME);
+  cookieStore.set(COOKIE_NAME, "", clearAuthCookieOptions());
 }
 
 /** Invalidate all outstanding JWTs for this user (logout, password change, deactivate). */

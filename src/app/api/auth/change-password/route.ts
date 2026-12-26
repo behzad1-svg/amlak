@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import {
   COOKIE_NAME_EXPORT,
+  clearAuthCookieOptions,
   getSessionFromCookies,
   hashPassword,
   invalidateUserTokens,
@@ -48,6 +49,6 @@ export async function POST(req: NextRequest) {
     ok: true,
     message: "رمز عبور تغییر کرد. لطفا دوباره وارد شوید.",
   });
-  res.cookies.delete(COOKIE_NAME_EXPORT);
+  res.cookies.set(COOKIE_NAME_EXPORT, "", clearAuthCookieOptions());
   return res;
 }
