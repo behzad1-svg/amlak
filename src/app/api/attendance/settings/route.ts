@@ -40,6 +40,19 @@ const settingsSchema = z
 export async function GET() {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
+  // مختصات دقیق و IP دفتر فقط مدیر — مشاور برای ورود به آن نیاز ندارد
+  // (بررسی مکان/IP سمت سرور انجام می‌شود).
+  if (session.user.role !== "OWNER") {
+    const s = await getAttendanceSettings();
+    return NextResponse.json({
+      radiusM: s.radiusM,
+      morningStart: s.morningStart,
+      morningEnd: s.morningEnd,
+      eveningStart: s.eveningStart,
+      eveningEnd: s.eveningEnd,
+      fridayOff: s.fridayOff,
+    });
+  }
   return NextResponse.json(await getAttendanceSettings());
 }
 

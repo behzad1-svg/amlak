@@ -20,6 +20,7 @@ import {
 } from "@/lib/attendance";
 import { z } from "zod";
 import { isTruncated, parsePageParams } from "@/lib/pagination";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 const leaveSchema = z.object({
   dateIso: z.string({ error: "تاریخ معتبر نیست" }).min(1, "تاریخ معتبر نیست"),
@@ -73,6 +74,9 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
+  // هر ثبت مرخصی پیامک به مدیر می‌فرستد — سقف روزانه جلوی اسپم پیامکی را می‌گیرد
+  const limited = await enforceApiRateLimit("leave-create", session.user.id);
+  if (limited) return limited;
   const settings = await getAttendanceSettings();
   const now = new Date();
 

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { createAuditLog } from "@/lib/audit";
-import { handoverSchema, validateHandoverLinks, validateHandoverPhotos } from "../route";
+import { handoverBodyTooLarge, handoverSchema, validateHandoverLinks, validateHandoverPhotos } from "../route";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 const INCLUDE = {
   advisor: { select: { id: true, name: true } },
@@ -36,6 +37,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { id } = await params;
   const { row, error } = await loadOwned(id, session.user.id, session.user.role);
   if (error) return error;
+  const limited = await enforceApiRateLimit("handover-write", session.user.id);
+  if (limited) return limited;
+  if (handoverBodyTooLarge(req))
+    return NextResponse.json({ error: "حجم صورتجلسه بیش از حد مجاز است" }, { status: 413 });
   const parsed = handoverSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   const photoError = validateHandoverPhotos(parsed.data);

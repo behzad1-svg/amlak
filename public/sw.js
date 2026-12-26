@@ -3,7 +3,7 @@
 // the network, so login (JWT in an HttpOnly cookie) and fresh CRM data are
 // never served stale. Only versioned static assets (/_next/static/*) and
 // same-origin images/fonts are cached, cache-first.
-const CACHE_NAME = "saj-static-v1";
+const CACHE_NAME = "saj-static-v2";
 
 self.addEventListener("install", () => {
   // Activate immediately; there is no cached app shell to protect.
@@ -28,6 +28,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
   const isVersionedStatic = url.pathname.startsWith("/_next/static/");
   const isAsset = /\.(?:png|jpg|jpeg|webp|svg|ico|woff|woff2|ttf)$/i.test(url.pathname);
   // Everything else — pages, /api/*, /manifest.webmanifest, /sw.js itself —

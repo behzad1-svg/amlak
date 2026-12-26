@@ -18,7 +18,11 @@ export type ApiRateBucket =
   | "image-upload"
   | "customer-search"
   | "property-search"
-  | "phonebook-search";
+  | "phonebook-search"
+  | "handover-write"
+  | "change-password"
+  | "leave-create"
+  | "customer-create";
 
 /** سقف هر سطل در یک ساعت برای هر کاربر. */
 export const API_RATE_LIMITS: Record<ApiRateBucket, { limit: number; windowMs: number }> = {
@@ -40,6 +44,14 @@ export const API_RATE_LIMITS: Record<ApiRateBucket, { limit: number; windowMs: n
   "customer-search": { limit: 1200, windowMs: 60 * 60 * 1000 },
   "property-search": { limit: 1200, windowMs: 60 * 60 * 1000 },
   "phonebook-search": { limit: 1200, windowMs: 60 * 60 * 1000 },
+  // ثبت/ویرایش صورت‌جلسه با عکس — سقف ضد حلقه و DoS حافظه
+  "handover-write": { limit: 60, windowMs: 60 * 60 * 1000 },
+  // تلاش رمز فعلی هنگام تغییر رمز — ضد حدس رمز
+  "change-password": { limit: 10, windowMs: 60 * 60 * 1000 },
+  // ثبت مرخصی (هر ثبت پیامک به مدیر می‌فرستد) — سقف روزانهٔ عملی
+  "leave-create": { limit: 20, windowMs: 24 * 60 * 60 * 1000 },
+  // ساخت مشتری — محدودکردن شمارش شمارهٔ مالک‌ها (اوراکل یکتایی)
+  "customer-create": { limit: 120, windowMs: 60 * 60 * 1000 },
 };
 
 export function apiRateLimitKey(bucket: ApiRateBucket, userId: string): string {

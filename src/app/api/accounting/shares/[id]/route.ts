@@ -44,12 +44,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
           sellerDiscountToman: true,
           buyerDiscountToman: true,
           commissionPaid: true,
+          status: true,
           property: { select: { code: true, title: true } },
         },
       },
     },
   });
   if (!share) return NextResponse.json({ error: "سهم یافت نشد" }, { status: 404 });
+  if (share.deal.status === "CANCELED")
+    return NextResponse.json({ error: "معامله لغو شده است؛ سهم آن قابل تسویه نیست" }, { status: 400 });
   if (dealSplittable(share.deal) <= BigInt(0)) {
     return NextResponse.json({ error: "برای این معامله کمیسیون یا شیرینی ثبت نشده است" }, { status: 400 });
   }

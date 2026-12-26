@@ -10,10 +10,13 @@ import {
 } from "@/lib/auth";
 import { changePasswordSchema } from "@/lib/validation";
 import { createAuditLog } from "@/lib/audit";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 export async function POST(req: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
+  const limited = await enforceApiRateLimit("change-password", session.user.id);
+  if (limited) return limited;
 
   const body = await req.json().catch(() => null);
   const parsed = changePasswordSchema.safeParse(body);

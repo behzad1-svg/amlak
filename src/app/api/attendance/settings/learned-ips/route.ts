@@ -8,6 +8,9 @@ import { z } from "zod";
 export async function GET() {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
+  if (session.user.role !== "OWNER") {
+    return NextResponse.json({ error: "فقط مدیر می‌تواند آی‌پی‌های دفتر را ببیند" }, { status: 403 });
+  }
   return NextResponse.json({ learnedIps: await getLearnedOfficeIps() });
 }
 

@@ -7,6 +7,7 @@ import { isValidPhotoDataUrl } from "@/lib/handover";
 import { persianSearchOr, persianSearchVariants } from "@/lib/search";
 import { tehranDayBounds } from "@/lib/jalali";
 import { canAccessCustomer, hasRestrictedAccess } from "@/lib/access";
+import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 const itemSchema = z.object({
   category: z.string().min(1).max(100),
@@ -34,7 +35,20 @@ export const handoverSchema = z.object({
   notes: z.string().max(2000).nullable().optional(),
 });
 
+/** سقف حجم کل بدنهٔ صورت‌جلسه — عکس‌ها سمت کلاینت فشرده می‌شوند
+ * (۱۰۰۰px، JPEG)؛ سقف سخاوتمندانه ولی جلوی DoS حافظه را می‌گیرد. */
+export const HANDOVER_MAX_BODY_BYTES = 20 * 1024 * 1024;
+export function handoverBodyTooLarge(req: NextRequest): boolean {
+  const len = Number(req.headers.get("content-length") ?? 0);
+  return Number.isFinite(len) && len > HANDOVER_MAX_BODY_BYTES;
+}
+
 export function validateHandoverPhotos(data: z.infer<typeof handoverSchema>): string | null {
+  let total = 0;
+  for (const item of data.items) for (const p of item.photos) total += p.length;
+  for (const sig of [data.delivererSignature, data.receiverSignature, data.advisorSignature])
+    if (sig) total += sig.length;
+  if (total > HANDOVER_MAX_BODY_BYTES) return "حجم عکس‌های صورتجلسه بیش از حد است";
   for (const item of data.items) {
     if (item.photos.length > 2) return "برای هر قلم حداکثر دو عکس می‌شود گذاشت";
     for (const p of item.photos) if (!isValidPhotoDataUrl(p)) return "عکس معتبر نیست";
@@ -141,6 +155,10 @@ export async function GET(req?: NextRequest) {
 export async function POST(req: NextRequest) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
+  const limited = await enforceApiRateLimit("handover-write", session.user.id);
+  if (limited) return limited;
+  if (handoverBodyTooLarge(req))
+    return NextResponse.json({ error: "حجم صورتجلسه بیش از حد مجاز است" }, { status: 413 });
   const parsed = handoverSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   const photoError = validateHandoverPhotos(parsed.data);

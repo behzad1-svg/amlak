@@ -31,6 +31,20 @@ const DEAL_STATUS_LABELS: Record<string, string> = {
   CANCELED: "لغوشده",
 };
 
+/** پاسخ تعارض نباید رکورد کامل ملک/مشتری را بدهد — همان محدودهٔ GET. */
+function conflictCurrent(deal: Record<string, unknown>, fullShares: boolean) {
+  const property = deal.property as Record<string, unknown> | null;
+  const customer = deal.customer as Record<string, unknown> | null;
+  return {
+    ...deal,
+    property: property
+      ? { id: property.id, title: property.title, dealType: property.dealType, region: property.region }
+      : null,
+    customer: customer ? { id: customer.id, name: customer.name, phone: customer.phone } : null,
+    shares: fullShares ? deal.shares : [],
+  };
+}
+
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
@@ -99,7 +113,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       {
         error: "این معامله در این فاصله توسط کاربر دیگری تغییر کرده است؛ مقدار تازه را ببینید و دوباره ذخیره کنید",
         code: "CONFLICT",
-        current: serializeBigInt(existing),
+        current: serializeBigInt(conflictCurrent(existing as never, session.user.role === "OWNER" || isDealAgent)),
       },
       { status: 409 }
     );
@@ -680,7 +694,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         {
           error: "این معامله در این فاصله توسط کاربر دیگری تغییر کرده است؛ مقدار تازه را ببینید و دوباره ذخیره کنید",
           code: "CONFLICT",
-          current: serializeBigInt(fresh),
+          current: serializeBigInt(conflictCurrent(fresh as never, session.user.role === "OWNER" || fresh.agentId === session.user.id)),
         },
         { status: 409 }
       );

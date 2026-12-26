@@ -216,6 +216,8 @@ export async function POST(req: NextRequest) {
   if (!hasPermission(session.user, "canCreateCustomer")) {
     return NextResponse.json({ error: "اجازه ثبت مشتری ندارید" }, { status: 403 });
   }
+  const limited = await enforceApiRateLimit("customer-create", session.user.id);
+  if (limited) return limited;
 
   const body = await req.json().catch(() => null);
   const parsed = customerCreateSchema.safeParse(body);

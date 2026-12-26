@@ -64,7 +64,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   const updated = await prisma.customer.update({
     where: { id },
     data: { assignedAgentId: prev.id },
-    include: { assignedAgent: { select: { id: true, name: true } }, ownedProperties: true },
+    include: { assignedAgent: { select: { id: true, name: true } } },
   });
 
   await prisma.customerTransfer.create({

@@ -15,7 +15,6 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     where: { id },
     include: {
       assignedAgent: { select: { id: true, name: true } },
-      ownedProperties: true,
       // سابقه انتقال برای نمایش مبدا و بازگرداندن
       transfers: {
         orderBy: { createdAt: "desc" },

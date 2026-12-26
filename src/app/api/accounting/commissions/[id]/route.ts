@@ -34,6 +34,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     include: { shares: true, property: { select: { code: true, title: true } } },
   });
   if (!deal) return NextResponse.json({ error: "معامله یافت نشد" }, { status: 404 });
+  if (deal.status === "CANCELED")
+    return NextResponse.json({ error: "معامله لغو شده است؛ کمیسیون آن قابل تسویه نیست" }, { status: 400 });
   const dealIncome = dealSplittable(deal);
   if (dealIncome <= BigInt(0)) {
     return NextResponse.json({ error: "برای این معامله کمیسیون یا شیرینی ثبت نشده است" }, { status: 400 });

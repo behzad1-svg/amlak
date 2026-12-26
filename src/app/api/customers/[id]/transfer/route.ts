@@ -72,7 +72,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const updated = await prisma.customer.update({
     where: { id },
     data: { assignedAgentId: toAgentId },
-    include: { assignedAgent: { select: { id: true, name: true } }, ownedProperties: true },
+    include: { assignedAgent: { select: { id: true, name: true } } },
   });
 
   // سابقه انتقال بهصورت ساختیافته ثبت می‌شود تا مبدا و سابقه آن مشخص باشد
