@@ -60,6 +60,8 @@ export async function GET(req: NextRequest) {
       scope: l.scope,
       scopeLabel: LEAVE_SCOPE_LABELS[l.scope as LeaveScope],
       reason: l.reason,
+      // ساعت دقیق ثبت مرخصی — کنار هر مرخصی نشان داده می‌شود
+      createdAt: l.createdAt.toISOString(),
     })),
     total,
     page,

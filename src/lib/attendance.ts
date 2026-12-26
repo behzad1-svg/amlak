@@ -31,6 +31,19 @@ export const EARLY_CHECKIN_MINUTES = 60;
 /** ۲۰ دقیقهٔ اول پس از شروع شیفت دیرکرد حساب نمی‌شود. */
 export const LATE_GRACE_MINUTES = 20;
 
+/** آخرین ساعت ورود هر شیفت — قانون بهزاد (۵ دی ۱۴۰۵): از ساعت ۱۱ صبح و
+ *  ۷ عصر به بعد ورود ثبت نمی‌شود و آن شیفت غیبت حساب می‌شود. ساعت ثابت
+ *  دیواری تهران است، نه وابسته به ساعت شروع شیفت در تنظیمات. */
+export const CHECKIN_CUTOFF: Record<AttendanceSessionKey, string> = {
+  MORNING: "11:00",
+  EVENING: "19:00",
+};
+
+/** دقیقهٔ بسته‌شدن ورود یک شیفت از نیمه‌شب تهران. */
+export function checkinCutoffMin(session: AttendanceSessionKey): number {
+  return parseHHMM(CHECKIN_CUTOFF[session]) ?? 0;
+}
+
 /** مهلت ثبت خروج: یک ساعت پس از پایان شیفت — صبح تا ۱۴:۰۰، عصر تا ۲۲:۰۰. */
 export const CHECKOUT_DEADLINE_MINUTES = 60;
 
@@ -302,12 +315,14 @@ export type SessionResolution =
 
 /**
  * شیفت جاری برای ورود، بر مبنای ساعت تهران:
- * - از یک ساعت پیش از شروع تا پایان شیفت → همان شیفت (تاخیر = دقیقه از شروع منهای ۲۰ دقیقهٔ مهلت، حداقل صفر)
+ * - از یک ساعت پیش از شروع تا پیش از ساعت بسته‌شدن ورود (صبح ۱۱:۰۰، عصر ۱۹:۰۰)
+ *   → همان شیفت (تاخیر = دقیقه از شروع منهای ۲۰ دقیقهٔ مهلت، حداقل صفر)
+ * - از ساعت بسته‌شدن به بعد ورود ثبت نمی‌شود و آن شیفت غیبت است (قانون بهزاد)
  * - پیش از آن / بین دو شیفت / پس از پایان شیفت عصر → null با پیام فارسی
  * اضافه‌کاری مشکلی ندارد: خروج پس از پایان شیفت جداگانه انجام می‌شود و اینجا ربطی ندارد.
  */
 export function resolveSession(now: Date, settings: AttendanceSettings): SessionResolution {
-  const { hour, minute } = tehranParts(now);
+  const { hour, minute, weekday } = tehranParts(now);
   const t = hour * 60 + minute;
   const mStart = parseHHMM(settings.morningStart);
   const mEnd = parseHHMM(settings.morningEnd);
@@ -317,9 +332,23 @@ export function resolveSession(now: Date, settings: AttendanceSettings): Session
     return { session: null, message: "ساعت‌های کاری تنظیم نشده‌اند." };
   }
   if (t >= mStart - EARLY_CHECKIN_MINUTES && t <= mEnd) {
+    if (t >= checkinCutoffMin("MORNING")) {
+      return {
+        session: null,
+        message: `مهلت ورود شیفت صبح تمام شده است — از ساعت ${toPersianDigits(CHECKIN_CUTOFF.MORNING)} ورود ثبت نمی‌شود و این شیفت غیبت حساب می‌شود.`,
+      };
+    }
     return { session: "MORNING", lateMinutes: Math.max(0, t - mStart - LATE_GRACE_MINUTES) };
   }
   if (t >= eStart - EARLY_CHECKIN_MINUTES && t <= eEnd) {
+    if (t >= checkinCutoffMin("EVENING")) {
+      // عصر پنجشنبه دل‌بخواه است — ورود بسته است ولی غیبت حساب نمی‌شود.
+      const absentText = weekday === "Thursday" ? "" : " و این شیفت غیبت حساب می‌شود";
+      return {
+        session: null,
+        message: `مهلت ورود شیفت عصر تمام شده است — از ساعت ${toPersianDigits(CHECKIN_CUTOFF.EVENING)} ورود ثبت نمی‌شود${absentText}.`,
+      };
+    }
     return { session: "EVENING", lateMinutes: Math.max(0, t - eStart - LATE_GRACE_MINUTES) };
   }
   if (t < mStart - EARLY_CHECKIN_MINUTES) {

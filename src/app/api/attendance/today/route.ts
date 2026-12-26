@@ -9,6 +9,7 @@ import {
   toPersianDigits,
 } from "@/lib/jalali";
 import {
+  checkinCutoffMin,
   isCheckoutMissed,
   isOptionalSession,
   leaveCoversSession,
@@ -65,7 +66,6 @@ export async function GET() {
     for (const s of SESSIONS) {
       const w = windowOf(s);
       const startMin = parseHHMM(w.start) ?? 0;
-      const endMin = parseHHMM(w.end) ?? 0;
       const rec = byKey.get(`${u.id}:${s}`);
       const myLeaves = leaveByUser.get(u.id) ?? [];
       const leave = myLeaves.find((l) => leaveCoversSession(l.scope, s));
@@ -73,8 +73,9 @@ export async function GET() {
       if (!working) status = "off";
       else if (leave) status = "leave";
       else if (rec) status = rec.checkOutAt ? "done" : (rec.lateMinutes ?? 0) > 0 ? "late" : "working";
+      // از ساعت بسته‌شدن ورود (صبح ۱۱، عصر ۱۹) به بعد بدون ورود = غیبت؛
       // عصر پنجشنبه دل‌بخواه است: اگر ورودی ثبت نشده غایب حساب نمی‌شود.
-      else if (nowMin > endMin) status = isOptionalSession(todayJ, s) ? "optional" : "absent";
+      else if (nowMin >= checkinCutoffMin(s)) status = isOptionalSession(todayJ, s) ? "optional" : "absent";
       else if (nowMin >= startMin - 60) status = "open";
       else status = "upcoming";
       sessions[s] = {

@@ -100,6 +100,8 @@ interface LeaveItem {
   scope: string;
   scopeLabel: string;
   reason: string | null;
+  /** ساعت دقیق ثبت مرخصی */
+  createdAt: string;
 }
 
 interface AttendanceSettings {
@@ -472,6 +474,7 @@ export default function AttendancePage() {
                     <th className="py-2.5 ps-4 text-start font-medium">مشاور</th>
                     <th className="py-2.5 text-start font-medium">روز</th>
                     <th className="py-2.5 text-start font-medium">بازه</th>
+                    <th className="py-2.5 text-start font-medium">ثبت شده</th>
                     <th className="py-2.5 text-start font-medium">دلیل</th>
                   </tr>
                 </thead>
@@ -481,6 +484,9 @@ export default function AttendancePage() {
                       <td className="py-3 ps-4 font-medium">{l.userName}</td>
                       <td className="py-3">{formatJalali(l.date)}</td>
                       <td className="py-3">{l.scopeLabel}</td>
+                      <td className="whitespace-nowrap py-3">
+                        {formatJalali(l.createdAt)} ساعت <bdi dir="ltr">{formatTehranTime(new Date(l.createdAt))}</bdi>
+                      </td>
                       <td className="max-w-[220px] truncate py-3">{l.reason ?? "—"}</td>
                     </tr>
                   ))}

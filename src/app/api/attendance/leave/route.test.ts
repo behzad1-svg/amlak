@@ -3,7 +3,7 @@
 // و اگر خودِ مدیر اصلی مرخصی بگیرد پیامکی برای خودش نمی‌رود.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { POST } from "./route";
+import { GET, POST } from "./route";
 import type { MockSession } from "@/lib/test-session";
 
 const authSession = vi.hoisted(() => ({
@@ -47,7 +47,7 @@ vi.mock("@/lib/settings", () => ({
 }));
 
 const prismaMock = vi.hoisted(() => ({
-  leave: { create: vi.fn(), findMany: vi.fn() },
+  leave: { create: vi.fn(), findMany: vi.fn(), count: vi.fn() },
   attendance: { findFirst: vi.fn() },
   user: { findMany: vi.fn(), findUnique: vi.fn() },
   notification: { createMany: vi.fn() },
@@ -126,5 +126,29 @@ describe("POST /api/attendance/leave — manager notification + main-manager SMS
     expect(res.status).toBe(201);
     expect(smsMock.sendLeaveSms).not.toHaveBeenCalled();
     expect(prismaMock.notification.createMany.mock.calls[0][0].data).toHaveLength(1);
+  });
+});
+
+describe("GET /api/attendance/leave — submission time", () => {
+  it("returns createdAt so the UI can show when the leave was submitted", async () => {
+    vi.clearAllMocks();
+    setSession(ADVISOR);
+    const createdAt = new Date("2026-12-25T18:05:00.000Z"); // ۲۱:۳۵ تهران
+    prismaMock.leave.findMany.mockResolvedValue([
+      {
+        id: "leave-1",
+        userId: ADVISOR.id,
+        user: { name: ADVISOR.name },
+        date: new Date("2026-12-27T00:00:00.000Z"),
+        scope: "FULL_DAY",
+        reason: null,
+        createdAt,
+      },
+    ]);
+    prismaMock.leave.count.mockResolvedValue(1);
+    const res = await GET(new NextRequest("http://localhost/api/attendance/leave"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.leaves[0].createdAt).toBe(createdAt.toISOString());
   });
 });

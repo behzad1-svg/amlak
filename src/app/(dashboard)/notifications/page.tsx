@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/Badge";
 import { PageError, PageSkeleton } from "@/components/ui/LoadState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { apiFetch, apiJson, errorMessage } from "@/lib/api";
-import { formatDate, toFaDigits } from "@/lib/utils";
+import { formatDate, formatDateTime, toFaDigits } from "@/lib/utils";
 
 // بیرون از کامپوننت تا Date.now در رندر صدا زده نشود (قانون purity لینت)
 function isoInDays(n: number): string {
@@ -176,7 +176,7 @@ export default function NotificationsPage() {
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap gap-2 mb-1"><Badge className={n.priority === "HIGH" ? "bg-red-100 text-red-700 border-red-200" : ""}>{PRIORITY_LABELS[n.priority] ?? n.priority}</Badge><Badge>{TYPE_LABELS[n.type] ?? n.type}</Badge></div>
                 <p className="text-sm break-words">{n.message}</p>
-                <p className="text-xs text-zinc-400 mt-1">{formatDate(n.createdAt)}</p>
+                <p className="text-xs text-zinc-400 mt-1">{n.type === "LEAVE" ? formatDateTime(n.createdAt) : formatDate(n.createdAt)}</p>
                 {n.relatedId && n.relatedType && (
                   <Link
                     href={n.relatedType === "Property" ? `/properties/${n.relatedId}` : n.relatedType === "Customer" ? `/customers/${n.relatedId}` : n.relatedType === "SessionCard" ? "/session-cards" : "/viewings"}

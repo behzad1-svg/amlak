@@ -276,8 +276,17 @@ describe("resolveSession", () => {
     const r = resolveSession(atTehran("2026-11-23T07:59"), SETTINGS);
     expect(r.session).toBeNull();
   });
-  it("13:00 is still MORNING, 220 minutes late (240 past start minus 20 grace)", () => {
-    expect(resolveSession(atTehran("2026-11-23T13:00"), SETTINGS)).toEqual({ session: "MORNING", lateMinutes: 220 });
+  it("10:59 is the last MORNING check-in, 99 minutes late (قانون بهزاد ۵ دی ۱۴۰۵)", () => {
+    expect(resolveSession(atTehran("2026-11-23T10:59"), SETTINGS)).toEqual({ session: "MORNING", lateMinutes: 99 });
+  });
+  it("11:00 MORNING check-in is closed and counts as absent", () => {
+    const r = resolveSession(atTehran("2026-11-23T11:00"), SETTINGS);
+    expect(r.session).toBeNull();
+    if (r.session === null) expect(r.message).toContain("غیبت");
+  });
+  it("13:00 MORNING check-in is closed (past the 11:00 cutoff)", () => {
+    const r = resolveSession(atTehran("2026-11-23T13:00"), SETTINGS);
+    expect(r.session).toBeNull();
   });
   it("14:00 is between sessions", () => {
     const r = resolveSession(atTehran("2026-11-23T14:00"), SETTINGS);
@@ -292,8 +301,22 @@ describe("resolveSession", () => {
   it("17:30 is EVENING, 10 minutes late (30 past start minus 20 grace)", () => {
     expect(resolveSession(atTehran("2026-11-23T17:30"), SETTINGS)).toEqual({ session: "EVENING", lateMinutes: 10 });
   });
-  it("21:00 is still EVENING", () => {
-    expect(resolveSession(atTehran("2026-11-23T21:00"), SETTINGS)).toEqual({ session: "EVENING", lateMinutes: 220 });
+  it("18:59 is the last EVENING check-in, 99 minutes late (قانون بهزاد ۵ دی ۱۴۰۵)", () => {
+    expect(resolveSession(atTehran("2026-11-23T18:59"), SETTINGS)).toEqual({ session: "EVENING", lateMinutes: 99 });
+  });
+  it("19:00 EVENING check-in is closed and counts as absent", () => {
+    const r = resolveSession(atTehran("2026-11-23T19:00"), SETTINGS);
+    expect(r.session).toBeNull();
+    if (r.session === null) expect(r.message).toContain("غیبت");
+  });
+  it("21:00 EVENING check-in is closed (past the 19:00 cutoff)", () => {
+    const r = resolveSession(atTehran("2026-11-23T21:00"), SETTINGS);
+    expect(r.session).toBeNull();
+  });
+  it("Thursday 19:00 EVENING check-in is closed but not absent (optional session)", () => {
+    const r = resolveSession(atTehran("2026-11-26T19:00"), SETTINGS);
+    expect(r.session).toBeNull();
+    if (r.session === null) expect(r.message).not.toContain("غیبت");
   });
   it("21:01 is past the day", () => {
     const r = resolveSession(atTehran("2026-11-23T21:01"), SETTINGS);

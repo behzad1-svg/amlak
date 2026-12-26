@@ -15,6 +15,8 @@ import { apiJson, ApiError, errorMessage } from "@/lib/api";
 import { toEnDigits, toFaDigits } from "@/lib/utils";
 import { formatJalali, formatTehranTime } from "@/lib/jalali";
 import {
+  CHECKIN_CUTOFF,
+  checkinCutoffMin,
   CHECKOUT_REASON_MAX,
   findOwnRow,
   formatMinutes,
@@ -56,6 +58,8 @@ interface LeaveItem {
   scope: LeaveScope;
   scopeLabel: string;
   reason: string | null;
+  /** ساعت دقیق ثبت مرخصی */
+  createdAt: string;
 }
 
 interface TodayData {
@@ -127,6 +131,9 @@ export function AttendanceTodayCard() {
   // تأیید خروج زودهنگام — خروج در ۱۵ دقیقه اول بعد از ورود اول پاپ‌آپ
   // «مطمئنی؟» می‌گیرد تا دست اشتباهی خروج نزند (قانون بهزاد ۲۵ آذر ۱۴۰۵)
   const [confirmCheckoutFor, setConfirmCheckoutFor] = useState<SessionKey | null>(null);
+  // پاپ‌آپ بسته‌شدن ورود — فقط وقتی مشاور بعد از ساعت ۱۱ صبح / ۷ عصر
+  // دکمهٔ ورود را می‌زند (قانون بهزاد ۵ دی ۱۴۰۵)؛ جایی نوشته نمی‌شود.
+  const [cutoffPopupFor, setCutoffPopupFor] = useState<{ session: SessionKey; optional: boolean } | null>(null);
   const [outReason, setOutReason] = useState("");
   const [pendingPos, setPendingPos] = useState<{ lat: number; lng: number } | null>(null);
   const [outDistanceM, setOutDistanceM] = useState<number | null>(null);
@@ -233,13 +240,25 @@ export function AttendanceTodayCard() {
       flash("ورود ثبت شد.");
       await load();
     } catch (e) {
-      flash("", errorMessage(e));
+      // اگر در فاصلهٔ باز بودن فرم دلیل، ساعت از مهلت ورود گذشت، همان
+      // پاپ‌آپ بسته‌شدن ورود را نشان بده، نه خطای متنی.
+      if (errorMessage(e).includes("مهلت ورود")) {
+        setReasonFor(null);
+        setCutoffPopupFor({ session: sessionKey, optional: false });
+      } else {
+        flash("", errorMessage(e));
+      }
     } finally {
       setBusy(null);
     }
   }
 
-  async function onCheckIn(sessionKey: SessionKey, start: string) {
+  async function onCheckIn(sessionKey: SessionKey, start: string, status: SessionStatus) {
+    // از ساعت ۱۱ صبح / ۷ عصر به بعد ورود بسته است — پاپ‌آپ، بدون GPS و دلیل
+    if (nowTehranMinutes() >= checkinCutoffMin(sessionKey)) {
+      setCutoffPopupFor({ session: sessionKey, optional: status === "optional" });
+      return;
+    }
     // ورود دیر است؟ ۲۰ دقیقهٔ اول پس از شروع شیفت دیرکرد حساب نمی‌شود؛
     // فقط پس از آن اول دلیل را بگیر، بعد موقعیت و ثبت
     if (nowTehranMinutes() > hhmmToMin(start) + LATE_GRACE_MINUTES) {
@@ -417,8 +436,10 @@ export function AttendanceTodayCard() {
                   </div>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                  {!s.checkInAt && s.status === "open" && (
-                    <Button size="sm" variant="sea" disabled={busy !== null} onClick={() => void onCheckIn(s.session, s.start)}>
+                  {!s.checkInAt &&
+                    (s.status === "open" ||
+                      ((s.status === "absent" || s.status === "optional") && nowTehranMinutes() <= hhmmToMin(s.end))) && (
+                    <Button size="sm" variant="sea" disabled={busy !== null} onClick={() => void onCheckIn(s.session, s.start, s.status)}>
                       {busy === s.session ? "در حال ثبت…" : "ثبت ورود"}
                     </Button>
                   )}
@@ -539,10 +560,13 @@ export function AttendanceTodayCard() {
             <ul className="space-y-1 pt-1 text-[13px]">
               {myLeaves.map((l) => (
                 <li key={l.id} className="flex items-center justify-between gap-2">
-                  <span>
+                  <span className="min-w-0">
                     {l.userId !== meId ? `${l.userName} · ` : ""}
                     {formatJalali(l.date)} · {l.scopeLabel}
                     {l.reason ? ` · ${l.reason}` : ""}
+                    <span className="block text-[11px] text-[var(--ink-3)]">
+                      ثبت شده: {formatJalali(l.createdAt)} ساعت <bdi dir="ltr">{formatTehranTime(new Date(l.createdAt))}</bdi>
+                    </span>
                   </span>
                   <Button size="sm" variant="danger" disabled={leaveBusy} onClick={() => void cancelLeave(l.id)}>
                     لغو مرخصی
@@ -574,6 +598,22 @@ export function AttendanceTodayCard() {
                   }}
                 >
                   بله، خروج ثبت شود
+                </Button>
+              </div>
+            </div>
+          </Modal>
+        )}
+        {cutoffPopupFor && (
+          <Modal onClose={() => setCutoffPopupFor(null)} ariaLabel="امکان ورود نیست">
+            <div className="space-y-4">
+              <p className="text-[15px] font-bold">امکان ورود نیست</p>
+              <p className="text-[13px] text-[var(--ink-3)]">
+                از ساعت {toFaDigits(CHECKIN_CUTOFF[cutoffPopupFor.session])} به بعد ورود ثبت نمی‌شود
+                {cutoffPopupFor.optional ? "." : " و این شیفت غیبت محسوب می‌شود."}
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="sea" onClick={() => setCutoffPopupFor(null)}>
+                  متوجه شدم
                 </Button>
               </div>
             </div>
