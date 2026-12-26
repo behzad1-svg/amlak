@@ -45,7 +45,9 @@ export async function POST(req: NextRequest) {
     if (row) await prisma.passwordResetCode.delete({ where: { phone } }).catch((e) => console.error("[forgot-password] cleanup of expired reset code failed:", e));
     return fail();
   }
-  if (row.attempts >= RESET_CODE_MAX_ATTEMPTS) {
+  // کدِ تأییدشده (verifiedAt) حتی اگر تلاش پنجم بوده باشد معتبر است؛
+  // سقف تلاش برای حدس‌زدن است، نه برای کد درستِ تأییدشده.
+  if (!row.verifiedAt && row.attempts >= RESET_CODE_MAX_ATTEMPTS) {
     await prisma.passwordResetCode.delete({ where: { phone } }).catch((e) => console.error("[forgot-password] cleanup of max-attempt reset code failed:", e));
     return fail();
   }

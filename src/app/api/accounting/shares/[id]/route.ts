@@ -66,6 +66,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // P2002: دو درخواست هم زمان «تسویه» می توانند هر دو از findFirst عبور کنند؛
   // ایندکس یکتای جزئی روی OUT هر سهم، دومی را با 409 رد می کند.
   const updated = await prisma.$transaction(async (tx) => {
+    // قفل تراکنشی روی سهم: برگرداندن هم‌زمان دوبار رکورد معکوس نمی‌سازد
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"cashbox-share-" + id}))`;
     const s = await tx.dealShare.update({
       where: { id },
       data: { settled, settledAt: settled ? now : null },

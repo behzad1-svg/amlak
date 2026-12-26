@@ -393,7 +393,7 @@ export default function CustomerDetailPage() {
       feedback: visFeedback.trim() || null,
     };
     if (isOwner && visAgent) body.agentId = visAgent;
-    if (visStatus === "DONE") body.endAt = visDate;
+    if (visStatus === "DONE") body.endAt = new Date(new Date(visDate).getTime() + 60 * 60 * 1000).toISOString();
     if (visStatus === "DONE" && visRating) {
       body.rating = visRating;
       body.reportComment = visReportComment.trim() || null;

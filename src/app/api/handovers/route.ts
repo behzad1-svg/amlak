@@ -6,6 +6,7 @@ import { createAuditLog } from "@/lib/audit";
 import { isValidPhotoDataUrl } from "@/lib/handover";
 import { persianSearchOr, persianSearchVariants } from "@/lib/search";
 import { tehranDayBounds } from "@/lib/jalali";
+import { canAccessCustomer, hasRestrictedAccess } from "@/lib/access";
 
 const itemSchema = z.object({
   category: z.string().min(1).max(100),
@@ -40,6 +41,36 @@ export function validateHandoverPhotos(data: z.infer<typeof handoverSchema>): st
   }
   for (const sig of [data.delivererSignature, data.receiverSignature, data.advisorSignature]) {
     if (sig && !isValidPhotoDataUrl(sig)) return "امضا معتبر نیست";
+  }
+  return null;
+}
+
+/** مشتری/فایل پیوندشده باید برای همین مشاور قابل دسترس باشد؛ وگرنه پاسخ
+ *  نام/شماره مشتری و آدرس دقیق فایل دیگران را لو می‌دهد (IDOR). */
+export async function validateHandoverLinks(
+  user: { id: string; role: string },
+  customerId: string | null | undefined,
+  propertyId: string | null | undefined
+): Promise<string | null> {
+  if (customerId) {
+    const customer = await prisma.customer.findUnique({
+      where: { id: customerId },
+      select: { assignedAgentId: true, deletedAt: true },
+    });
+    if (!customer || customer.deletedAt || !canAccessCustomer(user, customer)) return "مشتری معتبر نیست";
+  }
+  if (propertyId) {
+    const property = await prisma.property.findUnique({
+      where: { id: propertyId },
+      select: { listedById: true, visibility: true, isOfficeFile: true, deletedAt: true },
+    });
+    if (!property || property.deletedAt) return "فایل معتبر نیست";
+    const full =
+      user.role === "OWNER" ||
+      property.listedById === user.id ||
+      property.isOfficeFile ||
+      (await hasRestrictedAccess(prisma as never, propertyId, user.id));
+    if (!full) return "فایل معتبر نیست";
   }
   return null;
 }
@@ -115,6 +146,8 @@ export async function POST(req: NextRequest) {
   const photoError = validateHandoverPhotos(parsed.data);
   if (photoError) return NextResponse.json({ error: photoError }, { status: 400 });
   const d = parsed.data;
+  const linkError = await validateHandoverLinks(session.user, d.customerId, d.propertyId);
+  if (linkError) return NextResponse.json({ error: linkError }, { status: 403 });
   if (d.parentId) {
     const parent = await prisma.handover.findUnique({ where: { id: d.parentId }, select: { advisorId: true } });
     if (!parent) return NextResponse.json({ error: "صورتجلسه تحویل پیدا نشد" }, { status: 404 });

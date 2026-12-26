@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { matchDismissSchema } from "@/lib/validation";
 import { dismissMatch, undismissMatch } from "@/lib/matching";
-import { canAccessCustomer, hasRestrictedAccess } from "@/lib/access";
+import { canAccessCustomer } from "@/lib/access";
 
 async function canActOnPair(
   user: { id: string; role: string },
@@ -24,9 +24,9 @@ async function canActOnPair(
   });
   if (!property) return false;
   if (property.listedById === user.id) return true;
-  if (property.isOfficeFile) return true;
-  if (property.visibility === "TEAM_VISIBLE") return true;
-  return hasRestrictedAccess(prisma as never, propertyId, user.id);
+  // فایل تیمی/دفتر بودن کافی نیست: مخفی‌کردن تطبیق سراسری است و فقط
+  // مشاور مشتری، ثبت‌کننده فایل یا مدیر می‌تواند انجامش دهد.
+  return false;
 }
 
 async function checkPair(customerId: string, propertyId: string) {

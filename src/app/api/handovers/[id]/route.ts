@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { createAuditLog } from "@/lib/audit";
-import { handoverSchema, validateHandoverPhotos } from "../route";
+import { handoverSchema, validateHandoverLinks, validateHandoverPhotos } from "../route";
 
 const INCLUDE = {
   advisor: { select: { id: true, name: true } },
@@ -34,13 +34,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const session = await getSessionFromCookies();
   if (!session) return NextResponse.json({ error: "وارد نشده‌اید" }, { status: 401 });
   const { id } = await params;
-  const { error } = await loadOwned(id, session.user.id, session.user.role);
+  const { row, error } = await loadOwned(id, session.user.id, session.user.role);
   if (error) return error;
   const parsed = handoverSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   const photoError = validateHandoverPhotos(parsed.data);
   if (photoError) return NextResponse.json({ error: photoError }, { status: 400 });
   const d = parsed.data;
+  const linkError = await validateHandoverLinks(session.user, d.customerId, d.propertyId);
+  if (linkError) return NextResponse.json({ error: linkError }, { status: 403 });
   const updated = await prisma.handover.update({
     where: { id },
     data: {
@@ -55,7 +57,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       items: d.items,
       delivererSignature: d.delivererSignature ?? null,
       receiverSignature: d.receiverSignature ?? null,
-      advisorSignature: d.advisorSignature ?? null,
+      advisorSignature: d.advisorSignature === undefined ? row!.advisorSignature : d.advisorSignature,
       notes: d.notes ?? null,
     },
     include: INCLUDE,

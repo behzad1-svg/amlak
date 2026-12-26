@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
   // ارقام فارسی/عربی شماره تماس پیش از اعتبارسنجی به لاتین تبدیل می شوند تا
   // «۰۹۱۷…» هم درست lookup شود و سطل rate-limit با شماره نرمال شده کلید بخورد
   if (body && typeof body.phone === "string") {
-    body.phone = toEnDigits(body.phone);
+    body.phone = toEnDigits(body.phone).replace(/[\s-]/g, "").replace(/^(?:\+98|0098|98)(?=9\d{9}$)/, "0");
   }
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) {

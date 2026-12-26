@@ -90,11 +90,14 @@ export async function GET(req: NextRequest) {
         checkOutAt: r.checkOutAt,
         lateMinutes: r.lateMinutes,
       }));
-    const leaveScopes = new Map<string, LeaveScope>(
-      leaves
-        .filter((l) => l.userId === u.id)
-        .map((l) => [l.date.toISOString().slice(0, 10), l.scope as LeaveScope] as const)
-    );
+    const leaveScopes = new Map<string, LeaveScope>();
+    for (const l of leaves.filter((x) => x.userId === u.id)) {
+      const key = l.date.toISOString().slice(0, 10);
+      const scope = l.scope as LeaveScope;
+      const prev = leaveScopes.get(key);
+      // مرخصی صبح + عصر یک روز = روز کامل؛ یکی نباید دیگری را بپوشاند
+      leaveScopes.set(key, prev && prev !== scope ? "FULL_DAY" : scope);
+    }
     const agg = aggregateWeeklyHours(mine, daysOut, leaveScopes, todayStr);
     return {
       id: u.id,

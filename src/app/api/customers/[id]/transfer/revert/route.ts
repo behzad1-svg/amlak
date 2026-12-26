@@ -46,6 +46,20 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "مشتری همین حالا به این مشاور منتسب است" }, { status: 400 });
   }
 
+  const targetClash = await prisma.customer.findFirst({
+    where: {
+      phone: customer.phone,
+      deletedAt: null,
+      id: { not: customer.id },
+      ...(customer.type === "OWNER"
+        ? { type: "OWNER" }
+        : { type: { not: "OWNER" }, assignedAgentId: prev.id }),
+    },
+  });
+  if (targetClash) {
+    return NextResponse.json({ error: "مشاور قبلی همین مشتری را دارد" }, { status: 409 });
+  }
+
   const fromName = customer.assignedAgent?.name ?? "—";
   const updated = await prisma.customer.update({
     where: { id },

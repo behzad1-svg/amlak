@@ -201,7 +201,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
   }
 
-  const matchingFields = ["region", "type", "dealType", "salePriceToman", "depositToman", "sizeSqm"];
+  const matchingFields = ["region", "type", "dealType", "salePriceToman", "depositToman", "monthlyRentToman", "sizeSqm", "beds"];
   if (matchingFields.some((f) => f in d)) {
     try { await runMatchingForProperty(id, property.listedById); } catch (e) {
       console.error("[matching] runMatchingForProperty failed for", id, e instanceof Error ? e.message : e);

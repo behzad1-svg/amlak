@@ -259,9 +259,9 @@ export default function PropertyDetailPage() {
   async function save() {
     setError("");
     const body: Record<string, unknown> = { title: form.title, region: form.region, status: form.status };
-    if (form.salePriceToman) body.salePriceToman = form.salePriceToman;
-    if (form.depositToman) body.depositToman = form.depositToman;
-    if (form.monthlyRentToman) body.monthlyRentToman = form.monthlyRentToman;
+    body.salePriceToman = form.salePriceToman || null;
+    body.depositToman = form.depositToman || null;
+    body.monthlyRentToman = form.monthlyRentToman || null;
     body.description = form.description?.trim() ? form.description.trim() : null;
     body.source = form.source || null;
     if (isOwner && form.listedById) body.listedById = form.listedById;
@@ -355,7 +355,7 @@ export default function PropertyDetailPage() {
       feedback: visFeedback.trim() || null,
     };
     if (isOwner && visAgent) body.agentId = visAgent;
-    if (visStatus === "DONE") body.endAt = visDate;
+    if (visStatus === "DONE") body.endAt = new Date(new Date(visDate).getTime() + 60 * 60 * 1000).toISOString();
     if (visStatus === "DONE" && visRating) {
       body.rating = visRating;
       body.reportComment = visReportComment.trim() || null;
@@ -381,13 +381,13 @@ export default function PropertyDetailPage() {
 
   if (loading && !p) return <PageSkeleton rows={4} />;
   if (loadError && !p) {
-    // ÙØ§ÛÙ Ø­Ø°ÙØ´Ø¯Ù: API Ø®Ø·Ø§Û Â«Ø§ÛÙ ÙØ§ÛÙ Ø­Ø¯Ù Ø´Ø¯Ù Ø§Ø³ØªÂ» ÙÛØ¯ÙØ¯Ø Ø³Ø±Ø®Ø· ØµÙØ­Ù Ø¨Ø§ÛØ¯
-    // ÙÙÛÙ Ø±Ø§ Ø¨Ú¯ÙÛØ¯Ø ÙÙ Â«Ø¯Ø§Ø¯Ù Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±Û ÙØ´Ø¯Â» â Ù ØªÙØ§Ø´ Ø¯ÙØ¨Ø§Ø±Ù Ø¨ÛÙØ§ÛØ¯Ù Ø§Ø³Øª.
-    if (loadError === "Ø§ÛÙ ÙØ§ÛÙ Ø­Ø°Ù Ø´Ø¯Ù Ø§Ø³Øª") {
+    // فایل حذف‌شده: API خطای «این فایل حذف شده است» می‌دهد؛ سرخط صفحه باید
+    // همین را بگوید، نه «داده بارگذاری نشد» — و تلاش دوباره بی‌فایده است.
+    if (loadError === "این فایل حذف شده است") {
       return (
         <PageError
-          title="Ø§ÛÙ ÙØ§ÛÙ Ø­Ø°Ù Ø´Ø¯Ù Ø§Ø³Øª"
-          message="Ø§ÛÙ ÙØ§ÛÙ Ø§Ø² Ø³Ø§ÙØ§ÙÙ Ø­Ø°Ù Ø´Ø¯Ù Ø§Ø³Øª Ù Ø¯ÛÚ¯Ø± ÙØ§Ø¨Ù ÙØ´Ø§ÙØ¯Ù ÙÛØ³Øª. Ø¨Ø±Ø§Û ÙØ´Ø§ÙØ¯ÙÙ ÙØ§ÛÙÙØ§Û ÙØ¹Ø§Ù Ø¨Ù ÙÙØ±Ø³Øª ÙØ§ÛÙÙØ§ Ø¨Ø±Ú¯Ø±Ø¯ÛØ¯."
+          title="این فایل حذف شده است"
+          message="این فایل از سامانه حذف شده است و دیگر قابل مشاهده نیست. برای مشاهدهٔ فایل‌های فعال به فهرست فایل‌ها برگردید."
         />
       );
     }

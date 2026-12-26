@@ -258,6 +258,21 @@ export function scorePair(cust: CustLike, prop: PropLike): { score: number; reas
   return { score, reasons, breakdown: [...hardFilters, ...breakdown] };
 }
 
+/** شناسه فایل‌های RESTRICTED که به این مشاور دسترسی فعال داده شده است. */
+async function grantedPropertyIds(userId: string, propertyIds: string[]): Promise<Set<string>> {
+  if (propertyIds.length === 0) return new Set();
+  const rows = await prisma.propertyAccess.findMany({
+    where: {
+      userId,
+      propertyId: { in: propertyIds },
+      revokedAt: null,
+      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+    },
+    select: { propertyId: true },
+  });
+  return new Set(rows.map((r) => r.propertyId));
+}
+
 export async function findMatchesForCustomer(customerId: string): Promise<MatchResult[]> {
   // نقد ۷ — فقط فیلدهای لازم برای امتیازدهی خوانده می‌شود
   const customer = await prisma.customer.findUnique({
@@ -266,7 +281,7 @@ export async function findMatchesForCustomer(customerId: string): Promise<MatchR
       id: true, deletedAt: true, type: true, preferredDealType: true, preferredType: true,
       preferredArea: true, preferredAreas: true, preferredBeds: true,
       preferredSizeMin: true, preferredSizeMax: true,
-      budgetMin: true, budgetMax: true, budgetMaxMonthly: true,
+      budgetMin: true, budgetMax: true, budgetMaxMonthly: true, assignedAgentId: true,
     },
   });
   if (!customer || customer.deletedAt) return [];
@@ -303,9 +318,23 @@ export async function findMatchesForCustomer(customerId: string): Promise<MatchR
   });
   const dismissedIds = new Set(dismissed.map((d) => d.propertyId));
 
+  // فایل RESTRICTED دیگران وارد تطبیق/اعلان نمی‌شود مگر مشاور مشتری
+  // ثبت‌کننده‌اش باشد، فایل دفتر باشد یا دسترسی فعال داشته باشد —
+  // وگرنه عنوان فایل محدود در اعلان لو می‌رود.
+  const restrictedIds = properties
+    .filter((p) => p.visibility === "RESTRICTED" && !p.isOfficeFile && p.listedById !== customer.assignedAgentId)
+    .map((p) => p.id);
+  const granted = await grantedPropertyIds(customer.assignedAgentId, restrictedIds);
+
   const results: MatchResult[] = [];
   for (const prop of properties) {
     if (dismissedIds.has(prop.id)) continue;
+    if (
+      prop.visibility === "RESTRICTED" &&
+      !prop.isOfficeFile &&
+      prop.listedById !== customer.assignedAgentId &&
+      !granted.has(prop.id)
+    ) continue;
     const scored = scorePair(cust, prop as unknown as PropLike);
     if (!scored) continue;
     if (scored.score >= MATCHING_CONFIG.threshold) {
@@ -322,6 +351,7 @@ export async function findMatchesForProperty(propertyId: string): Promise<MatchR
     select: {
       id: true, deletedAt: true, dealType: true, type: true, region: true,
       salePriceToman: true, depositToman: true, monthlyRentToman: true, sizeSqm: true, beds: true,
+      listedById: true, visibility: true, isOfficeFile: true,
     },
   });
   if (!property || property.deletedAt) return [];
@@ -352,9 +382,25 @@ export async function findMatchesForProperty(propertyId: string): Promise<MatchR
   });
   const dismissedIds = new Set(dismissed.map((d) => d.customerId));
 
+  // فایل RESTRICTED فقط با مشتری‌های ثبت‌کننده یا مشاورهای دارای دسترسی
+  // تطبیق می‌خورد تا عنوانش در اعلان مشاورهای دیگر نیاید.
+  let grantedAgents: Set<string> | null = null;
+  if (property.visibility === "RESTRICTED" && !property.isOfficeFile) {
+    const rows = await prisma.propertyAccess.findMany({
+      where: {
+        propertyId,
+        revokedAt: null,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
+      select: { userId: true },
+    });
+    grantedAgents = new Set(rows.map((r) => r.userId));
+  }
+
   const results: MatchResult[] = [];
   for (const cust of customers) {
     if (dismissedIds.has(cust.id)) continue;
+    if (grantedAgents && cust.assignedAgentId !== property.listedById && !grantedAgents.has(cust.assignedAgentId)) continue;
     const scored = scorePair(cust as unknown as CustLike, prop);
     if (!scored) continue;
     if (scored.score >= MATCHING_CONFIG.threshold) {

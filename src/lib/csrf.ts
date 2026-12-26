@@ -15,6 +15,16 @@
 /** مبدأ عمومی شناخته‌شدهٔ سایت. */
 export const KNOWN_SITE_ORIGIN = "https://crm.amlaksaj.ir";
 
+/** مبدأهای اضافی مجاز از env (با کاما جدا) — برای localhost/DR/Netlify.
+ *  روی سرور اصلی خالی است و فقط دامنه رسمی مجاز می‌ماند. */
+export function allowedSiteOrigins(): string[] {
+  const extra = (process.env.ALLOWED_SITE_ORIGINS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return [KNOWN_SITE_ORIGIN, ...extra];
+}
+
 /** هاست (hostname) یک URL؛ اگر قابل تجزیه نباشد null. */
 function hostnameOf(value: string): string | null {
   try {
@@ -28,15 +38,18 @@ function hostnameOf(value: string): string | null {
 export function isForeignOrigin(
   origin: string | null,
   referer: string | null,
-  siteOrigin: string,
+  siteOrigin: string | string[],
 ): boolean {
   const candidate = origin ?? referer;
   if (!candidate) return false;
   const candidateHost = hostnameOf(candidate);
   if (!candidateHost) return true;
-  // مبدأ شناخته‌شدهٔ سایت همیشه مجاز است.
-  const siteHost = hostnameOf(siteOrigin);
-  if (siteHost && candidateHost === siteHost) return false;
+  // مبدأ شناخته‌شدهٔ سایت (و مبدأهای اضافی env) همیشه مجازند.
+  const origins = Array.isArray(siteOrigin) ? siteOrigin : [siteOrigin];
+  for (const o of origins) {
+    const siteHost = hostnameOf(o);
+    if (siteHost && candidateHost === siteHost) return false;
+  }
   return true;
 }
 

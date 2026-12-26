@@ -9,7 +9,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifyToken, COOKIE_NAME } from "./lib/jwt";
-import { isForeignOrigin, needsOriginCheck, KNOWN_SITE_ORIGIN } from "./lib/csrf";
+import { allowedSiteOrigins, isForeignOrigin, needsOriginCheck } from "./lib/csrf";
 
 // مسیرهای عمومی — تطبیق دقیق یا بر اساس سگمنت، نه startsWith
 // /api/cron/reminders اینجا عمومی است چون خودش با CRON_SECRET احراز هویت می‌کند.
@@ -71,7 +71,7 @@ export async function proxy(req: NextRequest) {
   // (قابل جعل است) — فقط crm.amlaksaj.ir مجاز است.
   if (
     needsOriginCheck(req.method, pathname) &&
-    isForeignOrigin(req.headers.get("origin"), req.headers.get("referer"), KNOWN_SITE_ORIGIN)
+    isForeignOrigin(req.headers.get("origin"), req.headers.get("referer"), allowedSiteOrigins())
   ) {
     return withCsp(NextResponse.json({ error: "مبدأ درخواست معتبر نیست" }, { status: 403 }));
   }

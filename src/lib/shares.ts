@@ -306,7 +306,8 @@ export function resolveSplit(deal: DealLike): ResolvedSplit {
   const officeShiriniPctClamped = Math.min(100, Math.max(0, officeShiriniPct));
   const officePartsClamped = splitShareAmount(deal, officePctClamped, officeShiriniPctClamped);
   const agentPct = 100 - officePctClamped;
-  const agentParts = splitShareAmount(deal, agentPct, agentPct);
+  const agentShiriniPct = 100 - officeShiriniPctClamped;
+  const agentParts = splitShareAmount(deal, agentPct, agentShiriniPct);
   return {
     officePct: officePctClamped,
     officeShiriniPct: officeShiriniPctClamped,
@@ -314,14 +315,14 @@ export function resolveSplit(deal: DealLike): ResolvedSplit {
     officeCommissionAmount: officePartsClamped.commissionAmount,
     officeShiriniAmount: officePartsClamped.shiriniAmount,
     shares:
-      agentPct > 0
+      agentPct > 0 || agentShiriniPct > 0
         ? [
             {
               id: null,
               userId: deal.agentId,
               name: deal.agent?.name ?? "مشاور معامله",
               pct: agentPct,
-              shiriniPct: agentPct,
+              shiriniPct: agentShiriniPct,
               settled: deal.commissionPaid,
               settledAt: null,
               isExternal: false,

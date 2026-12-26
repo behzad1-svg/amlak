@@ -49,6 +49,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // P2002: دو درخواست هم زمان «دریافت شد» می توانند هر دو از findFirst عبور کنند؛
   // ایندکس یکتای جزئی روی IN هر معامله، دومی را با 409 رد می کند.
   const updated = await prisma.$transaction(async (tx) => {
+    // قفل تراکنشی روی معامله: برگرداندن هم‌زمان دوبار رکورد معکوس نمی‌سازد
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"cashbox-deal-" + id}))`;
     if (paid) {
       // ورودی خودکار صندوق — فقط اگر برای این معامله ورودی فعالی نیست
       const existing = await tx.cashboxEntry.findFirst({ where: { dealId: id, type: "IN" } });
