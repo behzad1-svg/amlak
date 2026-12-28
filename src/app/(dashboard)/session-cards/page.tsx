@@ -48,7 +48,7 @@ const STATUS_FILTERS = [
   { key: "CANCELLED", label: "لغوشده" },
 ] as const;
 
-const INTENT_OPTIONS = ["رهن", "خرید", "اجاره", "سکونت خودش", "سایر"];
+const INTENT_OPTIONS = ["خرید", "سکونت خودش", "رهن و اجاره", "سایر"];
 
 type SessionCardRow = {
   id: string;
@@ -164,7 +164,7 @@ export default function SessionCardsPage() {
 
   // جستجوی مشتری — سمت سرور (نام/شماره)، تا سقف ۱۰۰ تایی لیست
   const loadCustomerOptions = useCallback(async () => {
-    const params = new URLSearchParams({ limit: "100" });
+    const params = new URLSearchParams({ limit: "100", category: "customers" });
     if (custSearch.trim()) params.set("search", custSearch.trim());
     try {
       const d = await apiJson<{ customers?: { id: string; name: string; phone?: string }[] } | { id: string; name: string; phone?: string }[]>(`/api/customers?${params.toString()}`);
@@ -197,7 +197,7 @@ export default function SessionCardsPage() {
       const d = await apiJson<{ properties?: { id: string; title: string; code?: string | null }[]; total?: number } | { id: string; title: string; code?: string | null }[]>(`/api/properties?${params.toString()}`);
       const list = (Array.isArray(d) ? d : d.properties ?? []) as { id: string; title: string; code?: string | null }[];
       setPropertyTotal(Array.isArray(d) ? list.length : d.total ?? list.length);
-      const opts = list.map((x) => ({ id: x.id, label: x.code ? `${toFaDigits(x.code)} — ${x.title}` : x.title }));
+      const opts = list.map((x) => ({ id: x.id, label: x.code ? `${toFaDigits(x.code)} — ${x.title}` : x.title, sub: (x as { owner?: { name?: string } }).owner?.name ? `مالک: ${(x as { owner?: { name?: string } }).owner?.name}` : undefined }));
       // فایل انتخاب‌شده را نگه دار — حتی اگر با فیلتر تازه در لیست نباشد، برچسبش ناپدید نشود
       setPropertyOptions((prev) => {
         const selId = propertyIdRef.current;
@@ -261,7 +261,10 @@ export default function SessionCardsPage() {
     setCash(card.cashAmountToman ?? "");
     setDepositAmount(card.depositAmountToman ?? "");
     setRentAmount(card.rentAmountToman ?? "");
-    if (card.intent && INTENT_OPTIONS.includes(card.intent)) {
+    if (card.intent === "رهن" || card.intent === "اجاره") {
+      setIntent("رهن و اجاره");
+      setIntentOther("");
+    } else if (card.intent && INTENT_OPTIONS.includes(card.intent)) {
       setIntent(card.intent);
       setIntentOther("");
     } else {
@@ -333,7 +336,7 @@ export default function SessionCardsPage() {
     const at = new Date(dateIso);
     at.setHours(Number.isNaN(hh) ? 12 : hh, Number.isNaN(mm) ? 0 : mm, 0, 0);
     const finalIntent = intent === "سایر" ? intentOther.trim() : intent;
-    const isRent = intent === "رهن" || intent === "اجاره";
+    const isRent = intent === "رهن و اجاره" || propDealType === "RENT";
     const body = {
       customerId,
       propertyId: propertyId || null,
@@ -341,7 +344,7 @@ export default function SessionCardsPage() {
       cashAmountToman: isRent ? null : cash || null,
       depositAmountToman: isRent ? depositAmount || null : null,
       rentAmountToman: isRent ? rentAmount || null : null,
-      intent: finalIntent || null,
+      intent: propDealType === "RENT" ? null : finalIntent || null,
       sellerShiriniToman: shirini || null,
       cooperatingAdvisorIds,
       contractManagerId: contractManagerId || null,
@@ -517,7 +520,7 @@ export default function SessionCardsPage() {
                   <Input id="sc-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className="mt-1" dir="ltr" />
                 </div>
               </div>
-              {(intent === "رهن" || intent === "اجاره") ? (
+              {(intent === "رهن و اجاره" || propDealType === "RENT") ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <MoneyInput label="مبلغ رهن (تومان)" value={depositAmount} onChange={setDepositAmount} placeholder="مثلاً ۵۰۰٬۰۰۰٬۰۰۰" />
                   <MoneyInput label="اجاره ماهانه (تومان)" value={rentAmount} onChange={setRentAmount} placeholder="مثلاً ۲۰٬۰۰۰٬۰۰۰" />
@@ -525,6 +528,7 @@ export default function SessionCardsPage() {
               ) : (
                 <MoneyInput label="پول نقد مشتری (تومان)" value={cash} onChange={setCash} placeholder="مثلاً ۵٬۰۰۰٬۰۰۰٬۰۰۰" />
               )}
+              {propDealType !== "RENT" && (
               <div>
                 <Label htmlFor="sc-intent">قصد مشتری</Label>
                 <Select id="sc-intent" value={intent} onChange={(e) => setIntent(e.target.value)} className="mt-1">
@@ -537,6 +541,7 @@ export default function SessionCardsPage() {
                   <Input value={intentOther} onChange={(e) => setIntentOther(e.target.value)} placeholder="قصد مشتری را بنویسید..." className="mt-2" />
                 )}
               </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <MoneyInput label="شیرینی مالک (تومان)" value={shirini} onChange={setShirini} placeholder="اختیاری" />
                 <div>

@@ -227,7 +227,7 @@ export default function PropertyDetailPage() {
       const [actRes, visRes, custRes, usersRes, meRes] = await Promise.all([
         apiJson<Activity[]>(`/api/activities?propertyId=${id}`),
         apiJson<Viewing[]>(`/api/viewings?propertyId=${id}`),
-        apiJson<{ customers?: { id: string; name: string; phone?: string }[] } | { id: string; name: string; phone?: string }[]>("/api/customers?limit=200"),
+        apiJson<{ customers?: { id: string; name: string; phone?: string }[] } | { id: string; name: string; phone?: string }[]>("/api/customers?limit=200&category=customers"),
         apiJson<{ id: string; name: string; role?: string; active?: boolean }[]>("/api/users"),
         apiJson<{ user?: { id: string; permissions?: Record<string, boolean> } }>("/api/auth/me"),
       ]);

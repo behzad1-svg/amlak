@@ -140,7 +140,7 @@ export function SearchSelect({
               onKeyDown={onInputKeyDown}
             />
           </div>
-          <ul id={listId} role="listbox" aria-label={label ?? "گزینه‌ها"} className="max-h-56 overflow-y-auto p-1">
+          <ul id={listId} role="listbox" aria-label={label ?? "گزینه‌ها"} className="max-h-[22rem] overflow-y-auto p-1">
             {filtered.length === 0 && (
               <li className="px-3 py-3 text-center text-[12px] text-[var(--ink-3)]">{emptyText}</li>
             )}
