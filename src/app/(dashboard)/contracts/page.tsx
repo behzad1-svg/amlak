@@ -343,7 +343,7 @@ function SearchPicker<T extends { id: string }>({ label, endpoint, pickKey, rend
     if (value.trim().length < 2) { setItems([]); setOpen(false); return; }
     timer.current = setTimeout(async () => {
       try {
-        const r = await fetch(`${endpoint}?search=${encodeURIComponent(value.trim())}&limit=10`);
+        const r = await fetch(`${endpoint}${endpoint.includes("?") ? "&" : "?"}search=${encodeURIComponent(value.trim())}&limit=10`);
         const j = await r.json().catch(() => null);
         const list = (j?.[pickKey] ?? []) as T[];
         setItems(list); setOpen(true);
@@ -706,9 +706,9 @@ export default function ContractsPreviewPage() {
           className="rounded-xl bg-[var(--steel-soft)] border border-[var(--steel-line)] text-[var(--steel)] font-semibold hover:bg-[var(--steel-line)] px-4 py-2.5 text-[13px] pressable">
           قرارداد جدید
         </button>
-        <SearchPicker<PickedCustomer> label={`انتخاب ${labelA} از مشتری‌ها…`} endpoint="/api/customers" pickKey="customers"
+        <SearchPicker<PickedCustomer> label={`انتخاب ${labelA} از مالک‌ها…`} endpoint="/api/customers?category=owners" pickKey="customers"
           render={(c) => `${c.name} — ${faDigits(c.phone)}`} onPick={(c) => pickCustomer("A", c)} />
-        <SearchPicker<PickedCustomer> label={`انتخاب ${labelB} از مشتری‌ها…`} endpoint="/api/customers" pickKey="customers"
+        <SearchPicker<PickedCustomer> label={`انتخاب ${labelB} از مشتری‌ها…`} endpoint="/api/customers?category=customers" pickKey="customers"
           render={(c) => `${c.name} — ${faDigits(c.phone)}`} onPick={(c) => pickCustomer("B", c)} />
         <SearchPicker<PickedProperty> label="انتخاب ملک از فایل‌ها…" endpoint="/api/properties" pickKey="properties"
           render={(pr) => `${faDigits(pr.code ?? "")} ${pr.title} — ${pr.region}`} onPick={pickProperty} />

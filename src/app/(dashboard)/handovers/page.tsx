@@ -190,7 +190,7 @@ export default function HandoversPage() {
   useEffect(() => {
     const t = setTimeout(async () => {
       try {
-        const params = new URLSearchParams({ limit: "50" });
+        const params = new URLSearchParams({ limit: "50", category: "customers" });
         if (custSearch.trim()) params.set("search", custSearch.trim());
         const d = await apiJson<{ customers?: { id: string; name: string; phone?: string }[] } | { id: string; name: string; phone?: string }[]>(`/api/customers?${params.toString()}`);
         const cs = Array.isArray(d) ? d : d.customers ?? [];
@@ -202,7 +202,7 @@ export default function HandoversPage() {
   useEffect(() => {
     const t = setTimeout(async () => {
       try {
-        const params = new URLSearchParams({ limit: "50" });
+        const params = new URLSearchParams({ limit: "50", category: "customers" });
         if (propSearch.trim()) params.set("search", propSearch.trim());
         const d = await apiJson<{ properties?: { id: string; title: string; code?: string | null; region?: string; address?: string | null }[] } | { id: string; title: string; code?: string | null; region?: string; address?: string | null }[]>(`/api/properties?${params.toString()}`);
         const ps = Array.isArray(d) ? d : d.properties ?? [];

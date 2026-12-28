@@ -127,7 +127,7 @@ export default function NewCustomerPage() {
     }
     let cancelled = false;
     const t = setTimeout(() => {
-      apiJson<{ customers?: { id: string; name: string; phone: string; type: string; assignedAgentId: string }[] }>(`/api/customers?search=${encodeURIComponent(phone)}&limit=100`)
+      apiJson<{ customers?: { id: string; name: string; phone: string; type: string; assignedAgentId: string }[] }>(`/api/customers?search=${encodeURIComponent(phone)}&limit=100&category=customers`)
         .then((d) => {
           if (cancelled) return;
           const list = Array.isArray(d) ? d : (d.customers ?? []);
@@ -259,16 +259,7 @@ export default function NewCustomerPage() {
               <Link href={`/customers/${dupCustomer.id}`} className="font-bold underline">مشاهده پروفایل</Link>
             </div>
           )}
-          {!dupCustomer && ownerDup && (
-            <div className="md:col-span-2 rounded-[12px] border border-[var(--sea)] bg-[var(--sea-soft)] px-3 py-2.5 text-[13px] text-[var(--sea)]">
-              این شماره قبلاً ثبت شده — می‌خوای به‌عنوان مشتری ثبتش کنی؟{" "}
-              <span className="inline-flex gap-2">
-                <Button type="button" size="sm" onClick={() => { upd("name", ownerDup.name); setOwnerDup(null); void doSubmit({ name: ownerDup.name }); }}>اره</Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => { setOwnerDismissedFor(form.phone.trim()); setOwnerDup(null); }}>نه</Button>
-              </span>
-            </div>
-          )}
-          <div>
+                    <div>
             <Label htmlFor="f-source">شیوه آشنایی *</Label>
             <Select id="f-source" value={form.source} onChange={(e) => upd("source", e.target.value)} className="mt-1" required>
               <option value="">انتخاب کنید</option>
