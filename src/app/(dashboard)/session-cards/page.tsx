@@ -197,7 +197,7 @@ export default function SessionCardsPage() {
       const d = await apiJson<{ properties?: { id: string; title: string; code?: string | null }[]; total?: number } | { id: string; title: string; code?: string | null }[]>(`/api/properties?${params.toString()}`);
       const list = (Array.isArray(d) ? d : d.properties ?? []) as { id: string; title: string; code?: string | null }[];
       setPropertyTotal(Array.isArray(d) ? list.length : d.total ?? list.length);
-      const opts = list.map((x) => ({ id: x.id, label: x.code ? `${toFaDigits(x.code)} — ${x.title}` : x.title, sub: (x as { owner?: { name?: string } }).owner?.name ? `مالک: ${(x as { owner?: { name?: string } }).owner?.name}` : undefined }));
+      const opts = list.map((x) => ({ id: x.id, label: x.code ? `${toFaDigits(x.code)} — ${x.title}` : x.title }));
       // فایل انتخاب‌شده را نگه دار — حتی اگر با فیلتر تازه در لیست نباشد، برچسبش ناپدید نشود
       setPropertyOptions((prev) => {
         const selId = propertyIdRef.current;
