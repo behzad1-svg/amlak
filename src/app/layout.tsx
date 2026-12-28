@@ -33,6 +33,7 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#151A23" },
   ],
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 // async + headers() یعنی رندر داینامیک برای همهٔ صفحات — برای nonce لازم است:
