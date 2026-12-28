@@ -67,6 +67,7 @@ export default function NewCustomerPage() {
   const [form, setForm] = useState<Record<string, string>>(() => savedDraft?.form ?? { ...EMPTY_FORM });
   // تکراریِ مشتری (غیرمالک) — ثبت دوباره مسدود می‌شود
   const [dupCustomer, setDupCustomer] = useState<{ id: string; name: string } | null>(null);
+  const [otherAgentDup, setOtherAgentDup] = useState<string | null>(null);
   // فقط مالک — با «اره» به مشتری تبدیل می‌شود
   const [ownerDup, setOwnerDup] = useState<{ id: string; name: string } | null>(null);
   // شماره‌ای که کاربر برای پیشنهاد تبدیل «نه» زده است
@@ -122,19 +123,20 @@ export default function NewCustomerPage() {
     const phone = form.phone.trim();
     if (!/^[0-9]{10,15}$/.test(phone)) {
       // شماره ناقص/پاک‌شده → بنرهای کهنه پاک شوند (با تأخیر صفر تا setState همگام در افکت نباشد)
-      const t = setTimeout(() => { setDupCustomer(null); setOwnerDup(null); }, 0);
+      const t = setTimeout(() => { setDupCustomer(null); setOwnerDup(null); setOtherAgentDup(null); }, 0);
       return () => clearTimeout(t);
     }
     let cancelled = false;
     const t = setTimeout(() => {
-      apiJson<{ customers?: { id: string; name: string; phone: string; type: string; assignedAgentId: string }[] }>(`/api/customers?search=${encodeURIComponent(phone)}&limit=100&category=customers`)
+      apiJson<{ customers?: { id: string; name: string; phone: string; type: string; assignedAgentId: string; assignedAgentName?: string | null }[] }>(`/api/customers?search=${encodeURIComponent(phone)}&limit=100&category=customers&phoneCheck=true`)
         .then((d) => {
           if (cancelled) return;
           const list = Array.isArray(d) ? d : (d.customers ?? []);
           const effectiveAgentId = role === "OWNER" ? form.assignedAgentId || myId || null : null;
-          const { customer, owner } = classifyPhoneHits(list, phone, effectiveAgentId);
+          const { customer } = classifyPhoneHits(list, phone, effectiveAgentId);
           setDupCustomer(customer ? { id: customer.id, name: customer.name } : null);
-          setOwnerDup(owner && phone !== ownerDismissedFor ? { id: owner.id, name: owner.name } : null);
+          const other = list.find((x) => x.phone === phone && x.assignedAgentId !== effectiveAgentId);
+          setOtherAgentDup(other?.assignedAgentName ?? null);
         })
         .catch(() => {});
     }, 300);
@@ -240,7 +242,7 @@ export default function NewCustomerPage() {
           <div><Label htmlFor="f-name">نام و نام خانوادگی *</Label><Input id="f-name" value={form.name} onChange={(e) => upd("name", e.target.value)} required placeholder="مثلا رضا کریمی" className="mt-1" /></div>
           <div>
             <Label htmlFor="f-phone">شماره تماس *</Label>
-            <PhoneInput id="f-phone" value={form.phone} onChange={(e) => { upd("phone", e.target.value); setDupCustomer(null); setOwnerDup(null); }} required placeholder="۰۹۱۷۱۲۳۴۵۶۷" className="mt-1" />
+            <PhoneInput id="f-phone" value={form.phone} onChange={(e) => { upd("phone", e.target.value); setDupCustomer(null); setOwnerDup(null); setOtherAgentDup(null); }} required placeholder="۰۹۱۷۱۲۳۴۵۶۷" className="mt-1" />
             {/* بازخورد زنده قالب شماره (specs/microinteractions) — همان قانون فعلی ۱۰ تا ۱۵ رقم؛ بررسی تکراری دست نمی‌خورد */}
             {form.phone.trim() !== "" && (
               /^[0-9]{10,15}$/.test(form.phone.trim()) ? (
@@ -253,6 +255,11 @@ export default function NewCustomerPage() {
               )
             )}
           </div>
+          {otherAgentDup && !dupCustomer && (
+            <div className="md:col-span-2 rounded-[12px] border border-sky-300 bg-sky-50 px-3 py-2.5 text-[13px] text-sky-800">
+              ℹ️ این مشتری قبلاً توسط {otherAgentDup} ثبت شده است؛ ثبت شما ممنوع نیست و پرونده جدا برای شما ساخته می‌شود.
+            </div>
+          )}
           {dupCustomer && (
             <div className="md:col-span-2 rounded-[12px] border border-amber-300 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-800">
               ⚠️ این شماره قبلاً به‌عنوان مشتری ثبت شده است —{" "}

@@ -78,6 +78,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "مقدار «sort» معتبر نیست" }, { status: 400 });
   }
 
+  // بررسی شماره هنگام ثبت مشتری: اگر مشاور دیگری همین شماره را ثبت کرده،
+  // فقط نام آن مشاور برگردد تا هشدار داده شود؛ ثبت ممنوع نیست.
+  if (searchParams.get("phoneCheck") === "true" && search && /^[0-9]{10,15}$/.test(search)) {
+    const hits = await prisma.customer.findMany({
+      where: { phone: search, deletedAt: null, type: { in: ["BUYER", "TENANT"] } },
+      select: { id: true, name: true, phone: true, type: true, assignedAgentId: true, assignedAgent: { select: { name: true } } },
+      take: 20,
+    });
+    return NextResponse.json({ customers: hits.map((h) => ({ ...h, assignedAgentName: h.assignedAgent?.name ?? null })) });
+  }
+
   const and: Record<string, unknown>[] = [];
   if (!showDeleted) and.push({ deletedAt: null });
   if (!showLost) {
