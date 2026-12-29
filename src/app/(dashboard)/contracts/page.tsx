@@ -361,7 +361,7 @@ function SearchPicker<T extends { id: string }>({ label, endpoint, pickKey, rend
           {items.map((it) => (
             <button key={it.id} type="button"
               onClick={() => { onPick(it); setQ(""); setOpen(false); }}
-              className="block w-full px-3 py-2 text-right text-[13px] text-[var(--ink)] hover:bg-neutral-50">
+              className="block w-full px-3 py-2 text-right text-[13px] text-[var(--ink)] hover:bg-[var(--paper-2)]">
               {render(it)}
             </button>
           ))}
@@ -717,12 +717,12 @@ export default function ContractsPreviewPage() {
         <div className="mb-4 flex flex-wrap gap-2 text-[12px] print:hidden">
           {customerA && <span className="rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-800">{labelA}: {customerA.name} ({faDigits(customerA.phone)})<button type="button" onClick={() => setCustomerA(null)} className="mr-2 text-emerald-600">✕</button></span>}
           {customerB && <span className="rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-800">{labelB}: {customerB.name} ({faDigits(customerB.phone)})<button type="button" onClick={() => setCustomerB(null)} className="mr-2 text-emerald-600">✕</button></span>}
-          {property && <span className="rounded-full bg-sky-50 px-3 py-1 font-bold text-sky-800">ملک: {faDigits(property.code ?? "")} {property.title} — {property.region}<button type="button" onClick={() => setProperty(null)} className="mr-2 text-sky-600">✕</button></span>}
+          {property && <span className="rounded-full bg-[var(--steel-soft)] px-3 py-1 font-bold text-[var(--steel)]">ملک: {faDigits(property.code ?? "")} {property.title} — {property.region}<button type="button" onClick={() => setProperty(null)} className="mr-2 text-[var(--steel)]">✕</button></span>}
         </div>
       )}
       {tab === "rent" && (
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] print:hidden">
-          <span className="font-bold text-amber-900">تاریخ پایان اجاره (برای اعلان تمدید):</span>
+          <span className="font-bold text-[var(--amber)]">تاریخ پایان اجاره (برای اعلان تمدید):</span>
           <input value={faDigits(rentEnd.d)} onChange={(e) => setRentEnd({ ...rentEnd, d: onlyDigits(e.target.value) })} placeholder="روز" inputMode="numeric" className="w-16 rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-center outline-none" />/
           <input value={faDigits(rentEnd.m)} onChange={(e) => setRentEnd({ ...rentEnd, m: onlyDigits(e.target.value) })} placeholder="ماه" inputMode="numeric" className="w-16 rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-center outline-none" />/
           <input value={faDigits(rentEnd.y)} onChange={(e) => setRentEnd({ ...rentEnd, y: onlyDigits(e.target.value) })} placeholder="سال" inputMode="numeric" className="w-20 rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-center outline-none" />
@@ -733,7 +733,7 @@ export default function ContractsPreviewPage() {
       </>)}
       {(view === "list" || view === "archive") && (
         <div className="mb-5 rounded-2xl border border-[var(--line)] bg-white p-4 print:hidden">
-          {msg && <div className="mb-3 rounded-xl border border-[var(--line)] bg-neutral-50 px-4 py-2.5 text-[13px] font-semibold text-[var(--ink)]">{msg}</div>}
+          {msg && <div className="mb-3 rounded-xl border border-[var(--line)] bg-[var(--paper-2)] px-4 py-2.5 text-[13px] font-semibold text-[var(--ink)]">{msg}</div>}
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="text-[14px] font-bold text-[var(--ink)]">{view === "archive" ? "بایگانی قراردادها" : "قراردادهای ذخیره‌شده"} ({(view === "archive" ? archivedTotal || archived.length : savedTotal || saved.length).toLocaleString("fa-IR")})</span>
             <input value={savedQuery} onChange={(e) => { setSavedQuery(convertEventDigitsToFa(e.target)); setSavedPage(1); }} placeholder="جستجو با اسم طرفین یا ملک…" className="w-56 rounded-lg border border-[var(--line)] px-3 py-1.5 text-[13px] outline-none" />
@@ -753,11 +753,11 @@ export default function ContractsPreviewPage() {
             const page = Math.min(savedPage, pages);
             const rows = filtered.slice((page - 1) * perPage, page * perPage);
             return (<>
-          <div className="divide-y divide-neutral-100">
+          <div className="divide-y divide-[var(--line)]">
             {rows.length === 0 && <div className="py-3 text-[13px] text-[var(--ink-3)]">{view === "archive" ? "قرارداد بایگانی‌شده‌ای با این جستجو پیدا نشد." : "قراردادی با این جستجو پیدا نشد."}</div>}
             {rows.map((c) => (
               <div key={c.id} className="flex flex-wrap items-center gap-2 py-2 text-[13px]">
-                <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-bold">{c.kind === "RENT" ? "اجاره‌نامه" : "مبایعه‌نامه"}</span>
+                <span className="rounded-full bg-[var(--paper-3)] px-2.5 text-[var(--ink)] py-0.5 font-bold">{c.kind === "RENT" ? "اجاره‌نامه" : "مبایعه‌نامه"}</span>
                 <span className="font-semibold text-[var(--ink)]">{c.partyAName ?? "—"} ← {c.partyBName ?? "—"}</span>
                 {c.property && <span className="text-[var(--ink-3)]">ملک: {faDigits(c.property.code ?? "")} {c.property.title}</span>}
                 {c.kind === "RENT" && c.rentEndAt && <span className="text-amber-700">پایان اجاره: {faDateShort(c.rentEndAt)}</span>}
