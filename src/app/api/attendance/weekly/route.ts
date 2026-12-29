@@ -10,7 +10,7 @@ import { getSessionFromCookies } from "@/lib/auth";
 import {
   getTodayJalali,
   isValidJalaliDate,
-  jalaliToGregorian,
+  jalaliToGregorianParts,
   MONTH_NAMES,
   toPersianDigits,
 } from "@/lib/jalali";
@@ -44,8 +44,8 @@ export async function GET(req: NextRequest) {
   }
   const saturday = getWeekSaturday(weekJ);
   const weekDays = jalaliWeekDays(saturday);
-  const weekStart = jalaliToGregorian(saturday.jy, saturday.jm, saturday.jd);
-  const weekStartDate = new Date(Date.UTC(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate()));
+  const ws = jalaliToGregorianParts(saturday.jy, saturday.jm, saturday.jd);
+  const weekStartDate = new Date(Date.UTC(ws.gy, ws.gm - 1, ws.gd));
   const weekEndDate = new Date(weekStartDate.getTime() + 5 * 24 * 60 * 60 * 1000);
   const todayStr = tehranDateOnly(now).toISOString().slice(0, 10);
 

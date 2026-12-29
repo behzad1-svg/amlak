@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { toJalali, jalaliToGregorian, getJalaliDaysInMonth, isValidJalaliDate, compareJalali, getTodayJalali } from "@/lib/jalali";
+import { toJalali, jalaliToGregorian, jalaliWeekday, getJalaliDaysInMonth, isValidJalaliDate, compareJalali, getTodayJalali } from "@/lib/jalali";
 import type { JalaliDate } from "@/lib/jalali";
 import { dayCellClassName, getDayCellState } from "@/lib/datePickerCell";
 import { cn, toFaDigits } from "@/lib/utils";
@@ -11,8 +11,7 @@ const MONTH_NAMES = ["فروردین", "اردیبهشت", "خرداد", "تیر
 const WEEKDAYS = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
 
 function getWeekdayOffset(jy: number, jm: number): number {
-  const d = jalaliToGregorian(jy, jm, 1);
-  return (d.getDay() + 1) % 7;
+  return (jalaliWeekday(jy, jm, 1) + 1) % 7;
 }
 
 // بازهٔ سال‌ها برای انتخابگر سریع سال (تاریخ‌های دور مثل سال تولد)
@@ -104,9 +103,9 @@ export function JalaliDatePicker({
   function pickDay(jd: number) {
     if (isDisabledDay(jd)) return;
     if (!isValidJalaliDate(view.jy, view.jm, jd)) return;
+    // ظهر تهران (شروع روز + ۱۲ ساعت) تا در هر منطقهٔ زمانی همان روز شمسی بماند
     const d = jalaliToGregorian(view.jy, view.jm, jd);
-    d.setHours(12, 0, 0, 0);
-    onChange(d.toISOString());
+    onChange(new Date(d.getTime() + 12 * 60 * 60 * 1000).toISOString());
     setOpen(false);
   }
 
@@ -115,8 +114,7 @@ export function JalaliDatePicker({
     if (!now) return;
     setView({ jy: now.jy, jm: now.jm });
     const d = jalaliToGregorian(now.jy, now.jm, now.jd);
-    d.setHours(12, 0, 0, 0);
-    onChange(d.toISOString());
+    onChange(new Date(d.getTime() + 12 * 60 * 60 * 1000).toISOString());
     setOpen(false);
   }
 

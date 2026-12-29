@@ -6,13 +6,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { getAttendanceSettings } from "@/lib/settings";
-import { getTodayJalali, jalaliToGregorian } from "@/lib/jalali";
+import { getTodayJalali, jalaliToGregorianParts } from "@/lib/jalali";
 import { buildAttendanceExport, parseExportMode, parseJalaliDateParam, validateExportRange } from "@/lib/attendanceExport";
 import { enforceApiRateLimit } from "@/lib/apiRateLimit";
 
 function dateOnly(j: { jy: number; jm: number; jd: number }): Date {
-  const g = jalaliToGregorian(j.jy, j.jm, j.jd);
-  return new Date(Date.UTC(g.getFullYear(), g.getMonth(), g.getDate()));
+  const { gy, gm, gd } = jalaliToGregorianParts(j.jy, j.jm, j.jd);
+  return new Date(Date.UTC(gy, gm - 1, gd));
 }
 
 export async function GET(req: NextRequest) {

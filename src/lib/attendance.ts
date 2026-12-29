@@ -1,7 +1,7 @@
 // حضور و غیاب — منطق خالص (بدون دیتابیس): فاصلهٔ هاورسین، ساعت تهران،
 // تشخیص شیفت جاری و تاخیر. همهٔ زمان‌ها به وقت تهران حساب می‌شوند و
 // وابسته به منطقهٔ زمانی سرور نیستند (Intl با timeZone صریح).
-import { jalaliToGregorian, toJalali, toPersianDigits, type JalaliDate } from "./jalali";
+import { jalaliToGregorian, jalaliWeekday, toJalali, toPersianDigits, type JalaliDate } from "./jalali";
 import { isFriday as isJalaliFriday, isThursday as isJalaliThursday } from "./holidays";
 
 export type AttendanceSessionKey = "MORNING" | "EVENING";
@@ -520,11 +520,10 @@ export const WEEKDAY_NAMES_SAT_FIRST = ["شنبه", "یکشنبه", "دوشنب�
 
 /** شنبهٔ هفته‌ای که این روز شمسی در آن است. */
 export function getWeekSaturday(j: JalaliDate): JalaliDate {
+  // jalaliWeekday: شنبه ۶، یکشنبه ۰، …، جمعه ۵ — شنبهٔ همان هفته این‌قدر روز عقب‌تر است
+  const back = (jalaliWeekday(j.jy, j.jm, j.jd) + 1) % 7;
   const g = jalaliToGregorian(j.jy, j.jm, j.jd);
-  // getDay: شنبه ۶، یکشنبه ۰، …، جمعه ۵ — شنبهٔ همان هفته این‌قدر روز عقب‌تر است
-  const back = (g.getDay() + 1) % 7;
-  g.setDate(g.getDate() - back);
-  const sat = toJalali(g);
+  const sat = toJalali(new Date(g.getTime() - back * 86_400_000));
   if (!sat) throw new Error("تاریخ نامعتبر است.");
   return sat;
 }
@@ -532,8 +531,7 @@ export function getWeekSaturday(j: JalaliDate): JalaliDate {
 /** جابه‌جایی یک تاریخ شمسی به تعداد روز — برای ناوبری هفتهٔ قبل/بعد. */
 export function addJalaliDays(j: JalaliDate, days: number): JalaliDate {
   const g = jalaliToGregorian(j.jy, j.jm, j.jd);
-  g.setDate(g.getDate() + days);
-  const out = toJalali(g);
+  const out = toJalali(new Date(g.getTime() + days * 86_400_000));
   if (!out) throw new Error("تاریخ نامعتبر است.");
   return out;
 }

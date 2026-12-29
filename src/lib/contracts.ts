@@ -1,6 +1,6 @@
 import { getSessionFromCookies } from "./auth";
 import { canAccessCustomer, hasRestrictedAccess } from "./access";
-import { isValidJalaliDate, jalaliToGregorian } from "./jalali";
+import { isValidJalaliDate, jalaliToGregorianParts } from "./jalali";
 
 /** بخش قراردادها فقط برای مدیر (OWNER) و مدیر قرارداد است. */
 export async function requireContractAccess() {
@@ -48,8 +48,8 @@ export function parseContractPayload(
     const r = b.rentEndJalali as Record<string, unknown>;
     const jy = Number(r.jy), jm = Number(r.jm), jd = Number(r.jd);
     if (!isValidJalaliDate(jy, jm, jd)) return { error: "تاریخ پایان اجاره معتبر نیست" };
-    const g = jalaliToGregorian(jy, jm, jd);
-    rentEndAt = new Date(Date.UTC(g.getFullYear(), g.getMonth(), g.getDate()));
+    const { gy, gm, gd } = jalaliToGregorianParts(jy, jm, jd);
+    rentEndAt = new Date(Date.UTC(gy, gm - 1, gd));
   }
 
   return {

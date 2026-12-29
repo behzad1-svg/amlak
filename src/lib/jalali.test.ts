@@ -12,6 +12,8 @@ import {
   isToday,
   isValidJalaliDate,
   jalaliToGregorian,
+  jalaliToGregorianParts,
+  jalaliWeekday,
   tehranDayBounds,
   tehranDayBoundsOffset,
   toJalali,
@@ -28,9 +30,9 @@ describe("toPersianDigits", () => {
 
 describe("toJalali", () => {
   it("converts known Gregorian dates", () => {
-    expect(toJalali(new Date(2026, 10, 16))).toEqual({ jy: 1405, jm: 8, jd: 25 });
-    expect(toJalali(new Date(2026, 2, 21))).toEqual({ jy: 1405, jm: 1, jd: 1 });
-    expect(toJalali(new Date(2026, 0, 1))).toEqual({ jy: 1404, jm: 10, jd: 11 });
+    expect(toJalali(new Date("2026-11-16T08:30:00Z"))).toEqual({ jy: 1405, jm: 8, jd: 25 });
+    expect(toJalali(new Date("2026-03-21T08:30:00Z"))).toEqual({ jy: 1405, jm: 1, jd: 1 });
+    expect(toJalali(new Date("2026-01-01T08:30:00Z"))).toEqual({ jy: 1404, jm: 10, jd: 11 });
   });
 
   it("accepts an ISO string", () => {
@@ -45,12 +47,12 @@ describe("toJalali", () => {
 
 describe("formatJalali", () => {
   it("formats with Persian month names and digits", () => {
-    expect(formatJalali(new Date(2026, 10, 16))).toBe("۲۵ آبان ۱۴۰۵");
-    expect(formatJalali(new Date(2026, 2, 21))).toBe("۱ فروردین ۱۴۰۵");
+    expect(formatJalali(new Date("2026-11-16T08:30:00Z"))).toBe("۲۵ آبان ۱۴۰۵");
+    expect(formatJalali(new Date("2026-03-21T08:30:00Z"))).toBe("۱ فروردین ۱۴۰۵");
   });
 
   it("formats with Latin digits when asked", () => {
-    expect(formatJalali(new Date(2026, 10, 16), false)).toBe("25 آبان 1405");
+    expect(formatJalali(new Date("2026-11-16T08:30:00Z"), false)).toBe("25 آبان 1405");
   });
 
   it("returns a dash for missing input", () => {
@@ -61,8 +63,8 @@ describe("formatJalali", () => {
 
 describe("formatJalaliShort", () => {
   it("formats as YYYY/MM/DD with Persian digits and padding", () => {
-    expect(formatJalaliShort(new Date(2026, 10, 16))).toBe("۱۴۰۵/۰۸/۲۵");
-    expect(formatJalaliShort(new Date(2026, 2, 21))).toBe("۱۴۰۵/۰۱/۰۱");
+    expect(formatJalaliShort(new Date("2026-11-16T08:30:00Z"))).toBe("۱۴۰۵/۰۸/۲۵");
+    expect(formatJalaliShort(new Date("2026-03-21T08:30:00Z"))).toBe("۱۴۰۵/۰۱/۰۱");
     expect(formatJalaliShort(null)).toBe("—");
   });
 });
@@ -78,10 +80,19 @@ describe("formatJalaliDateTime", () => {
 
 describe("jalaliToGregorian", () => {
   it("converts known Jalali dates", () => {
-    const d = jalaliToGregorian(1405, 8, 25);
-    expect(d.getFullYear()).toBe(2026);
-    expect(d.getMonth()).toBe(10);
-    expect(d.getDate()).toBe(16);
+    expect(jalaliToGregorianParts(1405, 8, 25)).toEqual({ gy: 2026, gm: 11, gd: 16 });
+  });
+
+  it("is Tehran midnight, independent of the runner time zone", () => {
+    // ۲۵ آبان ۱۴۰۵ = ۲۰۲۶-۱۱-۱۶؛ شروع روز تهران یعنی ۲۰۲۶-۱۱-۱۵T۲۰:۳۰Z
+    expect(jalaliToGregorian(1405, 8, 25).toISOString()).toBe("2026-11-15T20:30:00.000Z");
+  });
+
+  it("weekday is time-zone independent (25 Aban 1405 is Monday)", () => {
+    expect(jalaliWeekday(1405, 8, 25)).toBe(1);
+    expect(jalaliWeekday(1405, 8, 22)).toBe(5); // جمعه
+    expect(jalaliWeekday(1405, 8, 21)).toBe(4); // پنجشنبه
+    expect(jalaliWeekday(1405, 9, 7)).toBe(6); // شنبه
   });
 
   it("round-trips through toJalali", () => {
@@ -137,8 +148,7 @@ describe("isToday", () => {
   function noonToday(): Date {
     const t = getTodayJalali();
     const d = jalaliToGregorian(t.jy, t.jm, t.jd);
-    d.setHours(12, 0, 0, 0);
-    return d;
+    return new Date(d.getTime() + 12 * 60 * 60 * 1000); // ظهر تهران
   }
 
   it("امروز تهران را امروز می‌داند", () => {
@@ -246,8 +256,8 @@ describe("tehranDayBoundsOffset", () => {
 
 describe("formatJalaliDayMonth", () => {
   it("formats day and month without year", () => {
-    expect(formatJalaliDayMonth(new Date(2026, 10, 22))).toBe("۱ آذر");
-    expect(formatJalaliDayMonth(new Date(2026, 10, 16))).toBe("۲۵ آبان");
+    expect(formatJalaliDayMonth(new Date("2026-11-22T08:30:00Z"))).toBe("۱ آذر");
+    expect(formatJalaliDayMonth(new Date("2026-11-16T08:30:00Z"))).toBe("۲۵ آبان");
   });
 
   it("returns a dash for missing input", () => {

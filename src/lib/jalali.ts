@@ -57,9 +57,33 @@ export function formatJalaliDateTime(date: Date | string | null | undefined): st
   return `${toPersianDigits(`${j.jy}/${pad(j.jm)}/${pad(j.jd)}`)} ${formatTehranTime(d)}`;
 }
 
+/** تهران UTC+3:30 است و از ۲۰۲۲ ساعت تابستانی ندارد — آفست ثابت امن است. */
+const TEHRAN_OFFSET_MS = 3.5 * 60 * 60 * 1000;
+
+/** اجزای تاریخ میلادی متناظر با روز شمسی — بدون ساعت و منطقهٔ زمانی. */
+export function jalaliToGregorianParts(
+  jy: number,
+  jm: number,
+  jd: number
+): { gy: number; gm: number; gd: number } {
+  return jalaali.toGregorian(jy, jm, jd);
+}
+
+/**
+ * لحظهٔ شروع روز شمسی به وقت تهران (۰۰:۰۰ تهران)، مستقل از منطقهٔ زمانی
+ * اجراکننده. نیمه‌شب محلی (`new Date(gy, gm - 1, gd)`) روی دستگاه شرق
+ * تهران (مثل UTC+8) برگشت با toJalali را یک روز عقب می‌انداخت و شروع
+ * بازه‌های ماه/هفته را هم جابه‌جا می‌کرد.
+ */
 export function jalaliToGregorian(jy: number, jm: number, jd: number): Date {
-  const { gy, gm, gd } = jalaali.toGregorian(jy, jm, jd);
-  return new Date(gy, gm - 1, gd);
+  const { gy, gm, gd } = jalaliToGregorianParts(jy, jm, jd);
+  return new Date(Date.UTC(gy, gm - 1, gd) - TEHRAN_OFFSET_MS);
+}
+
+/** روز هفتهٔ روز شمسی: شنبه ۶، یکشنبه ۰، …، جمعه ۵ — مستقل از منطقهٔ زمانی. */
+export function jalaliWeekday(jy: number, jm: number, jd: number): number {
+  const { gy, gm, gd } = jalaliToGregorianParts(jy, jm, jd);
+  return new Date(Date.UTC(gy, gm - 1, gd)).getUTCDay();
 }
 
 export function getJalaliDaysInMonth(jy: number, jm: number): number {
@@ -111,9 +135,6 @@ export function isToday(date: Date | string | null | undefined): boolean {
 export function isPastJalaliDate(jy: number, jm: number, jd: number, today: JalaliDate = getTodayJalali()): boolean {
   return compareJalali({ jy, jm, jd }, today) < 0;
 }
-
-/** تهران UTC+3:30 است و از ۲۰۲۲ ساعت تابستانی ندارد — آفست ثابت امن است. */
-const TEHRAN_OFFSET_MS = 3.5 * 60 * 60 * 1000;
 
 /** بازهٔ یک روز به وقت تهران: از ۰۰:۰۰ تا ۲۳:۵۹:۵۹٫۹۹۹ */
 export function tehranDayBounds(now: Date = new Date()): { start: Date; end: Date } {

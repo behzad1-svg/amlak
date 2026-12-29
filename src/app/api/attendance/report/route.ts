@@ -11,7 +11,7 @@ import {
   compareJalali,
   getJalaliDaysInMonth,
   getTodayJalali,
-  jalaliToGregorian,
+  jalaliToGregorianParts,
   MONTH_NAMES,
   toPersianDigits,
 } from "@/lib/jalali";
@@ -34,10 +34,10 @@ export async function GET(req: NextRequest) {
   const daysInMonth = getJalaliDaysInMonth(jy, jm);
   const isCurrentMonth = jy === todayJ.jy && jm === todayJ.jm;
 
-  const monthStart = jalaliToGregorian(jy, jm, 1);
-  const monthStartDate = new Date(Date.UTC(monthStart.getFullYear(), monthStart.getMonth(), monthStart.getDate()));
-  const monthEndG = jalaliToGregorian(jy, jm, daysInMonth);
-  const monthEndDate = new Date(Date.UTC(monthEndG.getFullYear(), monthEndG.getMonth(), monthEndG.getDate()));
+  const ms = jalaliToGregorianParts(jy, jm, 1);
+  const monthStartDate = new Date(Date.UTC(ms.gy, ms.gm - 1, ms.gd));
+  const me = jalaliToGregorianParts(jy, jm, daysInMonth);
+  const monthEndDate = new Date(Date.UTC(me.gy, me.gm - 1, me.gd));
   // امروزِ تهران به‌صورت تاریخ میلادی — برای مقایسه با ستون @db.Date
   const tehranToday = tehranDateOnly(now);
 

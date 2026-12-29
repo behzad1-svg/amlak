@@ -14,7 +14,7 @@ import {
   type AttendanceSettings,
   type LeaveScope,
 } from "./attendance";
-import { compareJalali, isValidJalaliDate, jalaliToGregorian, type JalaliDate } from "./jalali";
+import { compareJalali, isValidJalaliDate, jalaliToGregorian, jalaliToGregorianParts, type JalaliDate } from "./jalali";
 import { toFaDigits } from "./utils";
 
 export const EXPORT_MAX_DAYS = 93;
@@ -167,15 +167,15 @@ export interface AttendanceExport {
 }
 
 function gregorianDateStr(j: JalaliDate): string {
-  const g = jalaliToGregorian(j.jy, j.jm, j.jd);
+  const { gy, gm, gd } = jalaliToGregorianParts(j.jy, j.jm, j.jd);
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${g.getFullYear()}-${pad(g.getMonth() + 1)}-${pad(g.getDate())}`;
+  return `${gy}-${pad(gm)}-${pad(gd)}`;
 }
 
 function weekdayName(j: JalaliDate): string {
-  const g = jalaliToGregorian(j.jy, j.jm, j.jd);
+  const { gy, gm, gd } = jalaliToGregorianParts(j.jy, j.jm, j.jd);
   // ظهر UTC تا نام روز هفته به منطقهٔ زمانی اجراکننده حساس نباشد
-  const noonUtc = new Date(Date.UTC(g.getFullYear(), g.getMonth(), g.getDate(), 12));
+  const noonUtc = new Date(Date.UTC(gy, gm - 1, gd, 12));
   return new Intl.DateTimeFormat("fa-IR", { timeZone: "UTC", weekday: "long" }).format(noonUtc);
 }
 

@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies } from "@/lib/auth";
 import { getAttendanceSettings } from "@/lib/settings";
-import { formatJalali, jalaliToGregorian, toJalali } from "@/lib/jalali";
+import { formatJalali, jalaliToGregorianParts, toJalali } from "@/lib/jalali";
 import { getMainManagerPhone } from "@/lib/sessionCards";
 import { sendLeaveSms } from "@/lib/sms";
 import {
@@ -30,8 +30,8 @@ const leaveSchema = z.object({
 
 /** تاریخ میلادی نیمه‌شب UTC برای یک روز شمسی — برای ستون @db.Date. */
 function gregorianDateOnly(j: { jy: number; jm: number; jd: number }): Date {
-  const g = jalaliToGregorian(j.jy, j.jm, j.jd);
-  return new Date(Date.UTC(g.getFullYear(), g.getMonth(), g.getDate()));
+  const { gy, gm, gd } = jalaliToGregorianParts(j.jy, j.jm, j.jd);
+  return new Date(Date.UTC(gy, gm - 1, gd));
 }
 
 // فهرست مرخصی‌های پیش‌رو — مشاور فقط خودش را می‌بیند، مدیر همه را.
