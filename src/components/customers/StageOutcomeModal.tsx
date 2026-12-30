@@ -153,9 +153,7 @@ export function StageOutcomeModal({
         </h3>
         <p className="mt-1 text-[12px] text-[var(--ink-3)]">
           {isWon
-            ? isOwner
-              ? "فایلی که معامله شده را تگ کنید — از لیست فعال‌ها بایگانی می‌شود و برای بقیه نمی‌آید."
-              : "فایلی که معامله شده را تگ کنید — معامله در انتظار تایید مدیر ثبت می‌شود؛ پس از تایید مدیر فایل بایگانی می‌شود."
+            ? "فایلی که معامله شده را تگ کنید — از لیست فعال‌ها بایگانی می‌شود و برای بقیه نمی‌آید."
             : "دلیل ناموفقی را ثبت کنید تا در تاریخچه بماند."}
         </p>
 
@@ -246,9 +244,7 @@ export function StageOutcomeModal({
                   </p>
                 )}
                 <p className="mt-1 text-[11px] text-[var(--ink-3)]">
-                  {isOwner
-                    ? "پس از ثبت: وضعیت فایل «فروخته‌شده / اجاره‌رفته» می‌شود و در تطبیق برای دیگران نمی‌آید."
-                    : "پس از ثبت: معامله در انتظار تایید مدیر ثبت می‌شود؛ تا تایید مدیر، فایل فعال می‌ماند."}
+                  پس از ثبت: وضعیت فایل «فروخته‌شده / اجاره‌رفته» می‌شود و در تطبیق برای دیگران نمی‌آید.
                 </p>
               </div>
               <div>
@@ -301,7 +297,7 @@ export function StageOutcomeModal({
 
           <div className="flex gap-2 pt-1">
             <Button type="submit" disabled={saving} className={isWon ? "bg-emerald-700 hover:bg-emerald-800" : ""}>
-              {saving ? "در حال ثبت..." : isWon ? (isOwner ? "ثبت موفقیت + بایگانی فایل" : "ثبت موفقیت (در انتظار تایید مدیر)") : "ثبت ناموفقی"}
+              {saving ? "در حال ثبت..." : isWon ? "ثبت موفقیت + بایگانی فایل" : "ثبت ناموفقی"}
             </Button>
             <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>انصراف</Button>
           </div>

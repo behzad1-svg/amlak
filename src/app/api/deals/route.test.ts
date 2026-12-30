@@ -1,6 +1,5 @@
-// M3: معامله «قطعی» (COMPLETED) فقط با مدیر ساخته می‌شود؛
-// برای مشاور، وضعیتِ درخواستیِ COMPLETED به PENDING برمی‌گردد و
-// فایل SOLD نمی‌شود و مشتری WON نمی‌شود.
+// تأیید مدیر برای مشتری موفق برداشته شد (۹ دی ۱۴۰۵): مشاور هم مثل مدیر
+// مستقیم معامله قطعی (COMPLETED) می‌سازد؛ فایل SOLD و مشتری WON می‌شود.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "./route";
@@ -90,7 +89,7 @@ function postDeal(body: Record<string, unknown>) {
   );
 }
 
-describe("POST /api/deals — M3: ساخت معامله قطعی فقط برای مدیر", () => {
+describe("POST /api/deals — ثبت مستقیم موفق بدون تأیید مدیر", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     prismaMock.customer.findUnique.mockResolvedValue(customerRow());
@@ -115,17 +114,28 @@ describe("POST /api/deals — M3: ساخت معامله قطعی فقط برای
     prismaMock.activity.create.mockResolvedValue({});
   });
 
-  it("مشاور با status COMPLETED معامله در جریان (PENDING) می‌سازد؛ فایل و مشتری دست نمی‌خورند", async () => {
+  it("مشاور با status COMPLETED مستقیم معامله قطعی می‌سازد؛ فایل SOLD و مشتری WON می‌شود", async () => {
     setSession(AGENT_A);
     const res = await postDeal({ customerId: "c1", propertyId: "p1", status: "COMPLETED" });
     expect(res.status).toBe(201);
     const body = await res.json();
-    expect(body.status).toBe("PENDING");
+    expect(body.status).toBe("COMPLETED");
     expect(txMock.dealCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ status: "PENDING" }) })
+      expect.objectContaining({ data: expect.objectContaining({ status: "COMPLETED" }) })
     );
-    expect(txMock.propertyUpdate).not.toHaveBeenCalled();
-    expect(txMock.customerUpdate).not.toHaveBeenCalled();
+    expect(txMock.propertyUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "SOLD" }) })
+    );
+    expect(txMock.customerUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ stage: "WON" }) })
+    );
+  });
+
+  it("مشاور همچنان نمی‌تواند کمیسیون تعیین کند", async () => {
+    setSession(AGENT_A);
+    const res = await postDeal({ customerId: "c1", propertyId: "p1", status: "COMPLETED", commissionToman: "1000000" });
+    expect(res.status).toBe(403);
+    expect(txMock.dealCreate).not.toHaveBeenCalled();
   });
 
   it("مشاور بدون status هم PENDING می‌سازد", async () => {

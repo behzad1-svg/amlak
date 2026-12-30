@@ -88,11 +88,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "کمیسیون را فقط مدیر تعیین می‌کند" }, { status: 403 });
   }
 
-  // معامله «قطعی» فقط با مدیر ساخته می‌شود — مشاور معامله را در جریان
-  // ثبت می‌کند و تکمیل آن (SOLD/RENTED شدن فایل و WON شدن مشتری) کار
-  // جداگانهٔ مدیر است (M3). برای غیرمدیر، وضعیتِ درخواستیِ COMPLETED
-  // بی‌صدا به PENDING برمی‌گردد، نه 403 — ثبت معامله مسدود نمی‌شود.
-  const status = session.user.role === "OWNER" ? (d.status ?? "PENDING") : "PENDING";
+  // تأیید مدیر برای مشتری موفق برداشته شد (قانون بهزاد، ۹ دی ۱۴۰۵):
+  // مشاور هم مثل مدیر مستقیم معامله قطعی (COMPLETED) ثبت می‌کند و همان
+  // لحظه فایل SOLD/RENTED و مشتری WON می‌شود. کمیسیون همچنان فقط مدیر.
+  const status = d.status ?? "PENDING";
 
   const customer = await prisma.customer.findUnique({ where: { id: d.customerId } });
   if (!customer || customer.deletedAt) {

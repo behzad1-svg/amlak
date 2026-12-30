@@ -448,9 +448,8 @@ export default function CustomerDetailPage() {
     lostReasonDetail?: string | null;
     propertyId?: string | null;
   }) {
-    // ۱) اگر موفق و فایل انتخاب شده: معامله ثبت می‌شود — قطعی (COMPLETED، فایل
-    // SOLD/RENTED و مشتری WON) فقط برای مدیر؛ برای مشاور معامله در جریان (PENDING)
-    // ثبت می‌شود و تکمیل آن با مدیر است (M3؛ سرور هم COMPLETED غیرمدیر را PENDING می‌کند).
+    // ۱) اگر موفق و فایل انتخاب شده: معامله قطعی (COMPLETED) مستقیم ثبت
+    // می‌شود — مشاور و مدیر یکسان، بدون تأیید مدیر؛ فایل SOLD/RENTED و مشتری WON.
     if (payload.stage === "WON" && payload.propertyId) {
       try {
         await apiFetch("/api/deals", {
@@ -459,7 +458,7 @@ export default function CustomerDetailPage() {
           body: JSON.stringify({
             customerId: id,
             propertyId: payload.propertyId,
-            status: isOwner ? "COMPLETED" : "PENDING",
+            status: "COMPLETED",
             notes: payload.notes || "موفق — از پروفایل مشتری ثبت شد",
           }),
         });
@@ -496,7 +495,7 @@ export default function CustomerDetailPage() {
     // ۳) یادداشت در تایم‌لاین فعالیت
     const actDesc =
       payload.stage === "WON"
-        ? `موفق${payload.notes ? `: ${payload.notes}` : ""}${payload.propertyId ? (isOwner ? " — فایل تگ و بایگانی شد" : " — معامله در انتظار تایید مدیر ثبت شد") : ""}`
+        ? `موفق${payload.notes ? `: ${payload.notes}` : ""}${payload.propertyId ? " — فایل تگ و بایگانی شد" : ""}`
         : `ناموفق (${payload.lostReasonCategory})${payload.lostReasonDetail ? `: ${payload.lostReasonDetail}` : ""}`;
     try {
       await apiFetch("/api/activities", {
@@ -518,9 +517,7 @@ export default function CustomerDetailPage() {
       payload.stage === "WON"
         ? !payload.propertyId
           ? "موفق ثبت شد"
-          : isOwner
-            ? "موفق ثبت شد — فایل بایگانی شد"
-            : "موفق ثبت شد — معامله در انتظار تایید مدیر است"
+          : "موفق ثبت شد — فایل بایگانی شد"
         : "ناموفق ثبت شد"
     );
     setTimeout(() => setOutcomeMsg(""), 3500);
