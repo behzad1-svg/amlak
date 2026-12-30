@@ -80,6 +80,42 @@ export const LEAVE_REASON_MAX = 200;
 /** مهلت ثبت مرخصی در همان روز: یک ساعت پس از شروع شیفت. */
 export const LEAVE_REQUEST_WINDOW_MINUTES = 60;
 
+/** بیشینهٔ طول بازهٔ مرخصی (روز تقویمی، از تا تا). */
+export const LEAVE_RANGE_MAX_DAYS = 60;
+
+/**
+ * برنامهٔ بازهٔ مرخصی «از تاریخ تا تاریخ» — روزهای کاری و غیرکاری جدا
+ * می‌شوند؛ جمعه و روزهای غیرکاری تنظیمات خودکار رد می‌شوند و مرخصی
+ * برایشان ثبت نمی‌شود. تاریخ‌ها نیمه‌شب UTC‌اند (ستون @db.Date).
+ */
+export function planLeaveRange(
+  from: Date,
+  to: Date,
+  settings: AttendanceSettings
+): { ok: true; workingDays: Date[]; nonWorkingDays: Date[] } | { ok: false; message: string } {
+  const start = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate());
+  const end = Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), to.getUTCDate());
+  if (end < start) {
+    return { ok: false, message: "تاریخ پایان مرخصی نمی‌تواند قبل از تاریخ شروع باشد." };
+  }
+  const totalDays = Math.round((end - start) / 86_400_000) + 1;
+  if (totalDays > LEAVE_RANGE_MAX_DAYS) {
+    return {
+      ok: false,
+      message: `بازهٔ مرخصی نمی‌تواند بیشتر از ${toPersianDigits(String(LEAVE_RANGE_MAX_DAYS))} روز باشد.`,
+    };
+  }
+  const workingDays: Date[] = [];
+  const nonWorkingDays: Date[] = [];
+  for (let t = start; t <= end; t += 86_400_000) {
+    const day = new Date(t);
+    const j = toJalali(day);
+    if (j && isWorkingDay(j, settings)) workingDays.push(day);
+    else nonWorkingDays.push(day);
+  }
+  return { ok: true, workingDays, nonWorkingDays };
+}
+
 /** آیا این مرخصی آن شیفت را پوشش می‌دهد؟ */
 export function leaveCoversSession(scope: LeaveScope, session: AttendanceSessionKey): boolean {
   return scope === "FULL_DAY" || scope === session;
@@ -738,4 +774,44 @@ export function aggregateWeeklyHours(
     return { date: day.date, jalali: day.jalali, minutes, missingCheckout, leave: leaveScopes.has(day.date) };
   });
   return { totalMinutes, presentDays, missingCheckouts, absentSessions, totalLateMinutes, days: outDays };
+}
+
+/** یک ردیف مرخصی برای گروه‌بندی نمایشی بازه‌ها. */
+export interface LeaveListItem {
+  id: string;
+  userId: string;
+  date: string;
+  scope: string;
+  reason: string | null;
+  createdAt: string;
+}
+
+/**
+ * گروه‌بندی نمایشی مرخصی‌ها: روزهای یک ثبت بازه‌ای (کاربر، بازه و دلیل
+ * یکسان و روزهای پی‌درپی با فاصلهٔ حداکثر ۲ روز برای جمعه) یک گروه
+ * می‌شوند تا فهرست «از تا تا» خوانا باشد؛ لغو هر روز جدا می‌ماند.
+ */
+export function groupLeaveItems<T extends LeaveListItem>(items: T[]): T[][] {
+  const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
+  const groups: T[][] = [];
+  for (const item of sorted) {
+    const last = groups[groups.length - 1];
+    const prev = last?.[last.length - 1];
+    const gapDays = prev
+      ? Math.round((Date.parse(item.date) - Date.parse(prev.date)) / 86_400_000)
+      : Infinity;
+    if (
+      prev &&
+      prev.userId === item.userId &&
+      prev.scope === item.scope &&
+      (prev.reason ?? "") === (item.reason ?? "") &&
+      gapDays >= 1 &&
+      gapDays <= 2
+    ) {
+      last.push(item);
+    } else {
+      groups.push([item]);
+    }
+  }
+  return groups;
 }

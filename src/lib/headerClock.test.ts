@@ -43,7 +43,7 @@ describe("header clock", () => {
     );
     expect(card).toContain('variant="danger"');
     expect(card).toContain("لغو مرخصی");
-    expect(card).toContain("l.userId !== meId");
-    expect(card).toContain("l.userName");
+    expect(card).toContain("first.userId !== meId");
+    expect(card).toContain("first.userName");
   });
 });

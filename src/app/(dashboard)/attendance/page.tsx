@@ -17,6 +17,7 @@ import { formatJalali, formatJalaliDayMonth, formatTehranTime, getTodayJalali, M
 import {
   addJalaliDays,
   formatMinutes,
+  groupLeaveItems,
   getWeekSaturday,
   SESSION_STATUS_LABELS,
   type SessionStatus,
@@ -488,17 +489,25 @@ export default function AttendancePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--line)]">
-                  {leaves.map((l) => (
-                    <tr key={l.id} className="hover:bg-[var(--paper-2)]/60">
-                      <td className="py-3 ps-4 font-medium">{l.userName}</td>
-                      <td className="py-3">{formatJalali(l.date)}</td>
-                      <td className="py-3">{l.scopeLabel}</td>
-                      <td className="whitespace-nowrap py-3">
-                        {formatJalali(l.createdAt)} ساعت <bdi dir="ltr">{formatTehranTime(new Date(l.createdAt))}</bdi>
-                      </td>
-                      <td className="max-w-[220px] truncate py-3">{l.reason ?? "—"}</td>
-                    </tr>
-                  ))}
+                  {groupLeaveItems(leaves).map((group) => {
+                    const l = group[0];
+                    const last = group[group.length - 1];
+                    return (
+                      <tr key={l.id} className="hover:bg-[var(--paper-2)]/60">
+                        <td className="py-3 ps-4 font-medium">{l.userName}</td>
+                        <td className="py-3">
+                          {group.length === 1
+                            ? formatJalali(l.date)
+                            : `از ${formatJalali(l.date)} تا ${formatJalali(last.date)} (${toFaDigits(String(group.length))} روز)`}
+                        </td>
+                        <td className="py-3">{l.scopeLabel}</td>
+                        <td className="whitespace-nowrap py-3">
+                          {formatJalali(l.createdAt)} ساعت <bdi dir="ltr">{formatTehranTime(new Date(l.createdAt))}</bdi>
+                        </td>
+                        <td className="max-w-[220px] truncate py-3">{l.reason ?? "—"}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

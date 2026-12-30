@@ -42,13 +42,13 @@ vi.mock("@/lib/settings", () => ({
     morningEnd: "13:00",
     eveningStart: "16:00",
     eveningEnd: "20:00",
-    fridayOff: false,
+    fridayOff: true,
   }),
 }));
 
 const prismaMock = vi.hoisted(() => ({
   leave: { create: vi.fn(), findMany: vi.fn(), count: vi.fn() },
-  attendance: { findFirst: vi.fn() },
+  attendance: { findFirst: vi.fn(), findMany: vi.fn() },
   user: { findMany: vi.fn(), findUnique: vi.fn() },
   notification: { createMany: vi.fn() },
 }));
@@ -79,6 +79,7 @@ describe("POST /api/attendance/leave — manager notification + main-manager SMS
     process.env.MAIN_MANAGER_PHONE = ADIM.phone;
     prismaMock.leave.findMany.mockResolvedValue([]);
     prismaMock.attendance.findFirst.mockResolvedValue(null);
+    prismaMock.attendance.findMany.mockResolvedValue([]);
     prismaMock.leave.create.mockResolvedValue({ id: "leave-1" });
     prismaMock.user.findMany.mockResolvedValue([{ id: "u-adim" }, { id: "u-owner2" }]);
     prismaMock.user.findUnique.mockResolvedValue(ADIM);
@@ -116,7 +117,7 @@ describe("POST /api/attendance/leave — manager notification + main-manager SMS
     smsMock.sendLeaveSms.mockRejectedValue(new Error("sms down"));
     const res = await POST(postReq({ dateIso: "2027-06-01", scope: "FULL_DAY" }));
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ id: "leave-1" });
+    expect(await res.json()).toMatchObject({ id: "leave-1", createdCount: 1 });
   });
 
   it("does not text the main manager when he registers his own leave", async () => {
@@ -150,5 +151,71 @@ describe("GET /api/attendance/leave — submission time", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.leaves[0].createdAt).toBe(createdAt.toISOString());
+  });
+});
+
+describe("POST /api/attendance/leave — date range (از تا تا)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setSession(ADVISOR);
+    process.env.MAIN_MANAGER_PHONE = ADIM.phone;
+    prismaMock.leave.findMany.mockResolvedValue([]);
+    prismaMock.attendance.findMany.mockResolvedValue([]);
+    let n = 0;
+    prismaMock.leave.create.mockImplementation(async () => ({ id: `leave-${++n}` }));
+    prismaMock.user.findMany.mockResolvedValue([{ id: "u-adim" }]);
+    prismaMock.user.findUnique.mockResolvedValue(ADIM);
+    prismaMock.notification.createMany.mockResolvedValue({ count: 1 });
+    smsMock.sendLeaveSms.mockResolvedValue(undefined);
+  });
+
+  it("creates every working day in the range, skips Friday, notifies once", async () => {
+    // پنجشنبه ۲۰۲۷-۰۶-۰۳ تا یکشنبه ۲۰۲۷-۰۶-۰۶ — جمعه رد می‌شود
+    const res = await POST(postReq({ dateIso: "2027-06-03", toDateIso: "2027-06-06", scope: "FULL_DAY" }));
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.createdCount).toBe(3);
+    expect(body.skipped).toHaveLength(1);
+    expect(body.skipped[0].reason).toContain("غیرکاری");
+    expect(prismaMock.leave.create).toHaveBeenCalledTimes(3);
+    expect(prismaMock.notification.createMany).toHaveBeenCalledTimes(1);
+    expect(prismaMock.notification.createMany.mock.calls[0][0].data[0].message).toContain("۳ روز");
+    expect(smsMock.sendLeaveSms).toHaveBeenCalledTimes(1);
+    expect(smsMock.sendLeaveSms.mock.calls[0][2]).toContain("تا");
+  });
+
+  it("partial conflict: healthy days are created, conflicted days reported", async () => {
+    prismaMock.leave.findMany.mockResolvedValue([
+      { date: new Date("2027-06-05T00:00:00.000Z"), scope: "FULL_DAY" },
+    ]);
+    prismaMock.attendance.findMany.mockResolvedValue([
+      { date: new Date("2027-06-06T00:00:00.000Z"), session: "MORNING" },
+    ]);
+    const res = await POST(postReq({ dateIso: "2027-06-03", toDateIso: "2027-06-06", scope: "FULL_DAY" }));
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.createdCount).toBe(1);
+    expect(body.skipped).toHaveLength(3); // جمعه + تداخل مرخصی + ورود ثبت‌شده
+    expect(body.skipped.map((x: { reason: string }) => x.reason).join(" ")).toContain("قبلا مرخصی");
+    expect(body.skipped.map((x: { reason: string }) => x.reason).join(" ")).toContain("ورود");
+  });
+
+  it("deadline applies to the first day: a past start rejects the whole range", async () => {
+    const res = await POST(postReq({ dateIso: "2020-01-01", toDateIso: "2020-01-03", scope: "FULL_DAY" }));
+    expect(res.status).toBe(400);
+    expect(prismaMock.leave.create).not.toHaveBeenCalled();
+  });
+
+  it("range longer than 60 days is rejected with a Persian message", async () => {
+    const res = await POST(postReq({ dateIso: "2027-06-01", toDateIso: "2027-09-01", scope: "FULL_DAY" }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("۶۰");
+    expect(prismaMock.leave.create).not.toHaveBeenCalled();
+  });
+
+  it("single day still works when from = to", async () => {
+    const res = await POST(postReq({ dateIso: "2027-06-01", toDateIso: "2027-06-01", scope: "MORNING" }));
+    expect(res.status).toBe(201);
+    expect((await res.json()).createdCount).toBe(1);
   });
 });

@@ -19,6 +19,7 @@ import {
   checkinCutoffMin,
   CHECKOUT_REASON_MAX,
   findOwnRow,
+  groupLeaveItems,
   formatMinutes,
   LATE_GRACE_MINUTES,
   needsCheckoutConfirm,
@@ -177,6 +178,7 @@ export function AttendanceTodayCard() {
   // خرابی /api/auth/me — ثانویه است، ولی نباید کارت را بی‌صدا ناپدید کند
   const [meFailed, setMeFailed] = useState(false);
   const [leaveDate, setLeaveDate] = useState<string | null>(null);
+  const [leaveToDate, setLeaveToDate] = useState<string | null>(null);
   const [leaveScope, setLeaveScope] = useState<LeaveScope>("FULL_DAY");
   const [leaveReason, setLeaveReason] = useState("");
   const [leaveBusy, setLeaveBusy] = useState(false);
@@ -372,24 +374,27 @@ export function AttendanceTodayCard() {
 
   async function submitLeave() {
     if (!leaveDate) {
-      flash("", "اول روز مرخصی را انتخاب کن.");
+      flash("", "اول تاریخ شروع مرخصی را انتخاب کن.");
       return;
     }
     setLeaveBusy(true);
     setErr("");
     try {
-      await apiJson("/api/attendance/leave", {
+      const res = await apiJson<{ createdCount: number; message: string }>("/api/attendance/leave", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           dateIso: leaveDate,
+          // تا تاریخ خالی یعنی تک‌روزه (از = تا)
+          toDateIso: leaveToDate ?? leaveDate,
           scope: leaveScope,
           reason: leaveReason.trim() || undefined,
         }),
       });
       setLeaveDate(null);
+      setLeaveToDate(null);
       setLeaveReason("");
-      flash("مرخصی ثبت شد.");
+      setErr(""); setMsg(res.message || "مرخصی ثبت شد.");
       await loadLeaves();
       await load();
     } catch (e) {
@@ -560,11 +565,20 @@ export function AttendanceTodayCard() {
           <p className="text-[11px] text-[var(--ink-3)]">
             مرخصی را باید روز قبل ثبت کنی، یا در خودِ روز حداکثر تا یک ساعت پس از شروع شیفت؛ بعد از آن سیستم اجازه نمی‌دهد.
           </p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="leave-date">روز مرخصی</Label>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="min-w-0">
+              <Label htmlFor="leave-date">از تاریخ</Label>
               <JalaliDatePicker id="leave-date" value={leaveDate} onChange={setLeaveDate} placeholder="انتخاب روز" />
             </div>
+            <div className="min-w-0">
+              <Label htmlFor="leave-to-date">تا تاریخ</Label>
+              <JalaliDatePicker id="leave-to-date" value={leaveToDate} onChange={setLeaveToDate} placeholder="همان روز" />
+            </div>
+          </div>
+          <p className="text-[11px] text-[var(--ink-3)]">
+            برای مرخصی چندروزه «تا تاریخ» را هم انتخاب کن؛ جمعه‌ها خودکار رد می‌شوند. خالی بماند یعنی فقط همان یک روز.
+          </p>
+          <div>
             <div>
               <Label htmlFor="leave-scope">بازه</Label>
               <Select id="leave-scope" value={leaveScope} onChange={(e) => setLeaveScope(e.target.value as LeaveScope)}>
@@ -590,22 +604,33 @@ export function AttendanceTodayCard() {
             </Button>
           </div>
           {myLeaves.length > 0 && (
-            <ul className="space-y-1 pt-1 text-[13px]">
-              {myLeaves.map((l) => (
-                <li key={l.id} className="flex items-center justify-between gap-2">
-                  <span className="min-w-0">
-                    {l.userId !== meId ? `${l.userName} · ` : ""}
-                    {formatJalali(l.date)} · {l.scopeLabel}
-                    {l.reason ? ` · ${l.reason}` : ""}
-                    <span className="block text-[11px] text-[var(--ink-3)]">
-                      ثبت شده: {formatJalali(l.createdAt)} ساعت <bdi dir="ltr">{formatTehranTime(new Date(l.createdAt))}</bdi>
+            <ul className="space-y-2 pt-1 text-[13px]">
+              {groupLeaveItems(myLeaves).map((group) => {
+                const first = group[0];
+                const last = group[group.length - 1];
+                return (
+                  <li key={first.id} className="rounded-lg border border-[var(--line)] bg-[var(--paper)] p-2">
+                    <span className="block min-w-0">
+                      {first.userId !== meId ? `${first.userName} · ` : ""}
+                      {group.length === 1
+                        ? formatJalali(first.date)
+                        : `از ${formatJalali(first.date)} تا ${formatJalali(last.date)} (${toFaDigits(String(group.length))} روز)`}
+                      {" · "}{first.scopeLabel}
+                      {first.reason ? ` · ${first.reason}` : ""}
+                      <span className="block text-[11px] text-[var(--ink-3)]">
+                        ثبت شده: {formatJalali(first.createdAt)} ساعت <bdi dir="ltr">{formatTehranTime(new Date(first.createdAt))}</bdi>
+                      </span>
                     </span>
-                  </span>
-                  <Button size="sm" variant="danger" disabled={leaveBusy} onClick={() => void cancelLeave(l.id)}>
-                    لغو مرخصی
-                  </Button>
-                </li>
-              ))}
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {group.map((l) => (
+                        <Button key={l.id} size="sm" variant="danger" disabled={leaveBusy} onClick={() => void cancelLeave(l.id)}>
+                          لغو مرخصی {formatJalali(l.date)}
+                        </Button>
+                      ))}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

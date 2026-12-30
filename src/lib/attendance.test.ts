@@ -23,6 +23,8 @@ import {
   leaveCoversSession,
   lowAccuracyMessage,
   needsCheckoutConfirm,
+  planLeaveRange,
+  groupLeaveItems,
   CHECKOUT_CONFIRM_WINDOW_MINUTES,
   parseHHMM,
   resolveCheckoutSession,
@@ -426,6 +428,41 @@ describe("canRequestLeave", () => {
   });
   it("a past day is rejected", () => {
     expect(canRequestLeave(atTehran("2026-11-24T08:00"), SETTINGS, pastDay, "MORNING").ok).toBe(false);
+  });
+});
+
+describe("planLeaveRange", () => {
+  const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+  it("single day (from = to) is one working day", () => {
+    const r = planLeaveRange(d("2027-06-03"), d("2027-06-03"), SETTINGS);
+    expect(r.ok).toBe(true);
+    if (r.ok) { expect(r.workingDays).toHaveLength(1); expect(r.nonWorkingDays).toHaveLength(0); }
+  });
+  it("multi-day range skips Friday automatically", () => {
+    // پنجشنبه ۲۰۲۷-۰۶-۰۳ تا یکشنبه ۲۰۲۷-۰۶-۰۶؛ جمعه ۴ ژوئن غیرکاری است
+    const r = planLeaveRange(d("2027-06-03"), d("2027-06-06"), SETTINGS);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.workingDays.map((x) => x.toISOString().slice(0, 10))).toEqual(["2027-06-03", "2027-06-05", "2027-06-06"]);
+      expect(r.nonWorkingDays.map((x) => x.toISOString().slice(0, 10))).toEqual(["2027-06-04"]);
+    }
+  });
+  it("reversed range and over-60-day range are rejected", () => {
+    expect(planLeaveRange(d("2027-06-06"), d("2027-06-03"), SETTINGS).ok).toBe(false);
+    expect(planLeaveRange(d("2027-06-01"), d("2027-09-01"), SETTINGS).ok).toBe(false);
+  });
+});
+
+describe("groupLeaveItems", () => {
+  const item = (id: string, date: string) => ({ id, userId: "u1", date, scope: "FULL_DAY", reason: null, createdAt: "2027-06-01T00:00:00.000Z" });
+  it("groups consecutive days of one range, Friday gap included", () => {
+    const g = groupLeaveItems([item("3", "2027-06-06"), item("1", "2027-06-03"), item("2", "2027-06-05")]);
+    expect(g).toHaveLength(1);
+    expect(g[0].map((x) => x.id)).toEqual(["1", "2", "3"]);
+  });
+  it("separate ranges stay separate", () => {
+    const g = groupLeaveItems([item("1", "2027-06-03"), item("2", "2027-06-20")]);
+    expect(g).toHaveLength(2);
   });
 });
 
