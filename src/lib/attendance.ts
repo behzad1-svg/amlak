@@ -247,12 +247,10 @@ export function shouldLearnOfficeIp(
   if (isLearnedOfficeIp(clientIp, learned, now)) return false;
   // یادگیری فقط با GPS دقیق داخل شعاع (مسیر ورود داخل‌شعاع بودن را بررسی کرده)
   if (typeof opts.accuracyM !== "number" || opts.accuracyM > GPS_LEARN_MAX_ACCURACY_M) return false;
-  // OWNER هنگام ورود موفق خودش با GPS داخل دفتر: بدون قفل /16 و حتی اگر
-  // آی‌پی دستی خالی باشد — مودم هر رنجی بگیرد، آی‌پی دفتر خودش به‌روز می‌شود.
-  // ورود صرف به سایت یا از بیرون دفتر هرگز به اینجا نمی‌رسد.
-  if (opts.isOwner) return true;
-  if (!settings.officeIp || !settings.officeIp.trim()) return false;
-  if (!sharesOfficeIpPrefix16(clientIp, settings.officeIp)) return false;
+  // قاعده بهزاد (۹ دی): هر مشاوری با GPS دقیق داخل شعاع ورود موفق بزند،
+  // آی‌پی فعلی وای‌فای دفتر بدون قفل /16 یاد گرفته می‌شود — وابسته به
+  // ورود مدیر نیست. GPS کم‌دقت یا نامشخص بالاتر رد شده و یاد نمی‌گیرد.
+  void opts.isOwner;
   return true;
 }
 

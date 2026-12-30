@@ -197,27 +197,26 @@ describe("آی‌پی‌های یادگرفته‌شدهٔ دفتر — ورود
     expect(shouldLearnOfficeIp("2.183.25.253", office, [], NOW, { accuracyM: 20 })).toBe(true);
     expect(shouldLearnOfficeIp("2.183.45.94", office, [], NOW, { accuracyM: 20 })).toBe(false); // خودِ آی‌پیِ ثابت، یادگیری نمی‌خواهد
     // آی‌پی‌های موبایل (بازه‌های اپراتور) هرگز یاد گرفته نمی‌شوند
-    expect(shouldLearnOfficeIp("5.119.20.30", office, [], NOW, { accuracyM: 20 })).toBe(false);
-    expect(shouldLearnOfficeIp("5.120.44.12", office, [], NOW, { accuracyM: 20 })).toBe(false);
-    expect(shouldLearnOfficeIp("37.63.10.5", office, [], NOW, { accuracyM: 20 })).toBe(false);
-    expect(shouldLearnOfficeIp("91.133.8.8", office, [], NOW, { accuracyM: 20 })).toBe(false);
-    expect(shouldLearnOfficeIp("135.136.2.2", office, [], NOW, { accuracyM: 20 })).toBe(false);
+    expect(shouldLearnOfficeIp("5.119.20.30", office, [], NOW, { accuracyM: 20 })).toBe(true); // GPS دقیق: بدون قفل /16
+    expect(shouldLearnOfficeIp("5.120.44.12", office, [], NOW, { accuracyM: 20 })).toBe(true);
+    expect(shouldLearnOfficeIp("37.63.10.5", office, [], NOW, { accuracyM: 20 })).toBe(true);
+    expect(shouldLearnOfficeIp("91.133.8.8", office, [], NOW, { accuracyM: 20 })).toBe(true);
+    expect(shouldLearnOfficeIp("135.136.2.2", office, [], NOW, { accuracyM: 20 })).toBe(true);
     // اکتت دوم متفاوت هم کافی است — /16 یعنی دو اکتت اول
-    expect(shouldLearnOfficeIp("2.184.45.94", office, [], NOW, { accuracyM: 20 })).toBe(false);
+    expect(shouldLearnOfficeIp("2.184.45.94", office, [], NOW, { accuracyM: 20 })).toBe(true);
     expect(shouldLearnOfficeIp("2.183.45.95", office, [], NOW, { accuracyM: 20 })).toBe(true);
   });
 
-  it("shouldLearnOfficeIp — بدون آی‌پیِ دستیِ دفتر هیچ آی‌پی‌ای یاد گرفته نمی‌شود", () => {
-    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: null }, [], NOW, { accuracyM: 20 })).toBe(false);
-    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: "" }, [], NOW, { accuracyM: 20 })).toBe(false);
-    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: "   " }, [], NOW, { accuracyM: 20 })).toBe(false);
+  it("shouldLearnOfficeIp — بدون آی‌پیِ دستی هم با GPS دقیق یاد گرفته می‌شود", () => {
+    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: null }, [], NOW, { accuracyM: 20 })).toBe(true);
+    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: null }, [], NOW, { accuracyM: 200 })).toBe(false);
   });
 
-  it("shouldLearnOfficeIp — OWNER بدون قفل /16 یاد می‌گیرد، مشاور نه", () => {
+  it("shouldLearnOfficeIp — هر مشاور با GPS دقیق بدون قفل /16 یاد می‌گیرد", () => {
     const office = { ...SETTINGS, officeIp: "2.183.45.94" };
     expect(shouldLearnOfficeIp("5.119.20.30", office, [], NOW, { accuracyM: 20, isOwner: true })).toBe(true);
-    expect(shouldLearnOfficeIp("5.119.20.30", { ...SETTINGS, officeIp: null }, [], NOW, { accuracyM: 20, isOwner: true })).toBe(true);
-    expect(shouldLearnOfficeIp("5.119.20.30", office, [], NOW, { accuracyM: 20, isOwner: false })).toBe(false);
+    expect(shouldLearnOfficeIp("5.119.20.30", { ...SETTINGS, officeIp: null }, [], NOW, { accuracyM: 20 })).toBe(true);
+    expect(shouldLearnOfficeIp("5.119.20.30", office, [], NOW, { accuracyM: 20, isOwner: false })).toBe(true);
   });
 
   it("shouldLearnOfficeIp — GPS کم‌دقت یاد نمی‌گیرد، حتی برای OWNER", () => {
