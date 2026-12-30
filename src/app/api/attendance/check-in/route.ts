@@ -15,10 +15,12 @@ import { getTodayJalali } from "@/lib/jalali";
 import { clientIpFromHeaders } from "@/lib/clientIp";
 import {
   haversineMeters,
+  isOfficeIp,
   isOfficeIpOrLearned,
   isWorkingDay,
   LATE_REASON_MAX,
   leaveCoversSession,
+  lowAccuracyMessage,
   resolveSession,
   sessionLabel,
   shouldLearnOfficeIp,
@@ -33,6 +35,7 @@ const checkInSchema = z.object({
   lat: z.number({ error: "موقعیت معتبر نیست" }).min(-90, "موقعیت معتبر نیست").max(90, "موقعیت معتبر نیست").optional(),
   lng: z.number({ error: "موقعیت معتبر نیست" }).min(-180, "موقعیت معتبر نیست").max(180, "موقعیت معتبر نیست").optional(),
   reason: z.string().trim().max(LATE_REASON_MAX, "دلیل تاخیر خیلی طولانی است").optional(),
+  accuracyM: z.number().int().min(0).max(100000).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -50,7 +53,8 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
-  const { reason } = parsed.data;
+  const { reason, accuracyM } = parsed.data;
+  const isOwner = session.user.role === "OWNER";
 
   const resolved = resolveSession(now, settings);
   if (!resolved.session) {
@@ -84,10 +88,14 @@ export async function POST(req: NextRequest) {
     lng = parsed.data.lng;
     distance = Math.round(haversineMeters(lat, lng, settings.officeLat, settings.officeLng));
     if (distance > settings.radiusM) {
+      const lowAcc = typeof accuracyM === "number" && accuracyM > 100;
       return NextResponse.json(
         {
-          error: `خارج از محدوده دفتر هستی — فاصله‌ات ${toFaDigits(String(distance))} متر است (حد مجاز ${toFaDigits(String(settings.radiusM))} متر).`,
+          error: lowAcc
+            ? lowAccuracyMessage(distance, settings.radiusM, accuracyM)
+            : `خارج از محدوده دفتر هستی — فاصله‌ات ${toFaDigits(String(distance))} متر است (حد مجاز ${toFaDigits(String(settings.radiusM))} متر).`,
           distanceM: distance,
+          ...(typeof accuracyM === "number" ? { accuracyM } : {}),
         },
         { status: 400 }
       );
@@ -111,13 +119,21 @@ export async function POST(req: NextRequest) {
   // ورود با GPSِ داخلِ دفتر تایید شد و ورود هم ثبت می‌شود — آی‌پیِ وای‌فایِ
   // این لحظه را یاد بگیر تا ورودهای بعدی بدون GPS هم ممکن شوند. اگر یادگیری
   // نشد (مثلاً خطای گذرای دیتابیس)، ورودِ مشاور نباید خراب شود.
-  if (gpsVerifiedInOffice && shouldLearnOfficeIp(clientIp, settings, learnedIps, now)) {
+  if (gpsVerifiedInOffice && shouldLearnOfficeIp(clientIp, settings, learnedIps, now, { accuracyM, isOwner })) {
     try {
-      await learnOfficeIp(clientIp!, session.user.id, now);
+      await learnOfficeIp(clientIp!, session.user.id, now, isOwner ? "OWNER" : "GPS");
+    } catch (e) {
+      console.error("learnOfficeIp failed", e);
+    }
+  } else if (isOwner && viaOfficeIp && clientIp && !isOfficeIp(clientIp, settings)) {
+    // مدیر با وای‌فای دفتر وارد شد — اعتبار آی‌پی یادگرفته‌شده تازه شود
+    try {
+      await learnOfficeIp(clientIp, session.user.id, now, "OWNER");
     } catch (e) {
       console.error("learnOfficeIp failed", e);
     }
   }
+  const checkInMethod = viaOfficeIp ? "WIFI_IP" : isOwner ? "OWNER" : "GPS";
   const record = await prisma.attendance.upsert({
     where: { userId_date_session: { userId: session.user.id, date, session: sessionKey } },
     update: {
@@ -127,6 +143,8 @@ export async function POST(req: NextRequest) {
       checkInDistanceM: distance,
       lateMinutes,
       lateReason,
+      checkInMethod,
+      checkInAccuracyM: typeof accuracyM === "number" ? accuracyM : null,
     },
     create: {
       userId: session.user.id,
@@ -138,6 +156,8 @@ export async function POST(req: NextRequest) {
       checkInDistanceM: distance,
       lateMinutes,
       lateReason,
+      checkInMethod,
+      checkInAccuracyM: typeof accuracyM === "number" ? accuracyM : null,
     },
   });
   return NextResponse.json(record);

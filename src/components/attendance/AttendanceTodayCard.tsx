@@ -45,6 +45,9 @@ interface SessionView {
   lateMinutes: number | null;
   lateReason: string | null;
   checkInDistanceM: number | null;
+  checkInMethod: string | null;
+  checkInAccuracyM: number | null;
+  checkOutAccuracyM: number | null;
   checkOutReason: string | null;
   checkOutDistanceM: number | null;
   leaveReason: string | null;
@@ -98,21 +101,47 @@ function hhmmToMin(s: string): number {
   return h * 60 + m;
 }
 
+/** بهترین خوانش GPS در حداکثر ۱۰ ثانیه — watchPosition تا رسیدن به
+ *  دقت ≤۳۵ متر ادامه می‌دهد و بهترین (کم‌خطاترین) خوانش را نگه می‌دارد؛
+ *  یک خوانش تکی داخل ساختمان زیاد پرش دارد. */
 function getPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) {
       reject(new Error("مرورگر شما موقعیت‌یابی ندارد."));
       return;
     }
-    navigator.geolocation.getCurrentPosition(resolve, (err) => {
-      if (err.code === err.PERMISSION_DENIED) {
-        reject(new Error("دسترسی به موقعیت رد شده است — از تنظیمات مرورگر اجازه بدهید و دوباره تلاش کنید."));
-      } else if (err.code === err.TIMEOUT) {
-        reject(new Error("دریافت موقعیت طول کشید — دوباره تلاش کنید."));
-      } else {
-        reject(new Error("موقعیت پیدا نشد — GPS گوشی را روشن کنید و دوباره تلاش کنید."));
-      }
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    let best: GeolocationPosition | null = null;
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      navigator.geolocation.clearWatch(watchId);
+      clearTimeout(timer);
+      if (best) resolve(best);
+      else reject(new Error("موقعیت پیدا نشد — GPS گوشی را روشن کنید و دوباره تلاش کنید."));
+    };
+    const timer = setTimeout(finish, 10000);
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
+        if (pos.coords.accuracy <= 35) finish();
+      },
+      (err) => {
+        if (best) { finish(); return; }
+        if (settled) return;
+        settled = true;
+        navigator.geolocation.clearWatch(watchId);
+        clearTimeout(timer);
+        if (err.code === err.PERMISSION_DENIED) {
+          reject(new Error("دسترسی به موقعیت رد شده است — از تنظیمات مرورگر اجازه بدهید و دوباره تلاش کنید."));
+        } else if (err.code === err.TIMEOUT) {
+          reject(new Error("دریافت موقعیت طول کشید — دوباره تلاش کنید."));
+        } else {
+          reject(new Error("موقعیت پیدا نشد — GPS گوشی را روشن کنید و دوباره تلاش کنید."));
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
   });
 }
 
@@ -135,7 +164,7 @@ export function AttendanceTodayCard() {
   // دکمهٔ ورود را می‌زند (قانون بهزاد ۵ دی ۱۴۰۵)؛ جایی نوشته نمی‌شود.
   const [cutoffPopupFor, setCutoffPopupFor] = useState<{ session: SessionKey; optional: boolean } | null>(null);
   const [outReason, setOutReason] = useState("");
-  const [pendingPos, setPendingPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [pendingPos, setPendingPos] = useState<{ lat: number; lng: number; accuracyM?: number } | null>(null);
   const [outDistanceM, setOutDistanceM] = useState<number | null>(null);
   // مرخصی — بدون تایید مدیر؛ مهلت: روز قبل، یا در خودِ روز تا یک ساعت پس از شروع شیفت
   const [myLeaves, setMyLeaves] = useState<LeaveItem[]>([]);
@@ -220,10 +249,12 @@ export function AttendanceTodayCard() {
       // از روی آی‌پی دفتر (وای‌فای دفتر) بررسی می‌کند.
       let lat: number | undefined;
       let lng: number | undefined;
+      let accuracyM: number | undefined;
       try {
         const pos = await getPosition();
         lat = pos.coords.latitude;
         lng = pos.coords.longitude;
+        accuracyM = Math.round(pos.coords.accuracy);
       } catch {
         // بدون GPS ادامه بده — سرور آی‌پی را چک می‌کند
       }
@@ -231,7 +262,7 @@ export function AttendanceTodayCard() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...(lat !== undefined && lng !== undefined ? { lat, lng } : {}),
+          ...(lat !== undefined && lng !== undefined ? { lat, lng, accuracyM } : {}),
           reason: reasonText.trim() || undefined,
         }),
       });
@@ -269,14 +300,14 @@ export function AttendanceTodayCard() {
     await submitCheckIn(sessionKey, "");
   }
 
-  async function submitCheckOut(sessionKey: SessionKey, reasonText: string, pos: { lat: number; lng: number }) {
+  async function submitCheckOut(sessionKey: SessionKey, reasonText: string, pos: { lat: number; lng: number; accuracyM?: number }) {
     setBusy(sessionKey);
     setErr("");
     try {
       await apiJson("/api/attendance/check-out", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lat: pos.lat, lng: pos.lng, reason: reasonText.trim() || undefined }),
+        body: JSON.stringify({ lat: pos.lat, lng: pos.lng, accuracyM: pos.accuracyM, reason: reasonText.trim() || undefined }),
       });
       setOutOfRangeFor(null);
       setOutReason("");
@@ -315,7 +346,7 @@ export function AttendanceTodayCard() {
     setErr("");
     try {
       const pos = await getPosition();
-      await submitCheckOut(sessionKey, "", { lat: pos.coords.latitude, lng: pos.coords.longitude });
+      await submitCheckOut(sessionKey, "", { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM: Math.round(pos.coords.accuracy) });
     } catch (e) {
       // اگر موقعیت در دسترس نبود، خروج بدون موقعیت هم قبول است
       if (e instanceof Error && e.message.includes("موقعیت")) {
@@ -432,6 +463,8 @@ export function AttendanceTodayCard() {
                     {(s.lateMinutes ?? 0) > 0 ? ` · تاخیر ${toFaDigits(String(s.lateMinutes ?? 0))} دقیقه` : ""}
                     {s.lateReason ? ` · دلیل: ${s.lateReason}` : ""}
                     {s.checkOutReason ? ` · دلیل خروج: ${s.checkOutReason}` : ""}
+                    {s.checkInMethod ? ` · روش ورود: ${s.checkInMethod === "WIFI_IP" ? "وای‌فای دفتر" : s.checkInMethod === "OWNER" ? "مدیر" : "GPS"}` : ""}
+                    {s.checkInAccuracyM !== null && s.checkInAccuracyM !== undefined ? ` · دقت GPS ±${toFaDigits(String(s.checkInAccuracyM))} متر` : ""}
                     {s.status === "leave" && s.leaveReason ? ` · ${s.leaveReason}` : ""}
                   </div>
                 </div>

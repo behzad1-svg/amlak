@@ -39,6 +39,8 @@ interface SessionView {
   lateReason: string | null;
   checkOutReason: string | null;
   leaveReason: string | null;
+  checkInMethod: string | null;
+  checkInAccuracyM: number | null;
 }
 
 interface TodayData {
@@ -122,6 +124,7 @@ interface LearnedIpItem {
   learnedAt: string;
   expiresAt: string;
   learnedFromUserName: string | null;
+  source: string;
 }
 
 function timeHHMM(iso: string | null): string {
@@ -183,6 +186,12 @@ function ShiftCell({ s }: { s: SessionView }) {
         )}
       </div>
       <div className={statusClass(s.status)}>{SESSION_STATUS_LABELS[s.status]}</div>
+      {s.checkInMethod ? (
+        <div className="text-[11px] text-[var(--ink-3)]">
+          روش ورود: {s.checkInMethod === "WIFI_IP" ? "وای‌فای دفتر" : s.checkInMethod === "OWNER" ? "مدیر" : "GPS"}
+          {s.checkInAccuracyM !== null ? ` · دقت ±${toFaDigits(String(s.checkInAccuracyM))} متر` : ""}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -749,7 +758,7 @@ export default function AttendancePage() {
               <div className="sm:col-span-2">
                 <div className="text-[13px] font-bold">آی‌پی‌های یادگرفته‌شدهٔ دفتر</div>
                 <p className="mt-1 text-[11px] text-[var(--ink-3)]">
-                  وقتی مشاوری با GPS داخل دفتر ورود می‌زند، آی‌پیِ وای‌فایِ آن لحظه یاد گرفته می‌شود و ۴۸ ساعت اعتبار دارد؛ اگر آی‌پیِ مودم عوض شد، اولین ورودِ GPSدار آی‌پیِ تازه را یاد می‌گیرد.
+                  وقتی مشاوری با GPS دقیق داخل دفتر ورود می‌زند، یا خودت (مدیر) ورود می‌زنی، آی‌پیِ وای‌فایِ آن لحظه یاد گرفته می‌شود و ۴۸ ساعت اعتبار دارد؛ اگر آی‌پیِ مودم عوض شد، اولین ورودِ مدیر با GPS داخل دفتر آی‌پیِ تازه را بدون تغییر دستی یاد می‌گیرد.
                 </p>
                 {learnedIps.length === 0 ? (
                   <p className="mt-2 text-[12px] text-[var(--ink-3)]">هنوز آی‌پی‌ای یاد گرفته نشده است.</p>
@@ -759,7 +768,7 @@ export default function AttendancePage() {
                       <li key={item.ip} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-[var(--line)] px-2 py-1.5 text-[12px]">
                         <span dir="ltr" className="font-bold">{item.ip}</span>
                         <span className="text-[var(--ink-3)]">
-                          تا {formatTehranDateTime(item.expiresAt)}
+                          منبع: {item.source === "OWNER" ? "مدیر" : "GPS"} · آخرین مشاهده: {formatTehranDateTime(item.learnedAt)} · تا {formatTehranDateTime(item.expiresAt)}
                           {item.learnedFromUserName ? ` · یادگیرنده: ${item.learnedFromUserName}` : ""}
                         </span>
                         <Button size="sm" variant="ghost" disabled={removingIp === item.ip} onClick={() => void removeLearnedIp(item.ip)}>

@@ -22,6 +22,7 @@ const checkOutSchema = z.object({
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),
   reason: z.string().trim().max(CHECKOUT_REASON_MAX, "دلیل خروج خیلی طولانی است").optional(),
+  accuracyM: z.number().int().min(0).max(100000).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: checkoutAllowed.message }, { status: 400 });
   }
 
-  const { lat, lng, reason } = parsed.data;
+  const { lat, lng, reason, accuracyM } = parsed.data;
   let distance: number | undefined;
   let outOfRange = false;
   if (typeof lat === "number" && typeof lng === "number") {
@@ -83,6 +84,7 @@ export async function POST(req: NextRequest) {
       checkOutLng: lng ?? null,
       checkOutDistanceM: distance ?? null,
       checkOutReason: reason?.trim() || null,
+      checkOutAccuracyM: typeof accuracyM === "number" ? accuracyM : null,
     },
   });
   return NextResponse.json(record);

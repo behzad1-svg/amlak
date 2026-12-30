@@ -21,6 +21,7 @@ import {
   jalaliWeekDays,
   LEARNED_OFFICE_IP_TTL_MS,
   leaveCoversSession,
+  lowAccuracyMessage,
   needsCheckoutConfirm,
   CHECKOUT_CONFIRM_WINDOW_MINUTES,
   parseHHMM,
@@ -182,34 +183,55 @@ describe("آی‌پی‌های یادگرفته‌شدهٔ دفتر — ورود
   });
 
   it("shouldLearnOfficeIp — فقط آی‌پیِ تازه، نه ثابت و نه از پیش یادگرفته‌شده", () => {
-    expect(shouldLearnOfficeIp("2.183.45.95", SETTINGS, LEARNED, NOW)).toBe(true); // تازه
-    expect(shouldLearnOfficeIp("2.183.32.111", SETTINGS, LEARNED, NOW)).toBe(false); // همان آی‌پیِ ثابت
-    expect(shouldLearnOfficeIp("2.183.45.94", SETTINGS, LEARNED, NOW)).toBe(false); // از پیش یادگرفته‌شدهٔ معتبر
-    expect(shouldLearnOfficeIp("2.183.99.99", SETTINGS, LEARNED, NOW)).toBe(true); // منقضی — دوباره یاد گرفته می‌شود
-    expect(shouldLearnOfficeIp(null, SETTINGS, LEARNED, NOW)).toBe(false);
-    expect(shouldLearnOfficeIp("   ", SETTINGS, LEARNED, NOW)).toBe(false);
+    expect(shouldLearnOfficeIp("2.183.45.95", SETTINGS, LEARNED, NOW, { accuracyM: 20 })).toBe(true); // تازه
+    expect(shouldLearnOfficeIp("2.183.32.111", SETTINGS, LEARNED, NOW, { accuracyM: 20 })).toBe(false); // همان آی‌پیِ ثابت
+    expect(shouldLearnOfficeIp("2.183.45.94", SETTINGS, LEARNED, NOW, { accuracyM: 20 })).toBe(false); // از پیش یادگرفته‌شدهٔ معتبر
+    expect(shouldLearnOfficeIp("2.183.99.99", SETTINGS, LEARNED, NOW, { accuracyM: 20 })).toBe(true); // منقضی — دوباره یاد گرفته می‌شود
+    expect(shouldLearnOfficeIp(null, SETTINGS, LEARNED, NOW, { accuracyM: 20 })).toBe(false);
+    expect(shouldLearnOfficeIp("   ", SETTINGS, LEARNED, NOW, { accuracyM: 20 })).toBe(false);
   });
 
   it("shouldLearnOfficeIp — گارد /16 (یافته M7): فقط هم‌بازهٔ آی‌پیِ دستیِ دفتر یاد گرفته می‌شود", () => {
     // آی‌پیِ دستیِ دفتر 2.183.45.94 است (وای‌فای دفتر)؛ 2.183.25.253 هم همان بازهٔ TCI است
     const office = { ...SETTINGS, officeIp: "2.183.45.94" };
-    expect(shouldLearnOfficeIp("2.183.25.253", office, [], NOW)).toBe(true);
-    expect(shouldLearnOfficeIp("2.183.45.94", office, [], NOW)).toBe(false); // خودِ آی‌پیِ ثابت، یادگیری نمی‌خواهد
+    expect(shouldLearnOfficeIp("2.183.25.253", office, [], NOW, { accuracyM: 20 })).toBe(true);
+    expect(shouldLearnOfficeIp("2.183.45.94", office, [], NOW, { accuracyM: 20 })).toBe(false); // خودِ آی‌پیِ ثابت، یادگیری نمی‌خواهد
     // آی‌پی‌های موبایل (بازه‌های اپراتور) هرگز یاد گرفته نمی‌شوند
-    expect(shouldLearnOfficeIp("5.119.20.30", office, [], NOW)).toBe(false);
-    expect(shouldLearnOfficeIp("5.120.44.12", office, [], NOW)).toBe(false);
-    expect(shouldLearnOfficeIp("37.63.10.5", office, [], NOW)).toBe(false);
-    expect(shouldLearnOfficeIp("91.133.8.8", office, [], NOW)).toBe(false);
-    expect(shouldLearnOfficeIp("135.136.2.2", office, [], NOW)).toBe(false);
+    expect(shouldLearnOfficeIp("5.119.20.30", office, [], NOW, { accuracyM: 20 })).toBe(false);
+    expect(shouldLearnOfficeIp("5.120.44.12", office, [], NOW, { accuracyM: 20 })).toBe(false);
+    expect(shouldLearnOfficeIp("37.63.10.5", office, [], NOW, { accuracyM: 20 })).toBe(false);
+    expect(shouldLearnOfficeIp("91.133.8.8", office, [], NOW, { accuracyM: 20 })).toBe(false);
+    expect(shouldLearnOfficeIp("135.136.2.2", office, [], NOW, { accuracyM: 20 })).toBe(false);
     // اکتت دوم متفاوت هم کافی است — /16 یعنی دو اکتت اول
-    expect(shouldLearnOfficeIp("2.184.45.94", office, [], NOW)).toBe(false);
-    expect(shouldLearnOfficeIp("2.183.45.95", office, [], NOW)).toBe(true);
+    expect(shouldLearnOfficeIp("2.184.45.94", office, [], NOW, { accuracyM: 20 })).toBe(false);
+    expect(shouldLearnOfficeIp("2.183.45.95", office, [], NOW, { accuracyM: 20 })).toBe(true);
   });
 
   it("shouldLearnOfficeIp — بدون آی‌پیِ دستیِ دفتر هیچ آی‌پی‌ای یاد گرفته نمی‌شود", () => {
-    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: null }, [], NOW)).toBe(false);
-    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: "" }, [], NOW)).toBe(false);
-    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: "   " }, [], NOW)).toBe(false);
+    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: null }, [], NOW, { accuracyM: 20 })).toBe(false);
+    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: "" }, [], NOW, { accuracyM: 20 })).toBe(false);
+    expect(shouldLearnOfficeIp("2.183.25.253", { ...SETTINGS, officeIp: "   " }, [], NOW, { accuracyM: 20 })).toBe(false);
+  });
+
+  it("shouldLearnOfficeIp — OWNER بدون قفل /16 یاد می‌گیرد، مشاور نه", () => {
+    const office = { ...SETTINGS, officeIp: "2.183.45.94" };
+    expect(shouldLearnOfficeIp("5.119.20.30", office, [], NOW, { accuracyM: 20, isOwner: true })).toBe(true);
+    expect(shouldLearnOfficeIp("5.119.20.30", { ...SETTINGS, officeIp: null }, [], NOW, { accuracyM: 20, isOwner: true })).toBe(true);
+    expect(shouldLearnOfficeIp("5.119.20.30", office, [], NOW, { accuracyM: 20, isOwner: false })).toBe(false);
+  });
+
+  it("shouldLearnOfficeIp — GPS کم‌دقت یاد نمی‌گیرد، حتی برای OWNER", () => {
+    const office = { ...SETTINGS, officeIp: "2.183.45.94" };
+    expect(shouldLearnOfficeIp("2.183.25.253", office, [], NOW, { accuracyM: 51 })).toBe(false);
+    expect(shouldLearnOfficeIp("2.183.25.253", office, [], NOW, { accuracyM: 50 })).toBe(true);
+    expect(shouldLearnOfficeIp("5.119.20.30", office, [], NOW, { accuracyM: 200, isOwner: true })).toBe(false);
+    expect(shouldLearnOfficeIp("2.183.25.253", office, [], NOW, {})).toBe(false);
+  });
+
+  it("lowAccuracyMessage — دقت و پیشنهاد وای‌فای را می‌گوید", () => {
+    const m = lowAccuracyMessage(180, 50, 140);
+    expect(m).toContain("دقت GPS");
+    expect(m).toContain("وای‌فای دفتر");
   });
 
   it("sharesOfficeIpPrefix16 — فقط دو اکتت اول IPv4 مقایسه می‌شود", () => {

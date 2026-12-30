@@ -2,11 +2,12 @@
 // منطق خالصِ تطبیق/انقضا در src/lib/attendance.ts است؛ اینجا فقط دیتابیس است.
 import { isIP } from "node:net";
 import { prisma } from "./prisma";
-import { LEARNED_OFFICE_IP_TTL_MS, unexpiredLearnedIps, type LearnedOfficeIpEntry } from "./attendance";
+import { LEARNED_OFFICE_IP_TTL_MS, unexpiredLearnedIps, type LearnedOfficeIpEntry, type LearnedOfficeIpSource } from "./attendance";
 
 export interface LearnedOfficeIpView extends LearnedOfficeIpEntry {
   learnedAt: Date;
   learnedFromUserName: string | null;
+  source: string;
 }
 
 /** آی‌پی را به شکل یکتا دربیاور — trim + حروف کوچک (برای IPv6). */
@@ -35,6 +36,7 @@ export async function getLearnedOfficeIps(now: Date = new Date()): Promise<Learn
       expiresAt: row.expiresAt,
       learnedAt: row.learnedAt,
       learnedFromUserName: row.learnedFromUser?.name ?? null,
+      source: row.source,
     };
   });
 }
@@ -44,14 +46,14 @@ export async function getLearnedOfficeIps(now: Date = new Date()): Promise<Learn
  * می‌شود؛ اگر نیست، ساخته می‌شود. آی‌پی نامعتبر خطا می‌دهد — مسیرِ ورود
  * فقط آی‌پیِ خوانده‌شده از هدر را می‌دهد، پس نامعتبر نمی‌رسد.
  */
-export async function learnOfficeIp(ip: string, userId: string, now: Date = new Date()): Promise<void> {
+export async function learnOfficeIp(ip: string, userId: string, now: Date = new Date(), source: LearnedOfficeIpSource = "GPS"): Promise<void> {
   const clean = normalizeIp(ip);
   if (isIP(clean) === 0) throw new Error("آی‌پی معتبر نیست.");
   const expiresAt = new Date(now.getTime() + LEARNED_OFFICE_IP_TTL_MS);
   await prisma.learnedOfficeIp.upsert({
     where: { ip: clean },
-    update: { learnedAt: now, expiresAt, learnedFromUserId: userId },
-    create: { ip: clean, learnedAt: now, expiresAt, learnedFromUserId: userId },
+    update: { learnedAt: now, expiresAt, learnedFromUserId: userId, source },
+    create: { ip: clean, learnedAt: now, expiresAt, learnedFromUserId: userId, source },
   });
 }
 

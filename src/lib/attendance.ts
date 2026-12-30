@@ -225,18 +225,40 @@ export function isOfficeIpOrLearned(
  * باشد — آی‌پیِ موبایل (بازه‌های اپراتور مثل 5.119.x.x) هرگز «وای‌فای
  * دفتر» نیست و نباید یاد گرفته شود.
  */
+export type CheckInMethod = "WIFI_IP" | "GPS" | "OWNER";
+export type LearnedOfficeIpSource = "GPS" | "OWNER";
+export const CHECK_IN_METHOD_LABELS: Record<CheckInMethod, string> = {
+  WIFI_IP: "وای‌فای دفتر",
+  GPS: "GPS",
+  OWNER: "مدیر",
+};
+/** بیشینهٔ خطای GPS برای یادگیری آی‌پی — دقت پایین‌تر از این یاد نمی‌گیرد. */
+export const GPS_LEARN_MAX_ACCURACY_M = 50;
+
 export function shouldLearnOfficeIp(
   clientIp: string | null | undefined,
   settings: AttendanceSettings,
   learned: readonly LearnedOfficeIpEntry[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  opts: { accuracyM?: number | null; isOwner?: boolean } = {}
 ): boolean {
   if (!clientIp || !clientIp.trim()) return false;
   if (isOfficeIp(clientIp, settings)) return false;
   if (isLearnedOfficeIp(clientIp, learned, now)) return false;
+  // یادگیری فقط با GPS دقیق داخل شعاع (مسیر ورود داخل‌شعاع بودن را بررسی کرده)
+  if (typeof opts.accuracyM !== "number" || opts.accuracyM > GPS_LEARN_MAX_ACCURACY_M) return false;
+  // OWNER هنگام ورود موفق خودش با GPS داخل دفتر: بدون قفل /16 و حتی اگر
+  // آی‌پی دستی خالی باشد — مودم هر رنجی بگیرد، آی‌پی دفتر خودش به‌روز می‌شود.
+  // ورود صرف به سایت یا از بیرون دفتر هرگز به اینجا نمی‌رسد.
+  if (opts.isOwner) return true;
   if (!settings.officeIp || !settings.officeIp.trim()) return false;
   if (!sharesOfficeIpPrefix16(clientIp, settings.officeIp)) return false;
   return true;
+}
+
+/** پیام خطای دقت پایین GPS — وقتی فاصله بیرون شعاع و خطا زیاد است. */
+export function lowAccuracyMessage(distanceM: number, radiusM: number, accuracyM: number): string {
+  return `دقت GPS گوشی پایین است (±${toPersianDigits(String(accuracyM))} متر) و فاصله‌ات ${toPersianDigits(String(distanceM))} متر دیده می‌شود (حد مجاز ${toPersianDigits(String(radiusM))} متر) — کمی جابه‌جا شو و دوباره تلاش کن، یا به وای‌فای دفتر وصل شو.`;
 }
 
 /** دو اکتت اول یک IPv4 معتبر؛ غیر IPv4 (مثلاً IPv6) یعنی null. */

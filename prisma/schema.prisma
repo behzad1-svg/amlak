@@ -366,6 +366,8 @@ model LearnedOfficeIp {
   expiresAt         DateTime
   learnedFromUserId String?
   learnedFromUser   User?    @relation(fields: [learnedFromUserId], references: [id], onDelete: SetNull)
+  /// منبع یادگیری: GPS (مشاور با GPS دقیق) یا OWNER (ورود موفق مدیر)
+  source            String   @default("GPS")
 
   @@index([expiresAt])
 }
@@ -393,6 +395,10 @@ model Attendance {
   checkOutReason    String?
   /// خروج توسط سیستم بسته شده (خروج خودکار پس از مهلت) — نه توسط خود مشاور
   checkOutBySystem  Boolean           @default(false)
+  /// روش ورود: WIFI_IP | GPS | OWNER — رکوردهای قدیمی خالی‌اند
+  checkInMethod     String?
+  checkInAccuracyM  Int?
+  checkOutAccuracyM Int?
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
